@@ -52,7 +52,8 @@ const dateFormats = {
   short: { month: 'short', day: 'numeric' },
   month: { year: 'numeric', month: 'long' },
   monthOnly: { month: 'long' },
-  weekday: { weekday: 'short' }
+  weekday: { weekday: 'short' },
+  weekdayNarrow: { weekday: 'narrow' }
 }
 const dateFormatters = new Map()
 

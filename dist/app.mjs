@@ -18,7 +18,7 @@ import { iconAliases, iconChoices, iconNames } from './icons.mjs'
 import { createCategorySuggester, likelyDuplicate, parseScreenText, screenTextLimit, suggestCategory } from './screen.mjs'
 import {
   brand, breakdown, button, categoryArt, currencyOptions, dayLabel, emptyLedger, escape, icoButton, icon,
-  meterFill, option, periodDisplay, summaryCards, tabs, transaction, trend
+  meterFill, option, periodDisplay, spendingWeek, summaryCards, tabs, transaction, trend
 } from './ui.mjs'
 
 const byId = id => document.getElementById(id)
@@ -79,14 +79,16 @@ const offlineDescription = () => offlineReady ? t('应用已准备就绪，可�
 function navLink(view) {
   const [label, glyph] = viewNames[view]
   const active = state.view === view ? 'aria-current="page"' : ''
-  return `<button class="nav-link" data-action="navigate" data-value="${view}" ${active} type="button">${icon(glyph, 19)}${t(label)}</button>`
+  return `<button class="nav-link" data-action="navigate" data-value="${view}" ${active} type="button">${icon(glyph, 22)}${t(label)}</button>`
 }
 
 function chrome() {
   const status = navigator.onLine ? (offlineReady ? t('本机账本 · 可离线使用') : t('本机账本')) : t('离线模式')
   byId('sidebar').innerHTML = `${brand('sidebar-brand')}<nav class="side-nav">${Object.keys(viewNames).map(navLink).join('')}</nav>
     <div class="side-foot"><div class="side-status"><span class="dot ${navigator.onLine ? '' : 'off'}"></span>${status}</div></div>`
-  byId('topbar').innerHTML = `${brand('mobile-brand')}
+  const title = t(viewNames[state.view][0])
+  byId('topbar').innerHTML = `<h1>${state.view === 'home' ? `${brand('mobile-brand')}<span class="desktop-title">${title}</span>` : title}</h1>
+    ${pageControls()}
     <div class="top-actions">${icoButton('screen-paste', 'scan', t('粘贴屏幕账单'))}
     ${icoButton('pick-import', 'upload', t('导入账单'))}
     <span class="desktop-add">${button('add', t('记一笔'), '', 'plus', 'primary')}</span></div>`
@@ -106,7 +108,14 @@ function chrome() {
   if (offline) offline.textContent = offlineDescription()
 }
 
-const periodControls = () => `<div class="filter-actions">${periodDisplay(state.range, state.month)}${tabs('currency', { JPY: 'JPY', CNY: 'CNY' }, state.currency)}</div>`
+function pageControls() {
+  if (state.view === 'settings') return ''
+  if (state.view === 'categories') return `<div class="filter-actions">
+    ${tabs('category-direction', { expense: t('支出'), income: t('收入') }, state.categoryDirection)}
+    ${button('category-new', t('新增一级分类'), '', 'plus', 'primary')}</div>`
+  return `<div class="filter-actions">${periodDisplay(state.range, state.month)}${tabs('currency', { JPY: 'JPY', CNY: 'CNY' }, state.currency)}</div>`
+}
+
 const pendingBanner = count => count
   ? `<div class="banner"><span>${t('当前金额为已换算小计，{0} 笔待换算。', count)}</span><button type="button" data-action="retry-rates" class="plain">${t('刷新汇率')}</button></div>`
   : ''
@@ -154,19 +163,18 @@ function home() {
       : [t('{0}支出', month), t('{0}收入', month), t('{0}净收支', month)]
   const entries = state.entries.filter(entry => within(entry, active))
   const totals = summarize(entries, state.currency)
-  const daily = summarize(state.entries.filter(entry => entry.at.startsWith(today)), state.currency)
+  const amounts = [totals.expense, totals.income, totals.net].map(value => money(value, state.currency))
+  const longest = Math.max(...amounts.map(value => value.length))
+  const filtered = ledgerEntries()
   const reminder = billsPanel()
-  return `<div class="page-heading book-heading"><h1>${t('账本')}</h1>${periodControls()}</div>
-    <div class="book-layout">
+  return `<div class="book-layout">
       <div class="book-digest">
         <section class="digest" aria-label="${t('收支摘要')}">
-          <div class="digest-today"><div><h2>${t('今日支出')}</h2>
-            ${daily.pending ? `<small>${t('{0} 笔待换算', daily.pending)}</small>` : ''}</div>
-            <strong>${money(daily.expense, state.currency)}</strong></div>
-          <dl class="digest-stats">
-            <div><dt>${periodLabels[0]}</dt><dd>${money(totals.expense, state.currency)}</dd></div>
-            <div><dt>${periodLabels[1]}</dt><dd>${money(totals.income, state.currency)}</dd></div>
-            <div><dt>${periodLabels[2]}</dt><dd>${money(totals.net, state.currency)}</dd></div>
+          ${spendingWeek(state.entries, today, state.currency)}
+          <dl class="digest-stats${longest > 11 ? ' stacked' : ''}" style="--digits:${longest}">
+            <div><dt>${icon('expense', 14)}${periodLabels[0]}</dt><dd>${amounts[0]}</dd></div>
+            <div><dt>${icon('income', 14)}${periodLabels[1]}</dt><dd>${amounts[1]}</dd></div>
+            <div><dt>${periodLabels[2]}</dt><dd>${amounts[2]}</dd></div>
           </dl>
         </section>
         ${pendingBanner(totals.pending)}
@@ -174,10 +182,12 @@ function home() {
       </div>
       <section class="book-activity" aria-labelledby="ledger-title">
         <div class="activity-head"><h2 id="ledger-title" tabindex="-1">${t('流水')}</h2>
+          <span id="ledger-count">${t('{0} 笔', filtered.length)}</span>
+          <button class="plain" id="ledger-select" type="button" data-action="select-mode"${filtered.length || state.selecting ? '' : ' hidden'}>${state.selecting ? t('完成') : t('选择')}</button>
           ${icoButton('ledger-search-toggle', 'search', state.ledgerSearchOpen ? t('关闭搜索') : t('搜索流水'),
             `id="ledger-search-toggle" aria-controls="ledger-search-field" aria-expanded="${state.ledgerSearchOpen}"`)}</div>
         ${ledgerTools()}
-        <div id="ledger-results">${ledgerResults()}</div>
+        <div id="ledger-results">${ledgerResults(filtered)}</div>
       </section>
     </div>`
 }
@@ -187,8 +197,7 @@ function overview() {
   const entries = state.entries.filter(entry => within(entry, range))
   const totals = summarize(entries, state.currency)
   const counts = { expense: entries.filter(entry => entry.direction === 'expense').length, income: entries.filter(entry => entry.direction === 'income').length }
-  return `<div class="page-heading report-heading"><h1>${t('报表')}</h1>${periodControls()}</div>
-    ${summaryCards(totals, state.currency, counts)}${pendingBanner(totals.pending)}
+  return `${summaryCards(totals, state.currency, counts)}${pendingBanner(totals.pending)}
     <div class="dashboard-grid">${trend(totals, range, state.currency, state.trendPage)}${breakdown(entries, state.categories, state.statsDirection, state.currency)}</div>
     <section class="panel"><div class="panel-head"><h2>${t('近期流水')}</h2><button class="plain" type="button" data-action="navigate" data-value="home" data-focus="ledger">${t('查看全部')}</button></div>
     <div class="ledger">${entries.length ? entries.slice(0, 5).map(item => transaction(item, state.categories, state.currency)).join('') : emptyLedger(Boolean(state.entries.length))}</div></section>`
@@ -252,16 +261,16 @@ function ledgerCategoryChoices() {
     ${categoryChoiceGroups(shown, state.ledgerCategory, 'ledger-category-pick', 'ledger-filter-children')}`
 }
 
-function ledgerResults() {
-  const filtered = ledgerEntries()
-  const sums = summarize(filtered, state.currency)
+function ledgerResults(filtered) {
+  // The unfiltered period totals are already visible in the digest.
+  const narrowed = searching() || state.ledgerDay || state.ledgerCategory !== null || state.ledgerDirection !== 'all'
+  const sums = narrowed ? summarize(filtered, state.currency) : null
   const wide = searching() && !state.ledgerDay
   const scopeName = state.range ? t('所选区间') : formatDate(state.month, 'monthOnly')
-  const parts = [t('{0}{1} 笔', wide && state.searchAll ? t('全部时间 · ') : '', filtered.length),
-    sums.expense && t('支出 {0}', money(sums.expense, state.currency)), sums.income && t('收入 {0}', money(sums.income, state.currency))].filter(Boolean)
-  return `<div class="result-head"><p>${parts.join(' · ')}
-      ${wide ? `<button type="button" class="plain" data-action="search-scope">${state.searchAll ? t('只搜{0}', scopeName) : t('搜索全部时间')}</button>` : ''}</p>
-    ${filtered.length || state.selecting ? `<button class="plain" type="button" data-action="select-mode">${state.selecting ? t('完成') : t('选择')}</button>` : ''}</div>
+  const parts = [wide && state.searchAll && t('全部时间'), sums?.expense && t('支出 {0}', money(sums.expense, state.currency)),
+    sums?.income && t('收入 {0}', money(sums.income, state.currency))].filter(Boolean)
+  return `${wide || parts.length ? `<div class="result-head"><p>${parts.join(' · ')}</p>
+      ${wide ? `<button type="button" class="plain" data-action="search-scope">${state.searchAll ? t('只搜{0}', scopeName) : t('搜索全部时间')}</button>` : ''}</div>` : ''}
     <div class="day-stack">${dayCards(filtered)}</div>
     ${filtered.length > state.ledgerLimit ? button('more-ledger', t('显示更多')) : ''}`
 }
@@ -287,7 +296,11 @@ function refreshLedgerResults() {
   const results = byId('ledger-results')
   if (!results) { render(); return }
   resetEntrySwipe()
-  results.innerHTML = ledgerResults()
+  const filtered = ledgerEntries()
+  byId('ledger-count').textContent = t('{0} 笔', filtered.length)
+  byId('ledger-select').hidden = !filtered.length && !state.selecting
+  byId('ledger-select').textContent = state.selecting ? t('完成') : t('选择')
+  results.innerHTML = ledgerResults(filtered)
   syncSelection()
 }
 
@@ -360,18 +373,15 @@ function setLedgerCategoriesOpen(open) {
 
 function categoryPage() {
   const direction = state.categoryDirection
-  const editCategoryButton = (item, className, size, affordance) => `<button type="button" class="${className}" data-action="category-edit" data-value="${escape(item.id)}" aria-label="${t('编辑{0}', escape(categoryName(item)))}">
-    ${categoryArt(item.icon, size, item.name)}<span class="category-edit-name">${escape(categoryName(item))}</span>${icon(affordance, 15)}</button>`
+  const editCategoryButton = (item, className, size) => `<button type="button" class="${className}" data-action="category-edit" data-value="${escape(item.id)}" aria-label="${t('编辑{0}', escape(categoryName(item)))}">
+    ${categoryArt(item.icon, size, item.name)}<span class="category-edit-name">${escape(categoryName(item))}</span>${item.parentId ? '' : icon('pencil', 15)}</button>`
   const groups = topCategories(direction).map(item => {
-    const tags = children(item.id).map(child => editCategoryButton(child, 'child-category', 18, 'right')).join('')
-    return `<section class="panel category-group"><div class="group-head"><h2>${editCategoryButton(item, 'group-title', 23, 'pencil')}</h2>
+    const tags = children(item.id).map(child => editCategoryButton(child, 'child-category', 21)).join('')
+    return `<section class="panel category-group"><div class="group-head"><h2>${editCategoryButton(item, 'group-title', 24)}</h2>
       ${icoButton('category-new', 'plus', t('新增二级分类'), `data-value="${escape(item.id)}"`)}</div>
       ${tags ? `<div class="category-rows">${tags}</div>` : ''}</section>`
   })
-  return `<div class="page-heading"><h1>${t('分类')}</h1>
-    <div class="filter-actions">${tabs('category-direction', { expense: t('支出'), income: t('收入') }, direction)}
-    ${button('category-new', t('新增一级分类'), '', 'plus', 'primary')}</div></div>
-    ${groups.length ? `<div class="groups">${groups.join('')}</div>` : `<p class="panel fine">${t('还没有{0}分类', directionLabel(direction))}</p>`}`
+  return groups.length ? `<div class="groups">${groups.join('')}</div>` : `<p class="panel fine">${t('还没有{0}分类', directionLabel(direction))}</p>`
 }
 
 function render() {
@@ -800,7 +810,9 @@ function openEntry(id, screen, scheduled) {
       <span class="entry-symbol" aria-hidden="true">${currency === 'USD' ? '$' : currency ? '¥' : ''}</span>
       <label class="entry-amount-input"><span class="sr-only">${t('金额')}</span>
         <input name="amount" inputmode="none" value="${escape(amount)}" autocomplete="off" maxlength="64" placeholder="0" required></label>
-      <label class="entry-currency"><span class="sr-only">${t('币种')}</span><select class="control" name="currency" required>${choices}</select></label>
+      <label class="entry-currency"><span class="sr-only">${t('币种')}</span>
+        <span class="currency-code" aria-hidden="true"></span>${icon('down', 16)}
+        <select name="currency" required>${choices}</select></label>
     </div>
     <div class="entry-amount-feedback" hidden>
       <div class="fx" id="fx-preview" aria-live="polite"></div>
@@ -843,6 +855,7 @@ function keypad(single) {
 
 function updateEntryCurrency(form) {
   const code = form.elements.currency.value
+  form.querySelector('.currency-code').textContent = code || t('请选择币种')
   form.querySelector('.entry-symbol').textContent = code === 'USD' ? '$' : code ? '¥' : ''
   form.querySelector('[data-value="."]').disabled = code === 'JPY'
 }
@@ -869,6 +882,9 @@ function pressEntryKey(form, value) {
   }
   formError('')
   refreshEntryQuote(form, false)
+  // The category list can scroll the amount out of view while the keypad stays fixed.
+  const content = form.querySelector('.entry-content')
+  if (content.scrollTop > 0) content.scrollTop = 0
 }
 
 function entryDraft(form, minor = amountExpressionMinor(form.elements.amount.value, form.elements.currency.value)) {
@@ -1344,10 +1360,9 @@ function settingsPage() {
     ${icon(glyph, 18)}<span>${label}</span>${icon('right', 14)}</button>`
   const group = (title, rows, caption = '') => `<section class="settings-group"><h2>${title}</h2>
     <div class="settings-rows">${rows}</div>${caption}</section>`
-  const featureIcons = { total: 'chart', budgets: 'tag', bills: 'calendar', merchants: 'shopping-bag' }
-  return `<div class="page-heading settings-heading"><h1>${t('设置')}</h1></div>
-    <div class="settings-grid">
-      ${group(t('常用设置'), `<label class="settings-row settings-language">${icon('settings', 18)}<span>${t('语言')}</span>
+  const featureIcons = { total: 'wallet', budgets: 'chart-pie', bills: 'calendar', merchants: 'store' }
+  return `<div class="settings-grid">
+      ${group(t('常用设置'), `<label class="settings-row settings-language">${icon('language', 19)}<span>${t('语言')}</span>
         <select id="app-language" aria-label="${t('语言')}">${Object.entries(languageOptions).map(([code, name]) => option(code, name, language)
           .replace('<option ', `<option lang="${code}" `)).join('')}</select></label>` +
         Object.entries(featureIcons).map(([list, glyph]) => row('manage-feature', glyph, t(featureTitles[list]), `data-value="${list}"`)).join(''))}
@@ -1355,9 +1370,9 @@ function settingsPage() {
         `<p class="settings-note" id="settings-offline">${offlineDescription()}</p>
         ${standalone ? '' : `<p class="settings-note">${t('在 iPhone 的 Safari 里轻点「分享」→「添加到主屏幕」，开启「作为 Web App 打开」。')}</p>`}`)}
       ${group(t('数据与备份'),
-        row('drive-settings', 'upload', t('Google Drive 同步')) +
+        row('drive-settings', 'cloud', t('Google Drive 同步')) +
         row('export-backup', 'download', t('导出完整备份')) + row('export-backup-range', 'calendar', t('按日期导出')) +
-        row('export-csv', 'download', t('按日期导出 CSV')) + row('pick-backup', 'upload', t('恢复备份')),
+        row('export-csv', 'ledger', t('按日期导出 CSV')) + row('pick-backup', 'upload', t('恢复备份')),
         `<p class="settings-note" id="settings-drive-caption">${driveSummary()}</p>`)}
       ${group(t('数据管理'), row('delete-entry-range', 'calendar', t('按日期删除流水')))}
       <div class="settings-rows settings-destructive">${row('clear-ledger', 'trash', t('清除所有数据'))}</div>
