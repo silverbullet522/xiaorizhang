@@ -30,7 +30,7 @@ const state = {
   statsDirection: 'expense', categoryDirection: 'expense', trendPage: 0,
   selecting: false, selected: new Set(), ledgerQuery: '', searchAll: false, ledgerSearchOpen: false, ledgerCategoriesOpen: false, budgetExpanded: false
 }
-const viewNames = { home: ['账本', 'ledger'], overview: ['报表', 'chart'], categories: ['分类', 'tag'], settings: ['设置', 'settings'] }
+const viewNames = { home: ['账本', 'notebook'], overview: ['报表', 'report'], categories: ['分类', 'overview'], settings: ['设置', 'gear'] }
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 const phone = standalone || matchMedia('(pointer: coarse)').matches
 let importState
@@ -79,16 +79,17 @@ const offlineDescription = () => offlineReady ? t('应用已准备就绪，可�
 function navLink(view) {
   const [label, glyph] = viewNames[view]
   const active = state.view === view ? 'aria-current="page"' : ''
-  return `<button class="nav-link" data-action="navigate" data-value="${view}" ${active} type="button">${icon(glyph, 22)}${t(label)}</button>`
+  return `<button class="nav-link" data-action="navigate" data-value="${view}" ${active} type="button">${icon(glyph, 24)}${t(label)}</button>`
 }
 
 function chrome() {
+  byId('workspace').dataset.view = state.view
   const status = navigator.onLine ? (offlineReady ? t('本机账本 · 可离线使用') : t('本机账本')) : t('离线模式')
   byId('sidebar').innerHTML = `${brand('sidebar-brand')}<nav class="side-nav">${Object.keys(viewNames).map(navLink).join('')}</nav>
     <div class="side-foot"><div class="side-status"><span class="dot ${navigator.onLine ? '' : 'off'}"></span>${status}</div></div>`
   const title = t(viewNames[state.view][0])
   byId('topbar').innerHTML = `<h1>${state.view === 'home' ? `${brand('mobile-brand')}<span class="desktop-title">${title}</span>` : title}</h1>
-    ${pageControls()}
+    ${state.view === 'home' ? '' : pageControls()}
     <div class="top-actions">${icoButton('screen-paste', 'scan', t('粘贴屏幕账单'))}
     ${icoButton('pick-import', 'upload', t('导入账单'))}
     <span class="desktop-add">${button('add', t('记一笔'), '', 'plus', 'primary')}</span></div>`
@@ -171,11 +172,14 @@ function home() {
       <div class="book-digest">
         <section class="digest" aria-label="${t('收支摘要')}">
           ${spendingWeek(state.entries, today, state.currency)}
-          <dl class="digest-stats${longest > 11 ? ' stacked' : ''}" style="--digits:${longest}">
-            <div><dt>${icon('expense', 14)}${periodLabels[0]}</dt><dd>${amounts[0]}</dd></div>
-            <div><dt>${icon('income', 14)}${periodLabels[1]}</dt><dd>${amounts[1]}</dd></div>
-            <div><dt>${periodLabels[2]}</dt><dd>${amounts[2]}</dd></div>
-          </dl>
+          <div class="month-summary">
+            ${pageControls()}
+            <dl class="digest-stats${longest > 11 ? ' stacked' : ''}" style="--digits:${longest}">
+              <div><dt>${periodLabels[0]}</dt><dd>${amounts[0]}</dd></div>
+              <div><dt>${periodLabels[1]}</dt><dd>${amounts[1]}</dd></div>
+              <div><dt>${periodLabels[2]}</dt><dd>${amounts[2]}</dd></div>
+            </dl>
+          </div>
         </section>
         ${pendingBanner(totals.pending)}
         ${reminder ? `<div class="due-slot">${reminder}</div>` : ''}${budgetPanel()}
@@ -183,7 +187,7 @@ function home() {
       <section class="book-activity" aria-labelledby="ledger-title">
         <div class="activity-head"><h2 id="ledger-title" tabindex="-1">${t('流水')}</h2>
           <span id="ledger-count">${t('{0} 笔', filtered.length)}</span>
-          <button class="plain" id="ledger-select" type="button" data-action="select-mode"${filtered.length || state.selecting ? '' : ' hidden'}>${state.selecting ? t('完成') : t('选择')}</button>
+          <button class="plain" id="ledger-select" type="button" data-action="select-mode"${filtered.length || state.selecting ? '' : ' hidden'}>${icon('select', 17)}<span>${state.selecting ? t('完成') : t('选择')}</span></button>
           ${icoButton('ledger-search-toggle', 'search', state.ledgerSearchOpen ? t('关闭搜索') : t('搜索流水'),
             `id="ledger-search-toggle" aria-controls="ledger-search-field" aria-expanded="${state.ledgerSearchOpen}"`)}</div>
         ${ledgerTools()}
@@ -299,7 +303,7 @@ function refreshLedgerResults() {
   const filtered = ledgerEntries()
   byId('ledger-count').textContent = t('{0} 笔', filtered.length)
   byId('ledger-select').hidden = !filtered.length && !state.selecting
-  byId('ledger-select').textContent = state.selecting ? t('完成') : t('选择')
+  byId('ledger-select').lastElementChild.textContent = state.selecting ? t('完成') : t('选择')
   results.innerHTML = ledgerResults(filtered)
   syncSelection()
 }

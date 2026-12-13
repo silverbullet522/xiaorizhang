@@ -3,6 +3,10 @@ import { categoryName, directionLabel, formatDate, language, t } from './i18n.mj
 import { categoryIconPaths, categoryIconTone } from './icons.mjs'
 
 const paths = {
+  notebook: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 3v18m3.5-13h5m-5 4h3.5"/>',
+  report: '<path d="M10 3.4a9 9 0 1 0 10.6 10.7H10zM14 2.5v7.6h7.6A9.3 9.3 0 0 0 14 2.5Z"/>',
+  gear: '<path d="m9.5 4 1-2h3l1 2 2 .9 2.3-.6 2 2.8L20 9l.5 2.1 1.5 1.6-.8 3.3-2.2.7-1.4 1.6-.3 2.3-3 1.2-1.7-1.3h-1.9l-1.9 1.1-2.9-1.5-.1-2.3L4.6 16l-2.2-.9-.4-3.3 1.7-1.5L4.2 8l-.8-1.9L5.9 4l2 .7z"/><circle cx="12" cy="12" r="3.3"/>',
+  select: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="m8 12 3 3 5-6"/>',
   language: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 4-5 14 0 18 5-4 5-14 0-18Z"/>',
   overview: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.7"/>',
   ledger: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
@@ -31,7 +35,14 @@ export const escape = value => String(value ?? '').replace(/[&<>"']/g, char => (
 export const icon = (name, size = 19) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths[name] ?? categoryIconPaths(name)}</svg>`
 export const categoryArt = (name, size = 22, label) => `<span class="category-icon" data-tone="${categoryIconTone(name, label)}">
   <svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${categoryIconPaths(name)}</svg></span>`
-export const brand = extra => `<span class="brand ${extra}"><img class="brand-mark" src="./icons/touch.png" alt="" width="36" height="36"><span>${t('小日账')}</span></span>`
+export const brand = extra => `<span class="brand ${extra}">
+  <svg aria-hidden="true" class="brand-mark" width="36" height="36" viewBox="0 0 40 40">
+    <g transform="rotate(-12 20 20)">
+      <ellipse cx="20" cy="20" rx="19" ry="6.8" fill="none" stroke="currentColor" stroke-width="2.6"/>
+      <circle cx="20" cy="20" r="14.6" fill="currentColor"/>
+      <path d="m14 13 6 8 6-8m-12 8h12m-12 4h12m-6-4v8" fill="none" stroke="#fff9d6" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1"/>
+    </g>
+  </svg><span>${t('小日账')}</span></span>`
 export const option = (value, label, selected) => `<option value="${escape(value)}"${String(value) === String(selected) ? ' selected' : ''}>${escape(label)}</option>`
 export const currencyOptions = selected => Object.entries(currencies).map(([value, label]) => option(value, t(label), selected)).join('')
 export const meterFill = (key, level, axis = 'x', className = '') => `<span class="meter-fill ${className}" data-meter="${escape(key)}"
@@ -52,7 +63,7 @@ export function periodDisplay(range, month) {
     : formatDate(month, 'month')
   return `<div class="period">
     <button data-action="month-prev" type="button" aria-label="${t('上个月')}">${icon('left', 18)}</button>
-    <button data-action="period" type="button" aria-label="${t('选择日期范围')}" aria-describedby="period-value"><span id="period-value">${selected}</span>${icon('down', 15)}</button>
+    <button data-action="period" type="button" aria-label="${t('选择日期范围')}" aria-describedby="period-value"><span id="period-value"${range ? ' class="date-range"' : ''}>${selected}</span>${icon('down', 15)}</button>
     <button data-action="month-next" type="button" aria-label="${t('下个月')}">${icon('right', 18)}</button>
   </div>`
 }
@@ -71,7 +82,7 @@ export function spendingWeek(entries, today, currency) {
   const peak = Math.max(1, ...series.map(point => point.amount))
   const label = [t('近7天支出'), ...series.map(point => point.label)].join(' · ')
   const amount = money(series.at(-1).amount, currency)
-  return `<div class="digest-today${amount.length > 14 ? ' stacked' : ''}">
+  return `<div class="digest-today">
     <div class="today-total"><h2>${t('今日支出')}</h2>
       <strong style="--digits:${amount.length}"><span>${amount[0]}</span>${amount.slice(1)}</strong></div>
     <div class="spending-week" role="img" aria-label="${escape(label)}">
@@ -79,11 +90,20 @@ export function spendingWeek(entries, today, currency) {
         <span class="week-bar">${meterFill('week:' + point.day, point.amount / peak, 'y')}</span>
         ${formatDate(point.day, 'weekdayNarrow')}</div>`).join('')}
     </div>
-    ${pending ? `<small>${t('近7天支出')} · ${t('{0} 笔待换算', pending)}</small>` : ''}
-  </div>`
+  </div>${pending ? `<p class="week-pending">${t('近7天支出')} · ${t('{0} 笔待换算', pending)}</p>` : ''}`
 }
 
 export function summaryCards(summary, currency, counts) {
+  const flight = `<span class="report-flight" aria-hidden="true">
+    <svg viewBox="0 0 142 58" fill="none">
+      <path fill="#fff" opacity=".3" d="M14 20q4-4 9-3 4-8 12-5 3-4 10-3 7 1 9 7 9-1 12 4zm94 30q2-3 7-3 3-6 10-4 5-5 10 2 6 0 7 5z"/>
+      <path d="M3 47c24 15 55-8 42-16-14-8-23 20 9 19 10 0 20-4 32-15" stroke="#fff" opacity=".84" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 5"/>
+      <path d="M73 16 135 3 98 26z" fill="#fff"/>
+      <path d="M98 26 135 3l-34 38z" fill="#9bccff"/>
+      <path d="m101 41 5-13 10 5z" fill="#ffa374"/>
+      <path d="M105 28 135 3l-12 34z" fill="#fff"/>
+    </svg>
+  </span>`
   const items = [
     ['net', t('净收支'), summary.net],
     ['expense', t('总支出'), summary.expense, t('{0} 笔支出', counts.expense)],
@@ -92,6 +112,7 @@ export function summaryCards(summary, currency, counts) {
   return `<section class="stat-board" aria-label="${t('收支汇总')}">${items.map(([cls, label, amount, caption]) => `<div class="stat-cell ${cls}">
     <span class="stat-label">${cls === 'net' ? '' : icon(cls, 16)}${label}</span>
     <strong class="stat-value">${money(amount, currency)}</strong>
+    ${cls === 'net' ? flight : ''}
     ${caption ? `<span class="stat-note">${caption}</span>` : ''}
   </div>`).join('')}</section>`
 }
