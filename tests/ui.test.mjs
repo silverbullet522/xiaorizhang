@@ -1,6 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spendingWeek } from '../dist/ui.mjs'
+import { amountMarkup, spendingWeek } from '../dist/ui.mjs'
+
+test('金额排版只缩小正负号和货币符号，保留全部数字和小数位', () => {
+  for (const [prefix, digits] of [['¥', '0'], ['−¥', '12,345'], ['+¥', '7.30'], ['−$', '1,000.05']]) {
+    assert.equal(amountMarkup(prefix + digits), `<span class="money-prefix">${prefix}</span>${digits}`)
+  }
+  assert.equal(amountMarkup('—'), '—')
+})
 
 test('首页七日图跨年时仅汇总至今天为止的七天支出', () => {
   const entries = [

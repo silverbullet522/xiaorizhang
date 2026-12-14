@@ -17,7 +17,7 @@ import { categoryName, directionLabel, formatDate, initializeLanguage, language,
 import { iconAliases, iconChoices, iconNames } from './icons.mjs'
 import { createCategorySuggester, likelyDuplicate, parseScreenText, screenTextLimit, suggestCategory } from './screen.mjs'
 import {
-  brand, breakdown, button, categoryArt, currencyOptions, dayLabel, emptyLedger, escape, icoButton, icon,
+  amountMarkup, brand, breakdown, button, categoryArt, currencyOptions, dayLabel, emptyLedger, escape, icoButton, icon,
   meterFill, option, periodDisplay, spendingWeek, summaryCards, tabs, transaction, trend
 } from './ui.mjs'
 
@@ -43,6 +43,7 @@ let ratesTask
 let offlineReady = Boolean(navigator.serviceWorker?.controller)
 let swipedRow = null
 let entrySwipe = null
+let ticketSwipe = null
 let ignoreSwipeClick = false
 
 function toast(message, success = false) {
@@ -97,7 +98,7 @@ function chrome() {
   // Keep the buttons mounted so their active color and icon can transition.
   if (mobileNav.dataset.language !== language) {
     mobileNav.innerHTML = `${navLink('home')}${navLink('overview')}
-      <button class="mobile-add" type="button" data-action="add" aria-label="${t('记一笔')}">${icon('plus', 26)}</button>
+      <button class="mobile-add" type="button" data-action="add" aria-label="${t('记一笔')}">${icon('orbit', 64)}</button>
       ${navLink('categories')}${navLink('settings')}`
     mobileNav.dataset.language = language
   }
@@ -142,7 +143,7 @@ function dayCards(entries) {
       sums.pending && t('待换算')
     ].filter(Boolean)
     cards.push(`<article class="day-card">
-      <header class="day-head">
+      <header class="day-head${day === today ? ' today' : ''}">
         <h3 aria-label="${dayLabel(day)}"><time datetime="${day}">${formatDate(day, 'short')}</time><span>${label}</span></h3>
         <p>${totals.map(text => `<span>${text}</span>`).join('')}</p>
       </header>
@@ -172,14 +173,12 @@ function home() {
       <div class="book-digest">
         <section class="digest" aria-label="${t('收支摘要')}">
           ${spendingWeek(state.entries, today, state.currency)}
-          <div class="month-summary">
+          <div class="ticket"><div class="month-summary">
             ${pageControls()}
             <dl class="digest-stats${longest > 11 ? ' stacked' : ''}" style="--digits:${longest}">
-              <div><dt>${periodLabels[0]}</dt><dd>${amounts[0]}</dd></div>
-              <div><dt>${periodLabels[1]}</dt><dd>${amounts[1]}</dd></div>
-              <div><dt>${periodLabels[2]}</dt><dd>${amounts[2]}</dd></div>
+              ${amounts.map((value, i) => `<div><dt>${periodLabels[i]}</dt><dd>${amountMarkup(value)}</dd></div>`).join('')}
             </dl>
-          </div>
+          </div></div>
         </section>
         ${pendingBanner(totals.pending)}
         ${reminder ? `<div class="due-slot">${reminder}</div>` : ''}${budgetPanel()}
@@ -458,13 +457,24 @@ function clearEntryDrag() {
 function resetEntrySwipe() {
   showSwipedRow()
   clearEntryDrag()
+  clearTicketDrag()
 }
 
-function beginEntrySwipe(event) {
-  if (!event.isPrimary) { clearEntryDrag(); return }
+function clearTicketDrag() {
+  ticketSwipe?.ticket.style.removeProperty('transform')
+  ticketSwipe = null
+}
+
+function beginSwipe(event) {
+  if (!event.isPrimary) { clearEntryDrag(); clearTicketDrag(); return }
   ignoreSwipeClick = false
   if (swipedRow && !swipedRow.contains(event.target)) showSwipedRow()
   if (event.pointerType !== 'touch' || dialog.open) return
+  const ticket = event.target.closest('.ticket')
+  if (ticket) {
+    ticketSwipe = { ticket, pointer: event.pointerId, x: event.clientX, y: event.clientY, dragging: false }
+    return
+  }
   const control = event.target.closest('.transaction-swipe > button')
   if (!control || control.inert || control.disabled) return
   const row = control.parentElement
@@ -473,6 +483,34 @@ function beginEntrySwipe(event) {
     row, width, x: event.clientX, y: event.clientY, pointer: event.pointerId,
     start: row === swipedRow ? -width : 0, dragging: false,
     deleteButton: control === row.lastElementChild ? control : null
+  }
+}
+
+function moveTicketSwipe(event) {
+  const swipe = ticketSwipe
+  if (!swipe || swipe.pointer !== event.pointerId) return
+  const dx = event.clientX - swipe.x
+  const dy = Math.abs(event.clientY - swipe.y)
+  if (!swipe.dragging) {
+    if (Math.max(Math.abs(dx), dy) < 9) return
+    if (Math.abs(dx) <= dy * 1.5) { clearTicketDrag(); return }
+    swipe.dragging = true
+  }
+  if (allowsMotion.matches) {
+    const offset = Math.max(-10, Math.min(10, dx / 5))
+    swipe.ticket.style.transform = `translateX(${offset}px)`
+  }
+}
+
+function finishTicketSwipe(event) {
+  const swipe = ticketSwipe
+  if (!swipe || swipe.pointer !== event.pointerId) return
+  clearTicketDrag()
+  if (!swipe.dragging || event.type !== 'pointerup' || !swipe.ticket.isConnected) return
+  ignoreSwipeClick = true
+  const dx = event.clientX - swipe.x
+  if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(event.clientY - swipe.y) * 1.5) {
+    changeMonth(dx < 0 ? 1 : -1)
   }
 }
 
@@ -592,11 +630,14 @@ function go(view, focusLedger = false) {
 
 function openDialog(title, content, layout = '') {
   resetEntrySwipe()
-  const replacingEntry = dialog.open && layout === 'entry' && dialog.classList.contains('entry-sheet')
+  const isEntry = layout === 'entry' || layout === 'quick-entry'
+  const replacingEntry = dialog.open && isEntry && dialog.classList.contains('entry-sheet')
   dialog.classList.toggle('wide', layout === 'wide')
-  dialog.classList.toggle('entry-sheet', layout === 'entry')
-  dialog.innerHTML = `<div class="dialog-top"><h2 id="dialog-title">${title}</h2>
-    ${icoButton('close', 'close', t('关闭'))}</div><div class="dialog-content">${content}</div>`
+  dialog.classList.toggle('entry-sheet', isEntry)
+  const header = layout === 'quick-entry'
+    ? `<h2 id="dialog-title" class="sr-only">${title}</h2>`
+    : `<div class="dialog-top"><h2 id="dialog-title">${title}</h2>${icoButton('close', 'close', t('关闭'))}</div>`
+  dialog.innerHTML = `${header}<div class="dialog-content">${content}</div>`
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
   if (replacingEntry) playMotion(dialog.querySelector('.dialog-content'),
@@ -636,6 +677,10 @@ function changeMonth(delta) {
   state.range = null
   clearDrill()
   render()
+  playMotion(main.querySelector('.digest-stats, .stat-board'), [
+    { transform: `translateX(${delta * 18}px)`, opacity: .35 },
+    { transform: 'translateX(0)', opacity: 1 }
+  ], 210)
 }
 
 function openCategoryForm({ parentId, categoryId } = {}) {
@@ -779,7 +824,7 @@ function screenNotice(screen) {
 // Transfers are no longer offered, except to keep an existing transfer editable as it is.
 const directionsFor = current => Object.keys(directions).filter(key => key !== 'transfer' || current === 'transfer')
   .map(key => [key, directionLabel(key)])
-const dayText = day => !dateTime(day) ? t('选择日期') : day === tokyoNow().slice(0, 10) ? t('今天') : formatDate(day)
+const dayText = day => !dateTime(day) ? t('选择日期') : day === tokyoNow().slice(0, 10) ? t('今天') : formatDate(day, 'numeric')
 
 function openEntry(id, screen, scheduled) {
   const bill = scheduled?.bill
@@ -797,10 +842,9 @@ function openEntry(id, screen, scheduled) {
     <input class="sr-only" type="radio" name="direction" value="${key}"${direction === key ? ' checked' : ''}>
     <span>${label}</span></label>`).join('')
   const title = bill ? t('确认固定账单') : entry ? t('编辑流水') : screen ? t('核对屏幕账单') : t('记一笔')
+  const quick = !entry && !bill && !screen
   openDialog(title, `<form id="entry-form" data-id="${entry?.id ?? ''}" data-bill="${escape(bill?.id)}"
     data-due="${scheduled?.due ?? ''}" data-merchant="${escape(screen?.merchant)}">
-    <div class="entry-content">
-    ${screen ? screenNotice(screen) : ''}
     <div class="entry-toolbar">
       <fieldset class="entry-modes"><legend class="sr-only">${t('收支类型')}</legend>${directionChoices}</fieldset>
       <div class="entry-clock">
@@ -809,7 +853,10 @@ function openEntry(id, screen, scheduled) {
           <input name="day" type="date" min="1900-01-01" max="9999-12-31" value="${at.slice(0, 10)}" required></label>
         <label><span class="sr-only">${t('时间')}</span><input name="time" type="time" step="1" value="${at.slice(11)}" required></label>
       </div>
+      ${quick ? icoButton('close', 'close', t('关闭')) : ''}
     </div>
+    <div class="entry-content">
+    ${screen ? screenNotice(screen) : ''}
     <div class="entry-amount">
       <span class="entry-symbol" aria-hidden="true">${currency === 'USD' ? '$' : currency ? '¥' : ''}</span>
       <label class="entry-amount-input"><span class="sr-only">${t('金额')}</span>
@@ -838,7 +885,7 @@ function openEntry(id, screen, scheduled) {
     ${bill ? '' : `<div class="entry-footer-actions"><label class="switch-line"><input type="checkbox" name="rememberMerchant">${t('记住此商户的分类')}</label>
       ${entry?.direction === 'expense' ? button('bill-from-entry', t('设为固定账单'), `data-value="${escape(entry.id)}"`, 'calendar', 'subtle') : ''}</div>`}
     ${errorPlaceholder}</div>
-    ${keypad(entry || screen || bill)}</form>`, 'entry')
+    ${keypad(entry || screen || bill)}</form>`, quick ? 'quick-entry' : 'entry')
   const form = byId('entry-form')
   selectCategories(form, entry?.categoryId ?? screen?.categoryId ?? bill?.categoryId)
   updateEntryCurrency(form)
@@ -2019,8 +2066,8 @@ async function handleError(error) {
 document.addEventListener('click', event => {
   const control = event.target.closest('[data-action]')
   if (!control || control.disabled || control.inert) return
-  if (ignoreSwipeClick && event.detail && control.closest('.transaction-swipe')) {
-    // A touch that moved the row can still generate a click after release.
+  if (ignoreSwipeClick && event.detail && control.closest('.transaction-swipe, .ticket')) {
+    // A horizontal drag can still generate a click after release.
     ignoreSwipeClick = false
     event.preventDefault()
     return
@@ -2238,8 +2285,11 @@ main.addEventListener('input', event => {
 
 document.addEventListener('pointerdown', event => {
   if (!byId('quick-paste').hidden && !event.target.closest('#quick-paste')) hidePaste()
-  beginEntrySwipe(event)
+  beginSwipe(event)
 })
+document.addEventListener('pointermove', moveTicketSwipe, { passive: true })
+document.addEventListener('pointerup', finishTicketSwipe)
+document.addEventListener('pointercancel', finishTicketSwipe)
 document.addEventListener('pointermove', moveEntrySwipe, { passive: true })
 document.addEventListener('pointerup', finishEntrySwipe)
 document.addEventListener('pointercancel', finishEntrySwipe)

@@ -3,17 +3,18 @@ import { categoryName, directionLabel, formatDate, language, t } from './i18n.mj
 import { categoryIconPaths, categoryIconTone } from './icons.mjs'
 
 const paths = {
-  notebook: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 3v18m3.5-13h5m-5 4h3.5"/>',
-  report: '<path d="M10 3.4a9 9 0 1 0 10.6 10.7H10zM14 2.5v7.6h7.6A9.3 9.3 0 0 0 14 2.5Z"/>',
-  gear: '<path d="m9.5 4 1-2h3l1 2 2 .9 2.3-.6 2 2.8L20 9l.5 2.1 1.5 1.6-.8 3.3-2.2.7-1.4 1.6-.3 2.3-3 1.2-1.7-1.3h-1.9l-1.9 1.1-2.9-1.5-.1-2.3L4.6 16l-2.2-.9-.4-3.3 1.7-1.5L4.2 8l-.8-1.9L5.9 4l2 .7z"/><circle cx="12" cy="12" r="3.3"/>',
+  notebook: '<path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7.5A2.5 2.5 0 0 1 5 18.5Z"/><path d="M2.5 8h4m-4 8h4"/><path class="cut" d="M9 3.5v17m3-12h5m-5 4h3"/>',
+  report: '<path d="M3 20v-7h4v7zm7 0V4h4v16zm7 0V9h4v11z"/>',
+  gear: '<path d="m10 2-.6 2.1L7 5.5 4.8 5l-2 3.5L4.4 10v4l-1.6 1.5 2 3.5 2.2-.5 2.4 1.4.6 2.1h4l.6-2.1 2.4-1.4 2.2.5 2-3.5-1.6-1.5v-4l1.6-1.5-2-3.5-2.2.5-2.4-1.4L14 2z"/><circle class="cut" cx="12" cy="12" r="3.5"/>',
   select: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="m8 12 3 3 5-6"/>',
   language: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 4-5 14 0 18 5-4 5-14 0-18Z"/>',
-  overview: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.7"/>',
+  overview: '<rect x="3" y="3.5" width="7" height="7" rx="1.6"/><path d="m17.5 2 4.5 4.5-4.5 4.5L13 6.5z"/><rect x="14" y="14" width="7" height="7" rx="1.6"/><circle cx="6.5" cy="17.5" r="3.5"/>',
+  orbit: '<ellipse transform="rotate(-19 12 12)" cx="12" cy="12" rx="11.6" ry="4.1" stroke-width="1.1"/><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M12 7.7v8.6M7.7 12h8.6" stroke="#fffdf6" stroke-width="1.6"/>',
   ledger: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   tag: '<path d="M3 11.5V5a2 2 0 0 1 2-2h6.5l9 9a1.6 1.6 0 0 1 0 2.3l-6.2 6.2a1.6 1.6 0 0 1-2.3 0z"/><path d="M7.5 7.5h.01" stroke-width="3"/>',
-  upload: '<path d="M12 15V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
+  upload: '<path d="M9 3h7l5 5v11a2 2 0 0 1-2 2H9M15 3v6h6M2 13h10m-4-4 4 4-4 4"/>',
   download: '<path d="M12 4v11m-4-4 4 4 4-4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
-  scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M7 10h10M7 14h8"/>',
+  scan: '<path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M6.5 9h11m-11 4h11m-11 4h6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   settings: '<path d="M4 6h5m4 0h7M4 12h9m4 0h3M4 18h3m4 0h9"/><path d="M9 4v4m4 2v4m-6 2v4"/>',
   shield: '<path d="M12 3 5 6v5c0 4.5 2.6 8 7 10 4.4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
@@ -55,6 +56,9 @@ export function tabs(action, values, active) {
 }
 
 export const dayLabel = day => formatDate(day)
+
+// Only separate the sign and currency for typography. Keep the formatted number intact.
+export const amountMarkup = value => value.replace(/^([+−]?[¥$])/, '<span class="money-prefix">$1</span>')
 
 export function periodDisplay(range, month) {
   const small = text => formatDate(text, 'short')
@@ -210,7 +214,7 @@ export function transaction(entry, categories, reportCurrency, grouped = false, 
     ${picking ? `<span class="pick-mark" aria-hidden="true">${icon('check', 14)}</span>` : ''}
     ${categoryArt(category?.icon ?? (entry.direction === 'transfer' ? 'transfer' : 'tag'), 22, category?.name)}
     <span class="txn-body"><strong class="txn-title">${escape(title)}</strong><span class="txn-meta">${escape(detail)}</span></span>
-    <span class="txn-value ${entry.direction === 'income' ? 'benefit' : entry.direction === 'transfer' ? 'transfer' : ''}">${({ income: '+', expense: '−', transfer: '' })[entry.direction]}${money(entry.minor, entry.currency)}${note}</span></button>`
+    <span class="txn-value ${entry.direction === 'income' ? 'benefit' : entry.direction === 'transfer' ? 'transfer' : ''}">${amountMarkup(({ income: '+', expense: '−', transfer: '' })[entry.direction] + money(entry.minor, entry.currency))}${note}</span></button>`
   return picking ? row : `<div class="transaction-swipe">${row}
     <button type="button" class="swipe-delete" data-action="delete-entry" data-value="${id}" inert>
       ${icon('trash', 17)}<span>${t('删除')}</span>

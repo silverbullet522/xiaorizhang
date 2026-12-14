@@ -49,6 +49,7 @@ export function categoryName(category) {
 
 const dateFormats = {
   full: { year: 'numeric', month: 'long', day: 'numeric' },
+  numeric: { year: 'numeric', month: 'numeric', day: 'numeric' },
   short: { month: 'short', day: 'numeric' },
   month: { year: 'numeric', month: 'long' },
   monthOnly: { month: 'long' },
