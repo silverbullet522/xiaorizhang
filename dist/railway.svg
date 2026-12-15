@@ -104,6 +104,10 @@
       <stop stop-color="var(--sky)"/>
       <stop offset=".7" stop-color="var(--horizon)"/>
     </linearGradient>
+    <linearGradient id="twilight">
+      <stop offset=".32" stop-color="var(--sky)" stop-opacity=".52"/>
+      <stop offset=".59" stop-color="var(--sky)" stop-opacity="0"/>
+    </linearGradient>
     <linearGradient id="mountain" x2=".2" y2="1">
       <stop stop-color="var(--peak)"/>
       <stop offset="1" stop-color="var(--distant)"/>
@@ -198,7 +202,8 @@
 
   <rect y="-44" width="420" height="250" fill="url(#sky)"/>
   <g class="night" fill="#f8f3ff">
-    <path d="M202-25v6m-3-3h6m72-13v8m-4-4h8m100 8v6m-3-3h6" stroke="#fff" stroke-width="1.3"/>
+    <rect y="-44" width="420" height="250" fill="url(#twilight)"/>
+    <path d="M236-25v6m-3-3h6m38-13v8m-4-4h8m100 8v6m-3-3h6" stroke="#fff" stroke-width="1.3"/>
     <circle cx="251" cy="-15" r="1"/><circle cx="312" cy="-32" r="1"/>
     <path d="M239 15l1 4 4 1-4 1-1 4-1-4-4-1 4-1zm69-9 1 3 3 1-3 1-1 3-1-3-3-1 3-1zm78 38 1.2 4L391 49l-4 1-1 4-1-4-4-1 4-1z"/>
     <circle cx="217" cy="52" r="1.1"/><circle cx="194" cy="18" r="1"/><circle cx="278" cy="27" r="1.3"/>
@@ -293,12 +298,14 @@
   <use href="#trees" transform="translate(313 181) scale(.9)"/>
 
   <g class="spring">
-    <use href="#bough"/>
-    <use href="#bouquet" x="315" y="-36"/><use href="#bouquet" x="354" y="-42"/>
-    <use href="#bouquet" x="380" y="-29"/><use href="#bouquet" x="415" y="-19"/>
-    <use href="#bouquet" transform="translate(346 -16) scale(.68)"/>
-    <use href="#bouquet" transform="translate(293 -13) scale(.6)"/>
-    <use href="#bouquet" transform="translate(402 7) scale(.84)"/>
+    <g transform="translate(78 3) scale(.82 .72)">
+      <use href="#bough"/>
+      <use href="#bouquet" x="315" y="-36"/><use href="#bouquet" x="354" y="-42"/>
+      <use href="#bouquet" x="380" y="-29"/><use href="#bouquet" x="415" y="-19"/>
+      <use href="#bouquet" transform="translate(346 -16) scale(.68)"/>
+      <use href="#bouquet" transform="translate(293 -13) scale(.6)"/>
+      <use href="#bouquet" transform="translate(402 7) scale(.84)"/>
+    </g>
     <use href="#bouquet" transform="translate(11 141) scale(1.38)"/>
     <use href="#bouquet" x="41" y="169"/><use href="#bouquet" x="72" y="182"/>
     <use href="#bouquet" transform="translate(396 152) scale(1.4)"/>
@@ -307,7 +314,7 @@
       <use href="#petal" transform="translate(249 28) rotate(48) scale(.89)"/>
       <use href="#petal" transform="translate(316 76) rotate(-50) scale(.58)"/>
       <use href="#petal" transform="translate(391 59) rotate(86)"/>
-      <use href="#petal" transform="translate(179 95) rotate(-64) scale(.75)"/>
+      <use href="#petal" transform="translate(198 95) rotate(-64) scale(.75)"/>
     </g>
     <g class="fall later" fill="var(--petal)">
       <use href="#petal" transform="translate(280 21) rotate(-35) scale(.75)"/>
@@ -330,13 +337,15 @@
     </g>
   </g>
   <g class="autumn">
-    <use href="#bough"/>
-    <use href="#maples" transform="translate(309 -29) rotate(-25)"/>
-    <use href="#maples" transform="translate(344 -36) scale(1.25)"/>
-    <use href="#maples" transform="translate(388 -35) scale(1.6)"/>
-    <use href="#maples" transform="translate(412 -11) rotate(64) scale(1.36)"/>
-    <use href="#maples" transform="translate(368 -17) rotate(-18) scale(.8)"/>
-    <use href="#maple-leaf" transform="translate(336 -9) rotate(-115) scale(.76)" fill="var(--maple)"/>
+    <g transform="translate(78 3) scale(.82 .72)">
+      <use href="#bough"/>
+      <use href="#maples" transform="translate(309 -29) rotate(-25)"/>
+      <use href="#maples" transform="translate(344 -36) scale(1.25)"/>
+      <use href="#maples" transform="translate(388 -35) scale(1.6)"/>
+      <use href="#maples" transform="translate(412 -11) rotate(64) scale(1.36)"/>
+      <use href="#maples" transform="translate(368 -17) rotate(-18) scale(.8)"/>
+      <use href="#maple-leaf" transform="translate(336 -9) rotate(-115) scale(.76)" fill="var(--maple)"/>
+    </g>
     <use href="#maples" transform="translate(16 153) rotate(25) scale(1.55)"/>
     <use href="#maples" x="57" y="175"/>
     <use href="#maples" transform="translate(389 151) rotate(-14) scale(1.55)"/>
@@ -356,7 +365,7 @@
     <use href="#fir" transform="translate(417 181) scale(1.61)"/>
     <use href="#fir" transform="translate(388 181) scale(1.05)"/>
     <path fill="var(--ice)" d="M0 170q34-8 84 1t112 1q30-7 70-3l82 1 72-6v42H0z"/>
-    <path fill="var(--snow)" d="M0 158q36-1 70 13l46 4q33 4 87-1l64-2 32-6q16-1 37 2 45 4 84-12v23H0z"/>
+    <path fill="var(--snow)" d="M0 158q36-1 70 13l46 4q33 4 87-1l64-2 32-6q16-1 37 2 45 4 84-12v29q-61-9-135 2T126 184Q57 176 0 195z"/>
     <g transform="translate(347 151)">
       <circle r="12" cy="11" fill="var(--snow)" stroke="var(--ice)"/>
       <circle r="9" cy="-5" fill="var(--snow)" stroke="var(--ice)"/>
@@ -366,8 +375,8 @@
       <path fill="#ff8134" d="M-4-4l-8 2 8 1z"/>
     </g>
     <g fill="none" stroke="#fff" stroke-linecap="round">
-      <path class="fall" stroke-width="2.6" d="M189 51h.1M251 31h.1M289 16h.1M382 58h.1M354 83h.1M221 102h.1M314 126h.1M407 15h.1M131 117h.1M62 114h.1"/>
-      <path class="fall later" stroke-width="3.6" d="M203 9h.1M270 69h.1M233 50h.1M333 48h.1M370 10h.1M306 97h.1M394 97h.1M175 102h.1M99 121h.1"/>
+      <path class="fall" stroke-width="2.6" d="M212 51h.1M251 31h.1M289 16h.1M382 58h.1M354 83h.1M221 102h.1M314 126h.1M407 15h.1M131 132h.1M62 136h.1"/>
+      <path class="fall later" stroke-width="3.6" d="M228 9h.1M270 69h.1M233 50h.1M333 48h.1M370 10h.1M306 97h.1M394 97h.1M192 102h.1M99 141h.1"/>
     </g>
   </g>
 </svg>

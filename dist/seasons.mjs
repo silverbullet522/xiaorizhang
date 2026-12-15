@@ -5,7 +5,7 @@ export const seasons = {
   winter: '冬雪'
 }
 
-const preference = 'hiba-season'
+export const seasonKey = 'hiba-season'
 
 // Use the device calendar independently of the Tokyo accounting period.
 export function currentSeason(date = new Date()) {
@@ -14,13 +14,13 @@ export function currentSeason(date = new Date()) {
 
 export function readSeason() {
   try {
-    const saved = localStorage.getItem(preference)
+    const saved = localStorage.getItem(seasonKey)
     if (Object.hasOwn(seasons, saved)) return saved
   } catch { /* Use the calendar if device preferences are unavailable. */ }
   return 'auto'
 }
 
 export function saveSeason(value) {
-  if (value === 'auto') localStorage.removeItem(preference)
-  else if (Object.hasOwn(seasons, value)) localStorage.setItem(preference, value)
+  if (value === 'auto') localStorage.removeItem(seasonKey)
+  else if (Object.hasOwn(seasons, value)) localStorage.setItem(seasonKey, value)
 }

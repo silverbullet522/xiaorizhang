@@ -14,22 +14,22 @@
   --line-strong: #ced7e0;
   --radius: 20px;
   --edge: 0 5px 24px rgb(38 63 99 / .055), 0 1px 3px rgb(38 63 99 / .04);
-  --brand: #193955;
-  --brand-hover: #0d273e;
-  --brand-soft: #e5edf3;
+  --brand: #245591;
+  --brand-hover: #173f72;
+  --brand-soft: #e2efff;
   --brand-ink: #fff;
-  --link: #215478;
+  --link: #205592;
   --pos: #007d72;
   --sky: #afd9ff;
   --mountain: #3966a7;
   --landscape: url("./railway.svg#winter-still");
   --sky-text: #102a50;
-  --sunset: #f55337;
+  --sunset: #f45f40;
   --danger: #c83547;
   --warn-bg: #fff1d4;
   --warn-ink: #704215;
   --bar-in: #14b7a1;
-  --bar-out: #346d9a;
+  --bar-out: #487ec4;
   --focus: #2864ed;
   --icon-inactive: #848c9a;
   --category-blue: #3872e9;
@@ -54,7 +54,7 @@
     --ink-2: #dbe6ff;
     --muted: #acbfdb;
     --faint: #9bafce;
-    --line: #27344e;
+    --line: #2b3853;
     --line-strong: #3d5273;
     --brand: #305884;
     --brand-hover: #27476d;
@@ -79,12 +79,12 @@
     --category-orange: #ffb471;
     --category-green: #67dcc1;
     --category-purple: #c2a7ff;
-    --nav-bg: rgb(24 35 56 / .96);
+    --nav-bg: color-mix(in srgb, var(--surface) 95%, transparent);
     --pop: 0 12px 40px rgb(0 0 0 / .5);
   }
 }
 
-/* The top edge of each landscape continues into the phone's header. */
+/* Winter uses the defaults. Each landscape continues into the phone's header. */
 [data-season="spring"] {
   --sky: #ffdae4; --sky-text: #4d263f; --mountain: #955878; --sunset: #eb5174;
   --bg: #fff6f7; --brand: #8c3e60; --brand-hover: #692742; --brand-soft: #ffe6ee;
@@ -103,12 +103,8 @@
   --link: #a54520; --bar-out: #d66535; --surface-2: #fdf2e6; --line: #f1e6db;
   --landscape: url("./railway.svg#autumn-still");
 }
-[data-season="winter"] {
-  --brand: #245591; --brand-hover: #173f72; --brand-soft: #e2efff;
-  --link: #205592; --bar-out: #487ec4; --sunset: #f45f40;
-}
 @media (prefers-color-scheme: dark) {
-  [data-season] { --sky-text: #fffaff; --surface-2: #222f48; --line: #2b3853 }
+  [data-season] { --sky-text: #fffaff }
   [data-season="spring"] {
     --sky: #362451; --mountain: #ff9fc6; --sunset: #ff8fa6;
     --bg: #1a1425; --brand: #984572; --brand-hover: #7e355b; --brand-soft: #492945;
@@ -124,11 +120,6 @@
     --bg: #211820; --brand: #9a492c; --brand-hover: #81361e; --brand-soft: #503034;
     --link: #ffb28d; --bar-out: #ffab7b; --surface: #31222b; --surface-2: #402e35; --line: #4a353c;
   }
-  [data-season="winter"] {
-    --brand: #305884; --brand-hover: #27476d; --brand-soft: #233b69;
-    --link: #a6c6ff; --bar-out: #79a4ff; --sunset: #ff795e;
-  }
-  [data-season] { --nav-bg: color-mix(in srgb, var(--surface) 95%, transparent) }
 }
 
 *, *::before, *::after { box-sizing: border-box }
@@ -803,6 +794,11 @@ body.selecting #main { padding-bottom: 110px }
   .key:not(.key-save):hover { background: var(--hover) }
 }
 
+@media (min-width: 736px) and (min-height: 540px) {
+  html { scroll-padding-top: 100px }
+  #topbar { position: sticky; top: 0; z-index: 2 }
+  .book-digest { top: 100px }
+}
 @media (min-width: 1021px) {
   .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start }
   .settings-group:nth-child(3) { grid-area: 1 / 2 / 2 / 3 }

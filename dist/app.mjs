@@ -1,4 +1,4 @@
-import { currentSeason, readSeason, saveSeason, seasons } from './seasons.mjs'
+import { currentSeason, readSeason, saveSeason, seasonKey, seasons } from './seasons.mjs'
 import {
   amountExpressionMinor, amountMinor, dateTime, directions, duplicatePreviews, importRows, money, monthBounds, offsetDate, planBackupRestore, statementColumns,
   restorePlanSignature, summarize, tokyoNow, withQuotes, within
@@ -86,7 +86,7 @@ function navLink(view) {
 
 const root = document.documentElement
 const darkMode = matchMedia('(prefers-color-scheme: dark)')
-let seasonTimer
+let calendarTimer
 
 function seasonLabel() {
   const name = t(seasons[root.dataset.season])
@@ -95,12 +95,13 @@ function seasonLabel() {
 
 function seasonControl() {
   const season = root.dataset.season
-  return `${icon(season, 18)}<span>${t(seasons[season])}</span>${icon('down', 14)}`
+  return `${icon(season, 18)}<span id="current-season">${t(seasons[season])}</span>${icon('down', 14)}`
 }
 
 function applySeason() {
   const mode = readSeason()
-  const season = mode === 'auto' ? currentSeason() : mode
+  const calendarSeason = currentSeason()
+  const season = mode === 'auto' ? calendarSeason : mode
   root.dataset.season = season
   root.dataset.mode = mode
   const sky = getComputedStyle(root).getPropertyValue('--sky').trim()
@@ -114,15 +115,21 @@ function applySeason() {
     for (const option of picker.querySelectorAll('button')) {
       option.setAttribute('aria-pressed', String(option.dataset.value === mode))
     }
-    byId('calendar-season').textContent = t(seasons[currentSeason()])
+    byId('calendar-season').textContent = t(seasons[calendarSeason])
   }
+}
 
-  clearTimeout(seasonTimer)
-  if (mode === 'auto') {
-    const now = new Date()
-    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-    seasonTimer = setTimeout(applySeason, midnight - now)
-  }
+// The scenery follows the device, but the ledger rolls over at midnight in Tokyo.
+function refreshCalendar() {
+  clearTimeout(calendarTimer)
+  const now = new Date()
+  const today = tokyoNow(now).slice(0, 10)
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  const tokyoMidnight = Date.parse(`${offsetDate(today, 1)}T00:00:00+09:00`)
+  calendarTimer = setTimeout(refreshCalendar, Math.min(midnight, tokyoMidnight) - now)
+  applySeason()
+  const date = main.querySelector('.today-total time')
+  if (date && date.dateTime !== today) render()
 }
 
 function openSeasons() {
@@ -149,7 +156,7 @@ function chrome() {
     <div class="identity">${brand()}<h1>${title}</h1></div>
     <nav class="desktop-nav" aria-label="${t('主要导航')}">${Object.keys(viewNames).map(navLink).join('')}</nav>
     <div class="top-actions"><button id="season-control" type="button" data-action="seasons" aria-haspopup="dialog"
-      aria-label="${t('四季主题')}" title="${t('四季主题')}">${seasonControl()}</button>${icoButton('screen-paste', 'scan', t('粘贴屏幕账单'))}
+      aria-label="${t('四季主题')}" aria-describedby="current-season" title="${t('四季主题')}">${seasonControl()}</button>${icoButton('screen-paste', 'scan', t('粘贴屏幕账单'))}
     ${icoButton('pick-import', 'upload', t('导入账单'))}
     <span class="desktop-add">${button('add', t('记一笔'), `title="${t('记一笔')}"`, 'plus', 'primary')}</span></div></div>`
   byId('page-tools').innerHTML = state.view === 'home' ? '' : pageControls()
@@ -2307,8 +2314,8 @@ function updateConnectivity() {
 window.addEventListener('online', updateConnectivity)
 window.addEventListener('offline', updateConnectivity)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); hidePaste(); return }
-  applySeason()
+  if (document.hidden) { clearTimeout(calendarTimer); hiddenAt = Date.now(); hidePaste(); return }
+  refreshCalendar()
   // Coming back from another app usually means a shortcut just copied a payment screen.
   if (Date.now() - hiddenAt > 1500) offerPaste()
   queueDriveSync(0)
@@ -2397,10 +2404,14 @@ function applyLanguage() {
 
 async function start() {
   initializeLanguage()
-  applySeason()
+  refreshCalendar()
   darkMode.addEventListener('change', applySeason)
-  window.addEventListener('storage', applySeason)
-  window.addEventListener('pageshow', applySeason)
+  window.addEventListener('storage', event => {
+    if (event.key === seasonKey || event.key === null) applySeason()
+  })
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) refreshCalendar()
+  })
   applyLanguage()
   try {
     await reload()
