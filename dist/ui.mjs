@@ -52,9 +52,11 @@ const landmarks = {
       <path d="M11 14h3v5h10v-5h3v4q5 3 10 1-4 6-18 5T1 19q5 2 10-1Z"/>
       <path d="M9 23h4v5h12v-5h4v5l7 3H2l7-3zm8-7h4v4h-4zm0 8h4v5h-4z"/>
     </g>`,
-  usa: `
-    <path fill="var(--mountain)" d="M1 29c9-5 9-10 15-13l6 2q3-11 10-12 4 2 4 8l-1 5 5 7 6 3c-15 3-28 2-45 0Z"/>
-    <path fill="#fff" opacity=".78" d="M31 8q-5 1-8 11l1 7 4-5 1-7 4-4zm-13 10-4 2-3 5 7-3 5 1z"/>`
+  usa: `<g fill="none" stroke="var(--mountain)" stroke-linecap="round">
+      <path stroke-width="2.2" d="M2 25q6-3 10-12Q23 30 31 6q7 11 15 11M2 28l44-8"/>
+      <path stroke-width="3.1" d="M12 12v18m19-25v25m5-23v23"/>
+      <path stroke-width="1.6" d="M31 10h5m-5 5h5m-5 5h5m-18-1v6m6-5v4m17-8v4"/>
+    </g>`
 }
 export const landmark = country => `<svg aria-hidden="true" width="45" height="38" viewBox="0 0 48 40">
     <circle cx="33.5" cy="13.5" r="10.5" fill="var(--sunset)"/>

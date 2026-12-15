@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { messages } from '../dist/translations.mjs'
 import {
   appearanceKey, countries, countryKey, currentSeason, landscape, readSeason, readTheme,
   saveAppearance, saveCountry, saveSeason, seasonKey, seasonMonths
@@ -63,7 +64,7 @@ test('原有季节选择沿用日本风景，切换国家、外观、自动换�
   assert.equal(landscape(theme, theme.season), './jiangnan.svg#summer-night-still')
   saveCountry('usa')
   assert.equal(readTheme(false, july).mode, 'auto')
-  assert.equal(landscape(readTheme(false, july), theme.season), './yosemite.svg#summer-night-still')
+  assert.equal(landscape(readTheme(false, july), theme.season), './golden-gate.svg#summer-night-still')
   saveAppearance('system')
   assert.equal(readTheme(true, july).night, true)
   assert.equal(readTheme(false, july).night, false)
@@ -73,6 +74,15 @@ test('原有季节选择沿用日本风景，切换国家、外观、自动换�
   items.set(appearanceKey, 'unknown')
   assert.equal(readTheme(false, july).country, 'japan')
   assert.equal(readTheme(false, july).appearance, 'system')
+})
+
+test('各国地名和四季名称都有繁中、日文和英文翻译', () => {
+  for (const { name, place, seasons } of Object.values(countries)) {
+    for (const label of [name, place, ...Object.values(seasons)]) {
+      assert.equal(messages[label]?.length, 3, label)
+      assert.ok(messages[label].every(value => value.trim()), label)
+    }
+  }
 })
 
 test('各国四季的昼夜预览与动态场景使用相同配色，离线清单包含全部画作', () => {

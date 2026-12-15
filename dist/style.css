@@ -158,47 +158,47 @@
   --link: #aecbff; --bar-out: #90b1eb; --surface: #19243b; --surface-2: #222f4c; --line: #2a3859;
 }
 
-/* Yosemite */
+/* San Francisco */
 [data-country="usa"][data-season="spring"] {
-  --sky: #bae7cf; --sky-text: #1e4142; --mountain: #3b6c65; --sunset: #c6539d;
-  --bg: #f2f9f3; --brand: #356758; --brand-hover: #234e40; --brand-soft: #def2e2;
-  --link: #285e4e; --bar-out: #45957a; --surface-2: #eaf5ee; --line: #dceae2;
+  --sky: #c3e3ff; --sky-text: #243354; --mountain: #4e518e; --sunset: #fc6c62;
+  --bg: #f6f6ff; --brand: #515395; --brand-hover: #383d78; --brand-soft: #e9e9ff;
+  --link: #474c8e; --bar-out: #7178bf; --surface-2: #f0f0fc; --line: #e4e6f4;
 }
 [data-country="usa"][data-season="summer"] {
-  --sky: #95def4; --sky-text: #173e52; --mountain: #217981; --sunset: #e86132;
-  --bg: #f0faf9; --brand: #146c72; --brand-hover: #0d515a; --brand-soft: #daf1eb;
-  --link: #13636c; --bar-out: #288b97; --surface-2: #e9f5f4; --line: #d9ebea;
+  --sky: #83ddf9; --sky-text: #103750; --mountain: #135677; --sunset: #fb603b;
+  --bg: #f1f9fc; --brand: #0d6587; --brand-hover: #084b6d; --brand-soft: #d7f1fb;
+  --link: #105c7b; --bar-out: #2185ac; --surface-2: #e8f5fb; --line: #d9eaf1;
 }
 [data-country="usa"][data-season="autumn"] {
-  --sky: #ffd59a; --sky-text: #573122; --mountain: #9e5739; --sunset: #e35e30;
-  --bg: #fff8ee; --brand: #8c4828; --brand-hover: #70391e; --brand-soft: #ffebd2;
-  --link: #91451e; --bar-out: #c57037; --surface-2: #faf0e4; --line: #efe3d6;
+  --sky: #ffdcad; --sky-text: #52243a; --mountain: #743350; --sunset: #fa6533;
+  --bg: #fff7f2; --brand: #934232; --brand-hover: #773022; --brand-soft: #ffe6d7;
+  --link: #903f31; --bar-out: #cf6849; --surface-2: #fcf0e9; --line: #f0e3dd;
 }
 [data-country="usa"][data-season="winter"] {
-  --sky: #bedaf2; --sky-text: #213d5b; --mountain: #425d86; --sunset: #d9755d;
-  --bg: #f2f7fb; --brand: #406087; --brand-hover: #2e4770; --brand-soft: #e2ecf9;
-  --link: #365983; --bar-out: #527fa9; --surface-2: #edf3fa; --line: #e1e8f0;
+  --sky: #c5dcf5; --sky-text: #182f53; --mountain: #2f507e; --sunset: #f25c47;
+  --bg: #f3f7fe; --brand: #30568c; --brand-hover: #234170; --brand-soft: #e2ecfc;
+  --link: #325484; --bar-out: #527ab4; --surface-2: #ecf2fc; --line: #dee7f5;
 }
-[data-country="usa"][data-light="night"] { --sky-text: #fffaf4 }
+[data-country="usa"][data-light="night"] { --sky-text: #fffafd }
 [data-country="usa"][data-light="night"][data-season="spring"] {
-  --sky: #292249; --mountain: #b9b3ed; --sunset: #f695ad;
-  --bg: #171625; --brand: #785596; --brand-hover: #5f407a; --brand-soft: #3e345b;
-  --link: #e4bcfb; --bar-out: #c5a7ed; --surface: #242137; --surface-2: #302a46; --line: #3b334d;
+  --sky: #251e50; --mountain: #e0ccff; --sunset: #ff8e9a;
+  --bg: #171528; --brand: #6d54a8; --brand-hover: #503e86; --brand-soft: #39315d;
+  --link: #d6c2ff; --bar-out: #baa0ff; --surface: #23203b; --surface-2: #2e294a; --line: #3b3457;
 }
 [data-country="usa"][data-light="night"][data-season="summer"] {
-  --sky: #0b2b41; --mountain: #8bcfd2; --sunset: #ff9867;
-  --bg: #0e2027; --brand: #246b71; --brand-hover: #18515a; --brand-soft: #21404a;
-  --link: #a1e0de; --bar-out: #62bbbb; --surface: #142b35; --surface-2: #1c3844; --line: #29424d;
+  --sky: #081f46; --mountain: #93e4ff; --sunset: #ff8654;
+  --bg: #0b182c; --brand: #176686; --brand-hover: #0c5170; --brand-soft: #143756;
+  --link: #91dcff; --bar-out: #55c1e9; --surface: #10243b; --surface-2: #172f4c; --line: #1d3b59;
 }
 [data-country="usa"][data-light="night"][data-season="autumn"] {
-  --sky: #36243c; --mountain: #ffc383; --sunset: #ff8d58;
-  --bg: #241c23; --brand: #984e34; --brand-hover: #7d3b28; --brand-soft: #4f3339;
-  --link: #fbbb91; --bar-out: #f9a07c; --surface: #302632; --surface-2: #40313b; --line: #513a44;
+  --sky: #321c44; --mountain: #ffd391; --sunset: #ff7052;
+  --bg: #221724; --brand: #97423c; --brand-hover: #803532; --brand-soft: #53283a;
+  --link: #ffbe9e; --bar-out: #ff9873; --surface: #322031; --surface-2: #412a39; --line: #513543;
 }
 [data-country="usa"][data-light="night"][data-season="winter"] {
-  --sky: #14264a; --mountain: #b0cbf1; --sunset: #ff8c71;
-  --bg: #121b30; --brand: #3b608c; --brand-hover: #2b4976; --brand-soft: #293e62;
-  --link: #b8d6f9; --bar-out: #8cb3df; --surface: #1b293e; --surface-2: #24344d; --line: #2c3e59;
+  --sky: #101936; --mountain: #bbd3ff; --sunset: #ff8264;
+  --bg: #0e1527; --brand: #345590; --brand-hover: #244478; --brand-soft: #253761;
+  --link: #b3cfff; --bar-out: #8faeff; --surface: #19233e; --surface-2: #202f4f; --line: #2c3b59;
 }
 
 *, *::before, *::after { box-sizing: border-box }
@@ -315,8 +315,9 @@ a.button { text-decoration: none }
 .digest-today time { font-size: clamp(11px, 2.8cqi, 13px); font-weight: 520; opacity: .8; border-left: 1px solid currentColor; padding-left: 10px; line-height: 1 }
 /* Keep the weekday labels clear of the foreground on narrow cards. */
 @container (max-width: 480px) {
-  :is([data-country="china"], [data-country="usa"]) .digest-today { padding-top: min(3.2cqi, 14px); gap: 1.4cqi }
+  [data-country="china"] .digest-today { padding-top: min(3.2cqi, 14px); gap: 1.4cqi }
 }
+[data-country="usa"] .digest-today { padding-top: min(2.6cqi, 14px); gap: 1.1cqi }
 .today-total strong {
   display: block; font-size: clamp(14px, min(11.5cqi, 82cqi / var(--digits)), 64px);
   font-weight: 750; line-height: 1.17; letter-spacing: -.05em; white-space: nowrap;
@@ -591,7 +592,12 @@ html[lang="en"] .category-rows { grid-template-columns: repeat(auto-fill, minmax
 }
 #season-picker button[data-value="auto"] { grid-column: 1 / -1; min-height: 58px; gap: 10px; padding-inline: 14px }
 #season-picker button[data-value="auto"][aria-pressed="true"] { background: var(--brand-soft); color: var(--link) }
-#season-picker small { font-weight: 480; font-size: 12px; margin-left: auto; color: var(--muted) }
+#season-picker small { font-weight: 480; font-size: 12px; margin-left: auto; color: var(--muted); white-space: nowrap }
+@media (min-width: 511px) {
+  :is(html[lang="ja"], html[lang="en"]) .country-options { grid-template-columns: 1fr 1fr 1.32fr }
+  :is(html[lang="ja"], html[lang="en"]) .country-options button { gap: 5px; padding-inline: 4px }
+  html[lang="en"] .season-name { padding-inline: 9px; gap: 5px; font-size: 14px }
+}
 #season-picker [data-value="spring"] .season-name svg { color: #eb648d }
 #season-picker [data-value="summer"] .season-name svg { color: #e59818 }
 #season-picker [data-value="autumn"] .season-name svg { color: #e96231 }
@@ -1082,6 +1088,7 @@ body.selecting #main { padding-bottom: 110px }
   .entry-direction > span { font-size: 14px }
 }
 @media (max-width: 360px) {
+  html[lang="ja"] .country-options small { font-size: 10px; letter-spacing: -.04em }
   .home-budget > .feature-list .budget-limit { display: none }
   #workspace { --gut: 12px }
   .digest-stats dt { font-size: 11px }

@@ -8,8 +8,8 @@ export const countries = {
     seasons: { spring: '春桃', summer: '夏荷', autumn: '金秋', winter: '雪梅' }
   },
   usa: {
-    name: '美国', place: '优胜美地', artwork: 'yosemite.svg',
-    seasons: { spring: '春野', summer: '夏溪', autumn: '秋林', winter: '雪谷' }
+    name: '美国', place: '旧金山', artwork: 'golden-gate.svg',
+    seasons: { spring: '春花', summer: '夏帆', autumn: '秋霞', winter: '冬灯' }
   }
 }
 
