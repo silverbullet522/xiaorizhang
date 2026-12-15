@@ -1,26 +1,28 @@
 :root {
   color-scheme: light dark;
-  --bg: #f4f3ee;
-  --surface: #fffefa;
-  --surface-2: #f2f1eb;
-  --surface-3: #eae9e2;
+  --bg: #f3f7fc;
+  --surface: #fff;
+  --surface-2: #f2f6fa;
+  --surface-3: #e8eef5;
   --thumb: #fff;
   --hover: rgb(35 54 71 / .055);
   --ink: #1b2b3c;
   --ink-2: #354557;
   --muted: #626d76;
   --faint: #737e87;
-  --line: #e7e7e1;
-  --line-strong: #ccd0cc;
-  --radius: 12px;
-  --edge: 0 1px 2px rgb(33 41 56 / .04);
+  --line: #e5eaf0;
+  --line-strong: #ced7e0;
+  --radius: 20px;
+  --edge: 0 5px 24px rgb(38 63 99 / .055), 0 1px 3px rgb(38 63 99 / .04);
   --brand: #193955;
   --brand-hover: #0d273e;
   --brand-soft: #e5edf3;
   --brand-ink: #fff;
   --link: #215478;
   --pos: #007d72;
-  --sky: #acdeff;
+  --sky: #afd9ff;
+  --mountain: #3966a7;
+  --landscape: url("./railway.svg#winter-still");
   --sky-text: #102a50;
   --sunset: #f55337;
   --danger: #c83547;
@@ -35,7 +37,7 @@
   --category-orange: #f07821;
   --category-green: #009777;
   --category-purple: #8959d9;
-  --nav-bg: rgb(255 254 250 / .97);
+  --nav-bg: rgb(255 255 255 / .94);
   --pop: 0 20px 52px rgb(20 42 76 / .18);
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
 }
@@ -59,7 +61,8 @@
     --brand-soft: #233b69;
     --link: #a6c6ff;
     --pos: #67dcca;
-    --sky: #14204d;
+    --sky: #12254b;
+    --mountain: #8fbbff;
     --sky-text: #fffaff;
 
     --sunset: #ff795e;
@@ -81,6 +84,53 @@
   }
 }
 
+/* The top edge of each landscape continues into the phone's header. */
+[data-season="spring"] {
+  --sky: #ffdae4; --sky-text: #4d263f; --mountain: #955878; --sunset: #eb5174;
+  --bg: #fff6f7; --brand: #8c3e60; --brand-hover: #692742; --brand-soft: #ffe6ee;
+  --link: #a3325d; --bar-out: #d25a84; --surface-2: #fcf1f5; --line: #f1e4ea;
+  --landscape: url("./railway.svg#spring-still");
+}
+[data-season="summer"] {
+  --sky: #83dafe; --sky-text: #11385b; --mountain: #18788e; --sunset: #f15c34;
+  --bg: #eff9f9; --brand: #096575; --brand-hover: #0a4859; --brand-soft: #d9f4f6;
+  --link: #00687a; --bar-out: #2583c4; --surface-2: #edf7f8; --line: #dfecec;
+  --landscape: url("./railway.svg#summer-still");
+}
+[data-season="autumn"] {
+  --sky: #ffdb9d; --sky-text: #542e25; --mountain: #9d4e37; --sunset: #e94d27;
+  --bg: #fff7eb; --brand: #934328; --brand-hover: #6f301c; --brand-soft: #ffe9d0;
+  --link: #a54520; --bar-out: #d66535; --surface-2: #fdf2e6; --line: #f1e6db;
+  --landscape: url("./railway.svg#autumn-still");
+}
+[data-season="winter"] {
+  --brand: #245591; --brand-hover: #173f72; --brand-soft: #e2efff;
+  --link: #205592; --bar-out: #487ec4; --sunset: #f45f40;
+}
+@media (prefers-color-scheme: dark) {
+  [data-season] { --sky-text: #fffaff; --surface-2: #222f48; --line: #2b3853 }
+  [data-season="spring"] {
+    --sky: #362451; --mountain: #ff9fc6; --sunset: #ff8fa6;
+    --bg: #1a1425; --brand: #984572; --brand-hover: #7e355b; --brand-soft: #492945;
+    --link: #ffb2cf; --bar-out: #f6a3cc; --surface: #2a2035; --surface-2: #392a45; --line: #46304e;
+  }
+  [data-season="summer"] {
+    --sky: #0d2a54; --mountain: #78dcea; --sunset: #ff8656;
+    --bg: #0a1a25; --brand: #14687c; --brand-hover: #104959; --brand-soft: #173e51;
+    --link: #8ae0f3; --bar-out: #78bfff; --surface: #102938; --surface-2: #183748; --line: #244254;
+  }
+  [data-season="autumn"] {
+    --sky: #372344; --mountain: #ffb07c; --sunset: #ff8158;
+    --bg: #211820; --brand: #9a492c; --brand-hover: #81361e; --brand-soft: #503034;
+    --link: #ffb28d; --bar-out: #ffab7b; --surface: #31222b; --surface-2: #402e35; --line: #4a353c;
+  }
+  [data-season="winter"] {
+    --brand: #305884; --brand-hover: #27476d; --brand-soft: #233b69;
+    --link: #a6c6ff; --bar-out: #79a4ff; --sunset: #ff795e;
+  }
+  [data-season] { --nav-bg: color-mix(in srgb, var(--surface) 95%, transparent) }
+}
+
 *, *::before, *::after { box-sizing: border-box }
 [hidden] { display: none !important }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
@@ -98,45 +148,42 @@ h1, h2, h3, p, dl, dd { margin: 0 }
 a { color: var(--link) }
 
 /* Shell */
-#frame { min-height: 100dvh }
-#sidebar {
-  position: fixed; z-index: 2; inset: 0 auto 0 0; width: 216px; padding: 26px 16px 20px;
-  border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column;
-}
-.brand { display: inline-flex; gap: 8px; align-items: center; font-size: 21px; font-weight: 760; letter-spacing: .01em }
-.brand-mark { flex: none; color: var(--sunset) }
-.sidebar-brand { margin: 0 8px 34px }
-.side-nav { display: grid; gap: 6px }
+#frame { min-height: 100dvh; background: linear-gradient(color-mix(in srgb, var(--sky) 26%, var(--bg)), var(--bg) 540px) }
+#topbar { background: var(--surface); border-bottom: 1px solid var(--line) }
+.topbar-inner, #main, #page-tools { max-width: 1260px; margin: 0 auto; padding-inline: clamp(24px, 4vw, 54px) }
+.topbar-inner { display: flex; align-items: center; justify-content: space-between; padding-block: 18px; gap: 16px }
+.identity { display: flex; align-items: center; flex: none }
+.brand { display: inline-flex; gap: 9px; align-items: center; font-size: 23px; font-weight: 780; letter-spacing: .02em; white-space: nowrap }
+.identity h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.desktop-nav { display: flex; align-items: center; gap: clamp(6px, 1.2vw, 22px) }
 .nav-link {
-  display: flex; gap: 12px; align-items: center; width: 100%; min-height: 48px; padding: 8px 14px;
-  border: 0; border-radius: 14px; background: transparent; color: var(--muted); font-size: 15px; font-weight: 550; text-align: left;
+  display: flex; gap: 8px; align-items: center; justify-content: center; min-height: 44px; padding: 8px 15px;
+  border: 0; border-radius: 14px; background: transparent; color: var(--muted); font-size: 15px; font-weight: 560; white-space: nowrap;
 }
-.nav-link[aria-current="page"] { color: var(--ink); font-weight: 700 }
+.desktop-nav .nav-link svg { height: 20px; width: 20px }
+.nav-link[aria-current="page"] { color: var(--link); font-weight: 700 }
 .nav-link[aria-current="page"] svg { fill: currentColor }
 .nav-link[aria-current="page"] .cut { stroke: var(--surface); fill: var(--surface) }
-.side-nav .nav-link[aria-current="page"] { box-shadow: inset 3px 0 var(--sunset); border-radius: 0 }
-.side-foot { margin-top: auto }
-.side-status { display: flex; gap: 8px; align-items: center; margin-top: 10px; padding: 14px 10px 0; border-top: 1px solid var(--line); color: var(--faint); font-size: 12.5px }
-.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pos); flex: none }
-.dot.off { background: #b8863f }
-#workspace { margin-left: 216px }
-#topbar, #main { max-width: 1200px; margin: 0 auto; padding-inline: 40px }
-#topbar { display: flex; align-items: center; gap: 24px; padding-block: 24px }
-#topbar h1 { flex: none; font-size: 29px; font-weight: 740; line-height: 1.2; letter-spacing: -.025em }
+.desktop-nav .nav-link[aria-current="page"] { background: var(--brand-soft) }
+.ledger-local { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: 12px }
+#page-tools:not(:empty) { padding-top: 24px }
+#page-tools .filter-actions { justify-content: space-between }
 .top-actions, .inline-actions, .filter-actions { display: flex; gap: 8px; align-items: center }
 .inline-actions { flex-wrap: wrap }
-.top-actions { margin-left: auto; gap: 2px; flex: none }
-.top-actions > .icon-button svg { width: 23px; height: 23px; stroke-width: 1.85 }
+.top-actions { gap: 3px; flex: none }
+.top-actions > .icon-button svg { width: 22px; height: 22px; stroke-width: 1.85 }
 .activity-head .icon-button svg { width: 22px; height: 22px }
-.desktop-add { margin-left: 6px }
-.mobile-brand, #mobile-nav { display: none }
-#main { padding-bottom: 56px; outline: none }
+.desktop-add { margin-left: 9px }
+.desktop-add .button { border-radius: 14px; padding-inline: 17px; min-height: 44px; font-weight: 650 }
+#mobile-nav { display: none }
+#main { padding-block: clamp(24px, 3.5vw, 44px) 56px; outline: none }
+#page-tools:not(:empty) + #main { padding-top: 20px }
 .initial { margin: 48px 0; color: var(--muted) }
 
 /* Controls */
 .button, .icon-button {
   min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface);
+  border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface);
   padding: 0 14px; font-size: 14px; font-weight: 550; white-space: nowrap; color: var(--ink);
 }
 .icon-button { min-width: 40px; padding: 0; border-color: transparent; background: transparent; color: var(--ink-2) }
@@ -165,8 +212,8 @@ a.button { text-decoration: none }
 .period button svg { color: var(--muted) }
 .period button:not([data-action="period"]) { flex: none }
 .period button[data-action="period"] { min-width: 0 }
-#period-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-#period-value.date-range { white-space: normal; font-size: 13px; text-wrap: balance }
+#period-value { line-height: 1.25; text-wrap: balance }
+#period-value.date-range { font-size: 13px }
 .plain { min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--link); font-size: 14px; font-weight: 550; white-space: nowrap }
 
 /* Surfaces */
@@ -185,71 +232,71 @@ a.button { text-decoration: none }
 .banner .plain { color: inherit; font-weight: 650 }
 
 /* Home */
-.book-layout { display: grid; grid-template-columns: minmax(350px, 41%) minmax(0, 1fr); gap: 24px; align-items: start }
+.book-layout { display: grid; grid-template-columns: minmax(350px, 45%) minmax(0, 1fr); gap: clamp(20px, 2.4vw, 32px); align-items: start }
 .book-digest { min-width: 0; position: sticky; top: 20px; display: grid; gap: 14px }
 .book-digest .banner { margin: 0 }
 .digest { container-type: inline-size; display: flex; flex-direction: column }
 .digest-today {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: min(3.4cqi, 18px) 6cqi 0;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2cqi; padding: min(4.4cqi, 24px) 6cqi 0;
   height: clamp(210px, 59.52cqi, 390px); border-radius: var(--radius); color: var(--sky-text);
-  background: var(--sky) url("./railway.svg") center bottom / 100% 100% no-repeat;
+  background: var(--sky) var(--landscape) center bottom / 100% 100% no-repeat;
 }
-.digest-today h2 { font-weight: 560; font-size: 14px; letter-spacing: .03em }
+.digest-today h2 { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: clamp(14px, 3.6cqi, 17px) }
+.digest-today time { font-size: clamp(11px, 2.8cqi, 13px); font-weight: 520; opacity: .8; border-left: 1px solid currentColor; padding-left: 10px; line-height: 1 }
 .today-total strong {
-  display: block; font-size: clamp(14px, min(11.5cqi, 75cqi / var(--digits)), 52px);
+  display: block; font-size: clamp(14px, min(11.5cqi, 82cqi / var(--digits)), 64px);
   font-weight: 750; line-height: 1.17; letter-spacing: -.05em; white-space: nowrap;
 }
 .today-total strong span { font-size: .65em; margin-right: .12em; font-weight: 650 }
-.spending-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; width: min(124px, 33cqi) }
+.spending-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; width: min(156px, 34cqi) }
 .week-day { display: grid; justify-items: center; gap: 4px; opacity: .85; font-weight: 550; font-size: 10px; line-height: 1.1 }
 .week-day:last-child { opacity: 1; font-weight: 700 }
-.week-bar { display: block; width: 62%; height: min(4.8cqi, 26px); border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden }
+.week-bar { display: block; width: 62%; height: min(5.2cqi, 27px); border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden }
 .week-bar .meter-fill { background: currentColor; border-radius: 4px }
 .week-bar .meter-fill:not([data-level="0"]) { transform: scaleY(max(.1, var(--meter-level))) }
 .week-day:last-child .meter-fill { background: var(--sunset) }
 .week-pending { order: 1; margin: 8px 10px 0; color: var(--muted); font-size: 12px }
 /* Two edge punches meet the perforation between the controls and the totals. */
 .ticket {
-  margin: -6cqi 12px 0; filter: drop-shadow(0 3px 5px rgb(18 32 47 / .09));
+  margin: -6cqi 4cqi 0; filter: drop-shadow(0 4px 8px rgb(18 32 47 / .09));
   touch-action: pan-y pinch-zoom;
 }
 .month-summary {
-  --seam: 50px;
-  padding: 0 17px 16px; border-radius: 10px; background: var(--surface);
+  --seam: clamp(50px, 12cqi, 60px);
+  padding: 0 4.5cqi 4.6cqi; border-radius: 16px; background: var(--surface);
   --punch: radial-gradient(circle at 0 var(--seam), transparent 6px, black 6.6px) left / 51% 100% no-repeat,
            radial-gradient(circle at 100% var(--seam), transparent 6px, black 6.6px) right / 51% 100% no-repeat;
   -webkit-mask: var(--punch); mask: var(--punch);
 }
 .month-summary:has(.date-range) { --seam: 70px }
-.month-summary .filter-actions { justify-content: space-between; gap: 4px; height: var(--seam); margin-right: -8px }
+.month-summary .filter-actions { justify-content: space-between; gap: 4px; height: var(--seam); margin-right: -2px }
 .month-summary .period { margin-left: -11px }
 .month-summary .period button { min-width: 34px }
 .month-summary .period button[data-action="period"] { min-width: 0; font-weight: 700; font-size: 16px; letter-spacing: .005em }
 .month-summary .period button > svg:not(:only-child) { display: none }
-.filter-actions .tabs:has([data-action="currency"]) { gap: 0 }
-.tab[data-action="currency"] { font-size: 13px; font-weight: 600; min-width: 46px; padding: 0 8px; letter-spacing: .03em; color: var(--muted) }
-.tab[data-action="currency"][aria-pressed="true"] { color: var(--ink); font-weight: 780 }
-.tab[data-action="currency"]::after { inset: auto 10px 8px; height: 3px }
-.tab[data-action="currency"] + .tab::before { content: ""; position: absolute; left: 0; height: 12px; width: 1px; background: var(--line-strong); transform: rotate(14deg) }
+.filter-actions .tabs:has([data-action="currency"]) { gap: 2px; padding: 3px; background: var(--surface-2); border-radius: 11px }
+.tab[data-action="currency"] { font-size: 12px; font-weight: 650; min-width: 44px; min-height: 30px; padding: 0 8px; border-radius: 8px; letter-spacing: .035em }
+.tab[data-action="currency"][aria-pressed="true"] { background: var(--thumb); box-shadow: 0 1px 5px rgb(30 54 83 / .13); color: var(--link) }
+.tab[data-action="currency"]::after { inset: -6px 0; background: none; transform: none }
 .digest-stats {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 12px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 3.6cqi;
   border-top: 1px dashed var(--line-strong);
 }
 .digest-stats div { display: grid; grid-template-rows: 1fr auto; gap: 3px; min-width: 0 }
-.digest-stats dt { color: var(--muted); font-weight: 500; font-size: 12px; line-height: 1.35 }
-.digest-stats dd { font-size: clamp(12px, min(4.75cqi, 42cqi / var(--digits)), 21px); line-height: 1.3; font-weight: 680; letter-spacing: -.025em; overflow-wrap: anywhere }
+.digest-stats dt { color: var(--muted); font-weight: 500; font-size: clamp(12px, 3cqi, 14px); line-height: 1.35 }
+.digest-stats dd { font-size: clamp(12px, min(5.2cqi, 42cqi / var(--digits)), 25px); line-height: 1.3; font-weight: 680; letter-spacing: -.025em; overflow-wrap: anywhere }
 .money-prefix { margin-right: .08em; font-size: .8em; font-weight: 580; letter-spacing: -.04em }
 .digest-stats div:nth-child(2) { text-align: center }
 .digest-stats div:nth-child(2) dd { color: var(--pos) }
 .digest-stats div:last-child { text-align: right }
 @container (max-width: 380px) {
-  .month-summary .period button[data-action="period"] { font-size: 14px }
+  .month-summary .period button[data-action="period"] { font-size: 14px; padding-inline: 1px }
   .month-summary .period button { min-width: 32px }
 }
 .digest-stats.stacked { grid-template-columns: minmax(0, 1fr) }
 .digest-stats.stacked div { display: flex; align-items: center; justify-content: space-between }
 .digest-stats.stacked dd { font-size: 15px; text-align: right }
-.book-activity { min-width: 0; padding: 12px 0 18px; background: var(--surface); border-radius: var(--radius); --inset: 22px }
+.book-activity { min-width: 0; padding: 17px 0 20px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--edge); --inset: 26px }
 .activity-head { display: flex; align-items: center; gap: 8px; margin: 0 calc(var(--inset) - 10px) 0 var(--inset) }
 .activity-head h2 { font-size: 22px; font-weight: 740; letter-spacing: .035em; scroll-margin-top: 20px }
 #ledger-count { margin-right: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums }
@@ -257,6 +304,7 @@ a.button { text-decoration: none }
 body.selecting #ledger-select, .activity-head .icon-button[aria-expanded="true"] { color: var(--link); font-weight: 700 }
 .activity-head .icon-button { min-width: 44px; min-height: 44px }
 .day-stack { display: grid; gap: 12px }
+.empty-card { border-top: 1px solid var(--line) }
 .day-stack + .button { display: flex; margin: 14px auto 0 }
 .day-card { overflow: hidden; border-radius: 0; box-shadow: none }
 .day-head {
@@ -280,7 +328,7 @@ body.selecting #ledger-select, .activity-head .icon-button[aria-expanded="true"]
   gap: 9px; align-items: center; padding: 10px var(--row-pad, 16px); border: 0; background: transparent; text-align: left;
 }
 .transaction + .transaction::before, .transaction-swipe + .transaction-swipe > .transaction::before {
-  content: ""; position: absolute; top: 0; right: var(--row-pad, 16px); left: calc(var(--row-pad, 16px) + 43px); height: 1px; background: var(--line);
+  content: ""; position: absolute; top: 0; right: var(--row-pad, 16px); left: calc(var(--row-pad, 16px) + 49px); height: 1px; background: var(--line);
 }
 .transaction-swipe { display: grid; grid-template-columns: 100% var(--swipe-width); overflow: hidden; --swipe-width: 76px }
 .transaction-swipe > * { transform: translateX(var(--swipe-offset, 0px)) }
@@ -294,7 +342,7 @@ body.selecting #ledger-select, .activity-head .icon-button[aria-expanded="true"]
 .swipe-delete:active { background: color-mix(in srgb, var(--danger) 88%, var(--ink)) }
 .swipe-delete:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: -4px }
 .transaction.picking { grid-template-columns: auto auto minmax(0, 1fr) auto }
-.transaction.picking + .transaction.picking::before { left: calc(var(--row-pad, 16px) + 74px) }
+.transaction.picking + .transaction.picking::before { left: calc(var(--row-pad, 16px) + 80px) }
 .transaction.picking[aria-pressed="true"] { background: color-mix(in srgb, var(--brand) 8%, transparent) }
 .pick-mark {
   display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
@@ -309,17 +357,17 @@ body.selecting #ledger-select, .activity-head .icon-button[aria-expanded="true"]
 .category-icon[data-tone="green"] { color: var(--category-green) }
 .category-icon[data-tone="purple"] { color: var(--category-purple) }
 .txn-body { min-width: 0 }
-.transaction > .category-icon { width: 34px; height: 34px }
-.transaction > .category-icon svg { width: 24px; height: 24px }
+.transaction > .category-icon { width: 40px; height: 40px; border-radius: 13px; background: color-mix(in srgb, currentColor 10%, transparent) }
+.transaction > .category-icon svg { width: 22px; height: 22px }
 .txn-title { display: block; font-size: 16px; font-weight: 570; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .txn-meta { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .txn-value { text-align: right; font-size: 18px; font-weight: 650; letter-spacing: -.015em; overflow-wrap: anywhere }
 .txn-value small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 400; letter-spacing: 0; color: var(--faint) }
 .benefit { color: var(--pos) }
 .transfer { color: var(--muted) }
-.empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 32px 16px; color: var(--muted); font-size: 13.5px }
+.empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: clamp(28px, 3.6vw, 50px) 16px; color: var(--muted); font-size: 14px }
 .empty strong { color: var(--ink); font-size: 17px; font-weight: 650 }
-.empty img { border-radius: 18px; margin-bottom: 6px }
+.blank-book { margin-bottom: 8px }
 .empty .inline-actions { margin-top: 10px; justify-content: center }
 .empty-ring { color: var(--muted) }
 
@@ -362,7 +410,7 @@ html[lang="en"] .ledger-filter .tab { font-size: 13px }
 /* Report */
 .stat-board {
   container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
-  margin-bottom: 18px; padding: 24px 0; border-radius: var(--radius); color: #fff; background: #214564;
+  margin-bottom: 18px; padding: 24px 0; border-radius: var(--radius); color: #fff; background: linear-gradient(110deg, var(--brand), color-mix(in srgb, var(--brand) 74%, #142448));
 }
 .stat-cell { min-width: 0; display: grid; gap: 6px; align-content: center; padding: 0 22px }
 .stat-cell + .stat-cell { border-left: 1px solid rgb(255 255 255 / .25) }
@@ -433,6 +481,38 @@ html[lang="en"] .ledger-filter .tab { font-size: 13px }
 html[lang="en"] .category-rows { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) }
 .child-category { flex-direction: column; justify-content: center; gap: 5px; padding: 6px 2px; text-align: center; color: var(--ink-2); font-size: 13px; line-height: 1.35 }
 .child-category .category-icon { width: 26px; height: 26px }
+
+/* Season selector */
+#season-control {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; margin-right: 9px;
+  border: 0; background: var(--surface-2); color: var(--link); border-radius: 22px; min-height: 38px;
+  font-size: 14px; font-weight: 620; white-space: nowrap; position: relative;
+}
+#season-control::after { content: ""; position: absolute; inset: -3px 0 }
+.settings-row[data-action="seasons"] > span { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+#season-label { font-weight: 480; text-align: right; color: var(--link) }
+#season-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+#season-picker button {
+  padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+  color: var(--ink); position: relative; text-align: left; overflow: hidden; font-weight: 650;
+}
+#season-picker button[aria-pressed="true"] { border-color: var(--link); box-shadow: 0 0 0 1px var(--link) }
+#season-picker img { display: block; width: 100%; height: auto }
+#season-picker button[data-value="auto"], .season-name {
+  display: flex; align-items: center; gap: 7px; min-height: 46px; padding: 8px 12px;
+}
+#season-picker button[data-value="auto"] { grid-column: 1 / -1; min-height: 58px; gap: 10px; padding-inline: 14px }
+#season-picker button[data-value="auto"][aria-pressed="true"] { background: var(--brand-soft); color: var(--link) }
+#season-picker small { font-weight: 480; font-size: 12px; margin-left: auto; color: var(--muted) }
+#season-picker [data-value="spring"] .season-name svg { color: #eb648d }
+#season-picker [data-value="summer"] .season-name svg { color: #e59818 }
+#season-picker [data-value="autumn"] .season-name svg { color: #e96231 }
+#season-picker [data-value="winter"] .season-name svg { color: #4589d2 }
+.season-check { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; border: 1px solid var(--line-strong) }
+.season-check svg { stroke-width: 2.6; visibility: hidden }
+#season-picker img ~ .season-check { position: absolute; top: 10px; left: 10px; display: none }
+#season-picker [aria-pressed="true"] .season-check { display: grid; color: white; border: 0; background: var(--brand); box-shadow: 0 0 0 2px var(--surface) }
+#season-picker [aria-pressed="true"] .season-check svg { visibility: visible }
 
 /* Settings page */
 .settings-grid { display: grid; gap: 22px }
@@ -617,7 +697,7 @@ button.feature-row { cursor: pointer }
 html[lang="en"] .entry-cat > span:last-child { white-space: normal; overflow-wrap: anywhere }
 .entry-cat .category-icon { width: 36px; height: 32px }
 .entry-cat[aria-pressed="false"] .category-icon, .icon-choice[aria-checked="false"] .category-icon { color: var(--icon-inactive) }
-.entry-cat[aria-pressed="true"] { color: var(--ink); font-weight: 600 }
+.entry-cat[aria-pressed="true"] { color: var(--link); background: var(--brand-soft); font-weight: 650 }
 .entry-cat[aria-pressed="true"] .category-icon svg { stroke-width: 2.6 }
 .category-strip > [aria-expanded="true"] { position: relative }
 .category-strip > [aria-expanded="true"]::after {
@@ -706,6 +786,8 @@ body.selecting #main { padding-bottom: 110px }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
 
 @media (hover: hover) {
+  #season-control:hover { background: var(--brand-soft) }
+  #season-picker button:hover { border-color: var(--link) }
   .nav-link:hover { background: var(--hover); color: var(--ink) }
   .nav-link[aria-current="page"]:hover { background: var(--brand-soft); color: var(--link) }
   .button:hover { background: var(--surface-2) }
@@ -726,51 +808,78 @@ body.selecting #main { padding-bottom: 110px }
   .settings-group:nth-child(3) { grid-area: 1 / 2 / 2 / 3 }
   .settings-destructive { grid-column: 2 }
 }
+@media (min-width: 736px) and (max-width: 1220px) {
+  :is(html[lang="ja"], html[lang="en"]) .desktop-nav { gap: 4px }
+  :is(html[lang="ja"], html[lang="en"]) .desktop-nav .nav-link { padding-inline: 10px; font-size: 14px }
+  :is(html[lang="ja"], html[lang="en"]) .brand { font-size: 18px; gap: 5px }
+}
+@media (min-width: 736px) and (max-width: 1110px) {
+  :is(html[lang="ja"], html[lang="en"]) .desktop-nav .nav-link svg { display: none }
+}
 @media (max-width: 1020px) {
-  #sidebar { width: 176px; padding-inline: 12px }
-  .sidebar-brand { font-size: 16px; margin-inline: 0; gap: 6px }
-  #workspace { margin-left: 176px }
-  #topbar, #main { padding-inline: 22px }
-  #topbar { gap: 14px }
-  .book-layout { grid-template-columns: minmax(318px, 40%) minmax(0, 1fr); gap: 16px }
+  .topbar-inner, #main, #page-tools { padding-inline: 22px }
+  .topbar-inner { gap: 10px }
+  .desktop-nav { gap: 3px }
+  .desktop-nav .nav-link { padding-inline: 11px }
+  .brand { font-size: 19px; gap: 6px }
+  .book-layout { gap: 16px }
+  .book-activity { --inset: 18px }
   .dashboard-grid { grid-template-columns: minmax(0, 1fr) }
   .stat-cell { padding-inline: 16px }
   .panel { padding: 16px }
   .ledger { margin-inline: -16px; --row-pad: 16px }
 }
-@media (max-width: 1120px) {
-  #topbar { display: grid; grid-template-columns: 1fr auto; padding-block: 18px 14px }
-  .top-actions { grid-area: 1 / 2 }
-  .filter-actions { grid-column: 1 / -1; justify-content: space-between; gap: 8px }
-  .period { margin-left: -10px }
-  .period button { min-height: 44px }
-}
-@media (max-width: 920px) {
-  .book-layout { grid-template-columns: minmax(0, 1fr); gap: 16px }
-  .book-digest { position: static }
-
-  .ticket { margin-top: max(-6cqi, -32px) }
+@media (min-width: 736px) and (max-width: 940px) {
+  .desktop-nav .nav-link svg { display: none }
+  .desktop-nav .nav-link { padding-inline: 9px; font-size: 14px }
+  .desktop-add, #season-control { margin: 0 }
+  .desktop-add .button { padding-inline: 10px }
+  .book-layout { grid-template-columns: minmax(306px, 44%) minmax(0, 1fr) }
+  :is(html[lang="ja"], html[lang="en"]) #season-control span { display: none }
+  :is(html[lang="ja"], html[lang="en"]) .desktop-add .button { font-size: 0; gap: 0; width: 44px }
+  :is(html[lang="ja"], html[lang="en"]) .desktop-nav .nav-link { padding-inline: 6px }
+  .ledger-filter { gap: 6px }
+  .ledger-filter > .tabs { gap: 14px }
+  .digest-today { padding-top: 10px }
 }
 @media (max-width: 735px) {
   html { scroll-padding-bottom: calc(82px + env(safe-area-inset-bottom)) }
-  #sidebar, .desktop-add, .desktop-title { display: none }
-  #workspace { margin: 0; --gut: 16px }
-  #topbar { padding: calc(10px + env(safe-area-inset-top)) var(--gut) 14px; gap: 10px }
+  .desktop-nav, .desktop-add, .ledger-local { display: none }
+  #frame { background: var(--bg) }
+  #workspace { --gut: 16px }
+  #topbar { background: transparent; border: 0 }
+  .topbar-inner { padding: calc(10px + env(safe-area-inset-top)) var(--gut) 12px; gap: 6px }
   #workspace:not([data-view="home"]) { background: linear-gradient(var(--sky), var(--bg) calc(205px + env(safe-area-inset-top))) }
-  #workspace[data-view="home"] #topbar { background: var(--sky); padding-bottom: 0 }
-  #topbar h1 { font-size: 25px; color: var(--sky-text) }
-  .mobile-brand { display: flex; font-size: 21px; gap: 6px }
-  .top-actions { margin-right: -8px }
+  #workspace[data-view="home"] .topbar-inner { background: var(--sky); padding-bottom: 0 }
+  #workspace:not([data-view="home"]) .brand { display: none }
+  #workspace:not([data-view="home"]) h1 { position: static; width: auto; height: auto; clip-path: none; font-size: 24px; color: var(--sky-text) }
+  .brand { font-size: 21px; color: var(--sky-text) }
+  .brand svg { width: 38px }
+  .top-actions { margin-right: -8px; gap: 0 }
   .top-actions > .icon-button { color: var(--sky-text) }
+  #season-control { margin-right: 4px; font-size: 13px; min-height: 34px; padding-inline: 10px; gap: 5px; color: var(--sky-text); background: color-mix(in srgb, var(--surface) 55%, transparent) }
+  #season-control::after { inset: -5px 0 }
+  #page-tools:not(:empty) { padding: 0 var(--gut) 12px }
+  #page-tools .period { margin-left: -9px }
+  .filter-actions { gap: 8px }
   .icon-button { min-width: 44px; min-height: 44px }
-  #main { padding: 0 var(--gut) calc(98px + env(safe-area-inset-bottom)) }
-  .digest, .book-activity { margin-inline: calc(-1 * var(--gut)) }
+  #main, #page-tools:not(:empty) + #main { padding: 0 var(--gut) calc(98px + env(safe-area-inset-bottom)) }
+  .book-layout { grid-template-columns: minmax(0, 1fr); gap: 16px }
+  .book-digest { position: static }
+  .digest { margin-inline: calc(-1 * var(--gut)) }
   .digest-today { border-radius: 0 }
-  .ticket { margin-inline: var(--gut) }
-  .book-activity { --inset: 20px; border-radius: 0; min-height: 50dvh; padding-bottom: calc(88px + env(safe-area-inset-bottom)) }
-  #main[data-view="home"] { padding-bottom: 0 }
+  .ticket { margin: max(-6cqi, -32px) var(--gut) 0 }
+  .book-activity { --inset: 16px; padding-block: 8px 12px }
+  .activity-head h2 { font-size: 19px }
+  .ledger-filter { gap: 8px }
+  .empty { padding-block: 22px 16px }
+  .blank-book { width: 112px; height: auto; margin-bottom: 2px }
+  .transaction { gap: 8px }
+  .transaction > .category-icon { width: 34px; height: 34px; border-radius: 11px }
+  .txn-title { font-size: 15px }
+  .txn-value { font-size: 17px }
+  .period button { min-height: 44px; font-size: 16px }
   .button { min-height: 44px }
-  .period button { font-size: 16px }
   .stat-board { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 18px 20px; gap: 14px 12px; margin-bottom: 12px }
   .stat-cell { padding: 0; gap: 4px }
   .stat-cell.net { grid-column: 1 / -1; padding-bottom: 14px; border-bottom: 1px solid rgb(255 255 255 / .25) }
@@ -788,7 +897,7 @@ body.selecting #main { padding-bottom: 110px }
     background: var(--nav-bg); border-top: 1px solid var(--line); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
   }
   #mobile-nav .nav-link { flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 0; color: var(--muted); font-size: 11px; font-weight: 500; text-align: center }
-  #mobile-nav .nav-link[aria-current="page"] { color: var(--ink); font-weight: 700 }
+  #mobile-nav .nav-link[aria-current="page"] { color: var(--link); font-weight: 700 }
   #mobile-nav .mobile-add {
     display: grid; place-items: center; justify-self: center; width: 100%; height: 54px; padding: 0;
     border: 0; background: transparent; color: var(--sunset); touch-action: manipulation;
@@ -825,6 +934,15 @@ body.selecting #main { padding-bottom: 110px }
   #select-bar .button { min-height: 40px; padding: 0 10px }
 }
 @media (max-width: 510px) {
+  #season-picker { gap: 10px }
+  .season-name { flex-wrap: wrap; padding-inline: 9px; gap: 4px; font-size: 14px }
+  .season-name small { font-size: 11px }
+  :is(html[lang="ja"], html[lang="en"]) #season-control span { display: none }
+  :is(html[lang="ja"], html[lang="en"]) .brand { font-size: clamp(16px, 5vw, 21px); gap: 4px }
+  :is(html[lang="ja"], html[lang="en"]) .brand svg { width: 32px }
+  :is(html[lang="ja"], html[lang="en"]) .season-name { display: grid; gap: 2px; justify-items: center; line-height: 1.3 }
+  :is(html[lang="ja"], html[lang="en"]) .season-name svg { display: none }
+  :is(html[lang="ja"], html[lang="en"]) .season-name small { margin: 0 }
   :is(html[lang="ja"], html[lang="en"]) #select-bar { flex-wrap: wrap; gap: 4px 10px; padding-top: 0 }
   :is(html[lang="ja"], html[lang="en"]) #select-bar .select-count { flex-basis: 50% }
   :is(html[lang="ja"], html[lang="en"]) #select-bar .button { flex: 1 }
@@ -837,6 +955,10 @@ body.selecting #main { padding-bottom: 110px }
   .entry-keypad { gap: 4px 6px }
 }
 @media (max-width: 375px) {
+  #season-control span { display: none }
+  #season-control { margin-right: 0; padding-inline: 8px }
+  #season-picker button[data-value="auto"] { gap: 6px; padding-inline: 10px; font-size: 14px }
+  .season-name svg { display: none }
   .period button[data-action="period"] > svg { display: none }
   .period button:not([data-action="period"]) { min-width: 32px }
   .ledger-filter { gap: 8px }
@@ -876,7 +998,10 @@ body.selecting #main { padding-bottom: 110px }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Embedded SVGs can see a different motion preference than their parent page. */
-  .digest-today { background-image: url("./railway.svg#train") }
+  [data-season="spring"] { --landscape: url("./railway.svg#spring") }
+  [data-season="summer"] { --landscape: url("./railway.svg#summer") }
+  [data-season="autumn"] { --landscape: url("./railway.svg#autumn") }
+  [data-season="winter"] { --landscape: url("./railway.svg#winter") }
   .button, .icon-button, .nav-link, .tab, .transaction, .swipe-delete, .period button, .category-icon, .key, .mobile-add, .due-reminder {
     transition: background-color .15s ease, color .15s ease, transform .15s ease;
   }

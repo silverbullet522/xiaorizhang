@@ -1,11 +1,11 @@
 const prefix = 'hiba-shell-'
-const version = prefix + '47'
+const version = prefix + '48'
 const root = new URL('./', self.location.href)
 const home = root.href
 const index = new URL('index.html', root).href
 const files = [
   './', 'style.css', 'app.mjs', 'core.mjs', 'storage.mjs', 'rates.mjs',
-  'ui.mjs', 'icons.mjs', 'tables.mjs', 'screen.mjs', 'i18n.mjs', 'translations.mjs', 'features.mjs', 'motion.mjs', 'sync-ledger.mjs', 'drive-sync.mjs',
+  'ui.mjs', 'icons.mjs', 'tables.mjs', 'screen.mjs', 'i18n.mjs', 'translations.mjs', 'features.mjs', 'motion.mjs', 'seasons.mjs', 'sync-ledger.mjs', 'drive-sync.mjs',
   'app.webmanifest', 'railway.svg', 'icons/touch.png', 'icons/app-192.png',
   'icons/app-512.png', 'vendor/xlsx.full.min.js'
 ].map(file => new URL(file, root).href)
@@ -34,7 +34,7 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return
-  // SVG fragments (e.g. railway.svg#train) share the same cached file.
+  // Seasonal SVG fragments share the same cached file.
   const href = event.request.url.split('#')[0]
   if ([home, index].includes(href.split('?')[0])) {
     event.respondWith((async () => (await (await caches.open(version)).match(home)) ?? fetch(event.request))())

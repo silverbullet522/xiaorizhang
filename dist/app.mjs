@@ -1,3 +1,4 @@
+import { currentSeason, readSeason, saveSeason, seasons } from './seasons.mjs'
 import {
   amountExpressionMinor, amountMinor, dateTime, directions, duplicatePreviews, importRows, money, monthBounds, offsetDate, planBackupRestore, statementColumns,
   restorePlanSignature, summarize, tokyoNow, withQuotes, within
@@ -83,17 +84,77 @@ function navLink(view) {
   return `<button class="nav-link" data-action="navigate" data-value="${view}" ${active} type="button">${icon(glyph, 24)}${t(label)}</button>`
 }
 
+const root = document.documentElement
+const darkMode = matchMedia('(prefers-color-scheme: dark)')
+let seasonTimer
+
+function seasonLabel() {
+  const name = t(seasons[root.dataset.season])
+  return root.dataset.mode === 'auto' ? t('自动 · {0}', name) : name
+}
+
+function seasonControl() {
+  const season = root.dataset.season
+  return `${icon(season, 18)}<span>${t(seasons[season])}</span>${icon('down', 14)}`
+}
+
+function applySeason() {
+  const mode = readSeason()
+  const season = mode === 'auto' ? currentSeason() : mode
+  root.dataset.season = season
+  root.dataset.mode = mode
+  const sky = getComputedStyle(root).getPropertyValue('--sky').trim()
+  document.querySelector('meta[name="theme-color"]').content = sky
+  const control = byId('season-control')
+  if (control) control.innerHTML = seasonControl()
+  const label = byId('season-label')
+  if (label) label.textContent = seasonLabel()
+  const picker = byId('season-picker')
+  if (picker) {
+    for (const option of picker.querySelectorAll('button')) {
+      option.setAttribute('aria-pressed', String(option.dataset.value === mode))
+    }
+    byId('calendar-season').textContent = t(seasons[currentSeason()])
+  }
+
+  clearTimeout(seasonTimer)
+  if (mode === 'auto') {
+    const now = new Date()
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    seasonTimer = setTimeout(applySeason, midnight - now)
+  }
+}
+
+function openSeasons() {
+  const months = { spring: '3–5月', summer: '6–8月', autumn: '9–11月', winter: '12–2月' }
+  const choice = (value, content) => `<button type="button" data-action="choose-season" data-value="${value}"
+    aria-pressed="${root.dataset.mode === value}">${content}<span class="season-check">${icon('check', 15)}</span></button>`
+  openDialog(t('四季主题'), `<div id="season-picker">
+    ${choice('auto', `${icon('calendar', 20)}<span>${t('按系统日期自动切换')}</span><small id="calendar-season">${t(seasons[currentSeason()])}</small>`)}
+    ${Object.entries(seasons).map(([key, label]) => choice(key, `
+      <img src="./railway.svg#${key}-still" alt="" width="420" height="250">
+      <span class="season-name">${icon(key, 18)}${t(label)}<small>${t(months[key])}</small></span>`)).join('')}
+  </div>${errorPlaceholder}`)
+}
+
+function ledgerStatusText() {
+  if (!navigator.onLine) return t('离线模式')
+  return offlineReady ? t('本机账本 · 可离线使用') : t('本机账本')
+}
+
 function chrome() {
   byId('workspace').dataset.view = state.view
-  const status = navigator.onLine ? (offlineReady ? t('本机账本 · 可离线使用') : t('本机账本')) : t('离线模式')
-  byId('sidebar').innerHTML = `${brand('sidebar-brand')}<nav class="side-nav">${Object.keys(viewNames).map(navLink).join('')}</nav>
-    <div class="side-foot"><div class="side-status"><span class="dot ${navigator.onLine ? '' : 'off'}"></span>${status}</div></div>`
   const title = t(viewNames[state.view][0])
-  byId('topbar').innerHTML = `<h1>${state.view === 'home' ? `${brand('mobile-brand')}<span class="desktop-title">${title}</span>` : title}</h1>
-    ${state.view === 'home' ? '' : pageControls()}
-    <div class="top-actions">${icoButton('screen-paste', 'scan', t('粘贴屏幕账单'))}
+  byId('topbar').innerHTML = `<div class="topbar-inner">
+    <div class="identity">${brand()}<h1>${title}</h1></div>
+    <nav class="desktop-nav" aria-label="${t('主要导航')}">${Object.keys(viewNames).map(navLink).join('')}</nav>
+    <div class="top-actions"><button id="season-control" type="button" data-action="seasons" aria-haspopup="dialog"
+      aria-label="${t('四季主题')}" title="${t('四季主题')}">${seasonControl()}</button>${icoButton('screen-paste', 'scan', t('粘贴屏幕账单'))}
     ${icoButton('pick-import', 'upload', t('导入账单'))}
-    <span class="desktop-add">${button('add', t('记一笔'), '', 'plus', 'primary')}</span></div>`
+    <span class="desktop-add">${button('add', t('记一笔'), `title="${t('记一笔')}"`, 'plus', 'primary')}</span></div></div>`
+  byId('page-tools').innerHTML = state.view === 'home' ? '' : pageControls()
+  const ledgerStatus = byId('ledger-status')
+  if (ledgerStatus) ledgerStatus.textContent = ledgerStatusText()
   const mobileNav = byId('mobile-nav')
   // Keep the buttons mounted so their active color and icon can transition.
   if (mobileNav.dataset.language !== language) {
@@ -182,6 +243,7 @@ function home() {
         </section>
         ${pendingBanner(totals.pending)}
         ${reminder ? `<div class="due-slot">${reminder}</div>` : ''}${budgetPanel()}
+        <div class="ledger-local">${icon('shield', 15)}<span id="ledger-status">${ledgerStatusText()}</span></div>
       </div>
       <section class="book-activity" aria-labelledby="ledger-title">
         <div class="activity-head"><h2 id="ledger-title" tabindex="-1">${t('流水')}</h2>
@@ -1413,7 +1475,9 @@ function settingsPage() {
     <div class="settings-rows">${rows}</div>${caption}</section>`
   const featureIcons = { total: 'wallet', budgets: 'chart-pie', bills: 'calendar', merchants: 'store' }
   return `<div class="settings-grid">
-      ${group(t('常用设置'), `<label class="settings-row settings-language">${icon('language', 19)}<span>${t('语言')}</span>
+      ${group(t('常用设置'), `<button class="settings-row" type="button" data-action="seasons" aria-haspopup="dialog">
+        ${icon('landscape')}<span>${t('四季主题')}<span id="season-label">${seasonLabel()}</span></span>${icon('right', 14)}</button>
+        <label class="settings-row settings-language">${icon('language', 19)}<span>${t('语言')}</span>
         <select id="app-language" aria-label="${t('语言')}">${Object.entries(languageOptions).map(([code, name]) => option(code, name, language)
           .replace('<option ', `<option lang="${code}" `)).join('')}</select></label>` +
         Object.entries(featureIcons).map(([list, glyph]) => row('manage-feature', glyph, t(featureTitles[list]), `data-value="${list}"`)).join(''))}
@@ -1811,6 +1875,14 @@ function pickFile(id) {
 }
 
 const actions = {
+  seasons: openSeasons,
+  'choose-season': ({ value }) => {
+    saveSeason(value)
+    applySeason()
+    dialog.close()
+    const scene = main.querySelector('.digest-today')
+    if (scene) playMotion(scene, [{ opacity: .65 }, { opacity: 1 }], 360)
+  },
   navigate: ({ value, focus }) => {
     resetLedgerFilters()
     go(value, focus === 'ledger')
@@ -2236,6 +2308,7 @@ window.addEventListener('online', updateConnectivity)
 window.addEventListener('offline', updateConnectivity)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); hidePaste(); return }
+  applySeason()
   // Coming back from another app usually means a shortcut just copied a payment screen.
   if (Date.now() - hiddenAt > 1500) offerPaste()
   queueDriveSync(0)
@@ -2313,7 +2386,7 @@ function applyLanguage() {
   document.documentElement.lang = language
   document.title = t('小日账')
   document.querySelector('meta[name="description"]').content = t('小日账，适合 iPhone 的个人收支账本。')
-  for (const id of ['sidebar', 'mobile-nav']) byId(id).setAttribute('aria-label', t('主要导航'))
+  byId('mobile-nav').setAttribute('aria-label', t('主要导航'))
   byId('select-bar').setAttribute('aria-label', t('多选操作'))
   byId('notice').textContent = ''
   const loading = main.querySelector('.initial')
@@ -2324,6 +2397,10 @@ function applyLanguage() {
 
 async function start() {
   initializeLanguage()
+  applySeason()
+  darkMode.addEventListener('change', applySeason)
+  window.addEventListener('storage', applySeason)
+  window.addEventListener('pageshow', applySeason)
   applyLanguage()
   try {
     await reload()

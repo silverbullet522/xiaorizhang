@@ -3,6 +3,11 @@ import { categoryName, directionLabel, formatDate, language, t } from './i18n.mj
 import { categoryIconPaths, categoryIconTone } from './icons.mjs'
 
 const paths = {
+  landscape: '<path d="m2 19 7-12 5 8 3-5 5 9H2Zm4-7 3 1 2-2"/><circle cx="16.5" cy="5.5" r="2.5"/>',
+  spring: '<path d="M12 7C6-1 2 7 7 10c-9 1-5 10 1 6-2 9 10 8 8 0 7 4 10-6 1-6 5-5-2-10-5-3Z"/><circle cx="12" cy="12" r="2"/>',
+  summer: '<circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  autumn: '<path d="M12 22v-6l-6 2 1-3-5-5 4 1-1-5 5 5 2-9 2 9 5-5-1 5 4-1-5 5 1 3-6-2"/>',
+  winter: '<path d="M12 2v20M9 4l3 3 3-3m-6 16 3-3 3 3M3 7l18 10M3 10l4.5-.5L6 5m12 14-1.5-4.5L21 14M3 17 21 7M3 14l4.5.5L6 19M18 5l-1.5 4.5 4.5.5"/>',
   notebook: '<path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7.5A2.5 2.5 0 0 1 5 18.5Z"/><path d="M2.5 8h4m-4 8h4"/><path class="cut" d="M9 3.5v17m3-12h5m-5 4h3"/>',
   report: '<path d="M3 20v-7h4v7zm7 0V4h4v16zm7 0V9h4v11z"/>',
   gear: '<path d="m10 2-.6 2.1L7 5.5 4.8 5l-2 3.5L4.4 10v4l-1.6 1.5 2 3.5 2.2-.5 2.4 1.4.6 2.1h4l.6-2.1 2.4-1.4 2.2.5 2-3.5-1.6-1.5v-4l1.6-1.5-2-3.5-2.2.5-2.4-1.4L14 2z"/><circle class="cut" cx="12" cy="12" r="3.5"/>',
@@ -36,13 +41,12 @@ export const escape = value => String(value ?? '').replace(/[&<>"']/g, char => (
 export const icon = (name, size = 19) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths[name] ?? categoryIconPaths(name)}</svg>`
 export const categoryArt = (name, size = 22, label) => `<span class="category-icon" data-tone="${categoryIconTone(name, label)}">
   <svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${categoryIconPaths(name)}</svg></span>`
-export const brand = extra => `<span class="brand ${extra}">
-  <svg aria-hidden="true" class="brand-mark" width="36" height="36" viewBox="0 0 40 40">
-    <g transform="rotate(-12 20 20)">
-      <ellipse cx="20" cy="20" rx="19" ry="6.8" fill="none" stroke="currentColor" stroke-width="2.6"/>
-      <circle cx="20" cy="20" r="14.6" fill="currentColor"/>
-      <path d="m14 13 6 8 6-8m-12 8h12m-12 4h12m-6-4v8" fill="none" stroke="#fff9d6" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1"/>
-    </g>
+export const brand = () => `<span class="brand">
+  <svg aria-hidden="true" width="45" height="38" viewBox="0 0 48 40">
+    <circle cx="33.5" cy="13.5" r="10.5" fill="var(--sunset)"/>
+    <path d="M2 29C9 25 15 17 18 11c1-2 2-2 4-2h5c2 0 3 1 4 3 4 8 9 13 15 17Q36 33 24 31T2 29Z" fill="var(--mountain)"/>
+    <path d="m14 20 5-8q1-1 3-1h5l7 10-7-4-3 5-2-6-4 4 1-3z" fill="#fff"/>
+    <path d="M5 34q6-2 17 0t21 0" stroke="var(--mountain)" stroke-width="2.7" stroke-linecap="round" fill="none"/>
   </svg><span>${t('小日账')}</span></span>`
 export const option = (value, label, selected) => `<option value="${escape(value)}"${String(value) === String(selected) ? ' selected' : ''}>${escape(label)}</option>`
 export const currencyOptions = selected => Object.entries(currencies).map(([value, label]) => option(value, t(label), selected)).join('')
@@ -87,7 +91,7 @@ export function spendingWeek(entries, today, currency) {
   const label = [t('近7天支出'), ...series.map(point => point.label)].join(' · ')
   const amount = money(series.at(-1).amount, currency)
   return `<div class="digest-today">
-    <div class="today-total"><h2>${t('今日支出')}</h2>
+    <div class="today-total"><h2>${t('今日支出')}<time datetime="${today}">${formatDate(today, 'short')} · ${formatDate(today, 'weekday')}</time></h2>
       <strong style="--digits:${amount.length}"><span>${amount[0]}</span>${amount.slice(1)}</strong></div>
     <div class="spending-week" role="img" aria-label="${escape(label)}">
       ${series.map(point => `<div class="week-day" title="${escape(point.label)}">
@@ -221,8 +225,30 @@ export function transaction(entry, categories, reportCurrency, grouped = false, 
     </button></div>`
 }
 
+const blankBook = `<svg class="blank-book" aria-hidden="true" width="146" height="100" viewBox="0 0 146 100">
+  <ellipse cx="73" cy="90" rx="56" ry="4" fill="var(--brand-soft)"/>
+  <path d="M6 65q17-27 41-20 16-29 51-20 36 3 40 40l-12 12H17Z" fill="var(--brand-soft)"/>
+  <path d="M20 27v10m-5-5h10m96 26v8m-4-4h8M77 12v5m-2.5-2.5h5"
+    stroke="var(--sunset)" stroke-width="2.6" stroke-linecap="round"/>
+  <g transform="rotate(-10 69 52)">
+    <rect x="40" y="22" width="60" height="66" rx="6" fill="var(--mountain)"/>
+    <rect x="40" y="18" width="57" height="66" rx="6" fill="var(--surface)" stroke="var(--mountain)" stroke-width="2.5"/>
+    <path d="M36 31h8m-8 13h8m-8 13h8m-8 13h8" stroke="var(--mountain)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M60 18v17l5-4 5 4V18" fill="var(--sunset)"/>
+    <path d="M55 45h27m-27 9h25m-25 9h16" stroke="var(--mountain)" opacity=".38" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(32 104 36)">
+    <rect x="97" y="9" width="13" height="52" rx="4" fill="var(--sunset)"/>
+    <path d="M97 21h13v41l-6.5 12L97 62Z" fill="#ffcf70"/>
+    <path d="M104 22v39h6V22z" fill="#f69a46"/>
+    <path d="M97 61h13l-6.5 13z" fill="#ffe7c4"/>
+    <path d="M100 67h7l-3.5 7z" fill="var(--mountain)"/>
+    <path d="M97 19h13" stroke="#ffecc6" stroke-width="4"/>
+  </g>
+</svg>`
+
 export function emptyLedger(isFiltered) {
-  return `<div class="empty">${isFiltered ? icon('search', 32) : '<img src="./icons/touch.png" alt="" width="64" height="64">'}
+  return `<div class="empty">${isFiltered ? icon('search', 32) : blankBook}
     <strong>${isFiltered ? t('没有符合条件的流水') : t('还没有流水')}</strong>
     <p>${isFiltered ? t('可调整日期、分类或搜索词。') : t('手动记一笔，或导入已有账单。')}</p>
     ${isFiltered ? '' : `<div class="inline-actions">${button('add', t('记一笔'), '', 'plus', 'primary')}${button('pick-import', t('导入账单'), '', 'upload')}</div>`}
