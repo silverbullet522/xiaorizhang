@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #f3f7fc;
   --surface: #fff;
   --surface-2: #f2f6fa;
@@ -22,7 +22,6 @@
   --pos: #007d72;
   --sky: #afd9ff;
   --mountain: #3966a7;
-  --landscape: url("./railway.svg#winter-still");
   --sky-text: #102a50;
   --sunset: #f45f40;
   --danger: #c83547;
@@ -41,85 +40,122 @@
   --pop: 0 20px 52px rgb(20 42 76 / .18);
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e1527;
-    --surface: #182338;
-    --surface-2: #222f48;
-    --surface-3: #2b3d5d;
-    --thumb: #384968;
+[data-light="night"] {
+  color-scheme: dark;
+  --bg: #0e1527;
+  --surface: #182338;
+  --surface-2: #222f48;
+  --surface-3: #2b3d5d;
+  --thumb: #384968;
 
-    --hover: rgb(177 215 255 / .1);
-    --ink: #f3f7ff;
-    --ink-2: #dbe6ff;
-    --muted: #acbfdb;
-    --faint: #9bafce;
-    --line: #2b3853;
-    --line-strong: #3d5273;
-    --brand: #305884;
-    --brand-hover: #27476d;
-    --brand-soft: #233b69;
-    --link: #a6c6ff;
-    --pos: #67dcca;
-    --sky: #12254b;
-    --mountain: #8fbbff;
-    --sky-text: #fffaff;
+  --hover: rgb(177 215 255 / .1);
+  --ink: #f3f7ff;
+  --ink-2: #dbe6ff;
+  --muted: #acbfdb;
+  --faint: #9bafce;
+  --line: #2b3853;
+  --line-strong: #3d5273;
+  --brand: #305884;
+  --brand-hover: #27476d;
+  --brand-soft: #233b69;
+  --link: #a6c6ff;
+  --pos: #67dcca;
+  --sky: #12254b;
+  --mountain: #8fbbff;
+  --sky-text: #fffaff;
 
-    --sunset: #ff795e;
-    --edge: none;
-    --danger: #ff8d9a;
-    --warn-bg: #3c3228;
-    --warn-ink: #ffd69e;
-    --bar-in: #4ed4bf;
-    --bar-out: #79a4ff;
-    --focus: #84afff;
-    --icon-inactive: #97a1b1;
-    --category-blue: #84b6ff;
-    --category-red: #ff92a2;
-    --category-orange: #ffb471;
-    --category-green: #67dcc1;
-    --category-purple: #c2a7ff;
-    --nav-bg: color-mix(in srgb, var(--surface) 95%, transparent);
-    --pop: 0 12px 40px rgb(0 0 0 / .5);
-  }
+  --sunset: #ff795e;
+  --edge: none;
+  --danger: #ff8d9a;
+  --warn-bg: #3c3228;
+  --warn-ink: #ffd69e;
+  --bar-in: #4ed4bf;
+  --bar-out: #79a4ff;
+  --focus: #84afff;
+  --icon-inactive: #97a1b1;
+  --category-blue: #84b6ff;
+  --category-red: #ff92a2;
+  --category-orange: #ffb471;
+  --category-green: #67dcc1;
+  --category-purple: #c2a7ff;
+  --nav-bg: color-mix(in srgb, var(--surface) 95%, transparent);
+  --pop: 0 12px 40px rgb(0 0 0 / .5);
 }
 
-/* Winter uses the defaults. Each landscape continues into the phone's header. */
+/* Japan's winter uses the defaults. Each landscape continues into the phone's header. */
 [data-season="spring"] {
   --sky: #ffdae4; --sky-text: #4d263f; --mountain: #955878; --sunset: #eb5174;
   --bg: #fff6f7; --brand: #8c3e60; --brand-hover: #692742; --brand-soft: #ffe6ee;
   --link: #a3325d; --bar-out: #d25a84; --surface-2: #fcf1f5; --line: #f1e4ea;
-  --landscape: url("./railway.svg#spring-still");
 }
 [data-season="summer"] {
   --sky: #83dafe; --sky-text: #11385b; --mountain: #18788e; --sunset: #f15c34;
   --bg: #eff9f9; --brand: #096575; --brand-hover: #0a4859; --brand-soft: #d9f4f6;
   --link: #00687a; --bar-out: #2583c4; --surface-2: #edf7f8; --line: #dfecec;
-  --landscape: url("./railway.svg#summer-still");
 }
 [data-season="autumn"] {
   --sky: #ffdb9d; --sky-text: #542e25; --mountain: #9d4e37; --sunset: #e94d27;
   --bg: #fff7eb; --brand: #934328; --brand-hover: #6f301c; --brand-soft: #ffe9d0;
   --link: #a54520; --bar-out: #d66535; --surface-2: #fdf2e6; --line: #f1e6db;
-  --landscape: url("./railway.svg#autumn-still");
 }
-@media (prefers-color-scheme: dark) {
-  [data-season] { --sky-text: #fffaff }
-  [data-season="spring"] {
-    --sky: #362451; --mountain: #ff9fc6; --sunset: #ff8fa6;
-    --bg: #1a1425; --brand: #984572; --brand-hover: #7e355b; --brand-soft: #492945;
-    --link: #ffb2cf; --bar-out: #f6a3cc; --surface: #2a2035; --surface-2: #392a45; --line: #46304e;
-  }
-  [data-season="summer"] {
-    --sky: #0d2a54; --mountain: #78dcea; --sunset: #ff8656;
-    --bg: #0a1a25; --brand: #14687c; --brand-hover: #104959; --brand-soft: #173e51;
-    --link: #8ae0f3; --bar-out: #78bfff; --surface: #102938; --surface-2: #183748; --line: #244254;
-  }
-  [data-season="autumn"] {
-    --sky: #372344; --mountain: #ffb07c; --sunset: #ff8158;
-    --bg: #211820; --brand: #9a492c; --brand-hover: #81361e; --brand-soft: #503034;
-    --link: #ffb28d; --bar-out: #ffab7b; --surface: #31222b; --surface-2: #402e35; --line: #4a353c;
-  }
+[data-light="night"][data-season] { --sky-text: #fffaff }
+[data-light="night"][data-season="spring"] {
+  --sky: #362451; --mountain: #ff9fc6; --sunset: #ff8fa6;
+  --bg: #1a1425; --brand: #984572; --brand-hover: #7e355b; --brand-soft: #492945;
+  --link: #ffb2cf; --bar-out: #f6a3cc; --surface: #2a2035; --surface-2: #392a45; --line: #46304e;
+}
+[data-light="night"][data-season="summer"] {
+  --sky: #0d2a54; --mountain: #78dcea; --sunset: #ff8656;
+  --bg: #0a1a25; --brand: #14687c; --brand-hover: #104959; --brand-soft: #173e51;
+  --link: #8ae0f3; --bar-out: #78bfff; --surface: #102938; --surface-2: #183748; --line: #244254;
+}
+[data-light="night"][data-season="autumn"] {
+  --sky: #372344; --mountain: #ffb07c; --sunset: #ff8158;
+  --bg: #211820; --brand: #9a492c; --brand-hover: #81361e; --brand-soft: #503034;
+  --link: #ffb28d; --bar-out: #ffab7b; --surface: #31222b; --surface-2: #402e35; --line: #4a353c;
+}
+
+/* Jiangnan */
+[data-country="china"][data-season="spring"] {
+  --sky: #bce5db; --sky-text: #164645; --mountain: #276961; --sunset: #ea5470;
+  --bg: #f3faf6; --brand: #23695e; --brand-hover: #165248; --brand-soft: #dcf2e9;
+  --link: #166657; --bar-out: #319784; --surface-2: #ecf6f1; --line: #dcebe5;
+}
+[data-country="china"][data-season="summer"] {
+  --sky: #90dded; --sky-text: #113f55; --mountain: #156079; --sunset: #ef576c;
+  --bg: #eff9f8; --brand: #076779; --brand-hover: #06515e; --brand-soft: #d5f3ef;
+  --link: #036773; --bar-out: #228994; --surface-2: #eaf6f5; --line: #d9ebe9;
+}
+[data-country="china"][data-season="autumn"] {
+  --sky: #ffdd9f; --sky-text: #552b22; --mountain: #84432d; --sunset: #e64d29;
+  --bg: #fff8ed; --brand: #91432a; --brand-hover: #713219; --brand-soft: #ffebce;
+  --link: #99421d; --bar-out: #c5692a; --surface-2: #fcf2e5; --line: #f0e4d5;
+}
+[data-country="china"][data-season="winter"] {
+  --sky: #c4d8f0; --sky-text: #203453; --mountain: #38547c; --sunset: #e84846;
+  --bg: #f4f7fc; --brand: #3b5983; --brand-hover: #253f65; --brand-soft: #e2ebfa;
+  --link: #385685; --bar-out: #557ab2; --surface-2: #eff3f9; --line: #e0e7f1;
+}
+[data-country="china"][data-light="night"] { --sky-text: #fffaf3 }
+[data-country="china"][data-light="night"][data-season="spring"] {
+  --sky: #242049; --mountain: #bdabef; --sunset: #ff87a1;
+  --bg: #171529; --brand: #775592; --brand-hover: #63437c; --brand-soft: #41345c;
+  --link: #e8bef9; --bar-out: #cfabef; --surface: #242138; --surface-2: #302b4a; --line: #39334e;
+}
+[data-country="china"][data-light="night"][data-season="summer"] {
+  --sky: #082946; --mountain: #83dbd9; --sunset: #ff8080;
+  --bg: #091c29; --brand: #116c74; --brand-hover: #115360; --brand-soft: #173f4d;
+  --link: #81e0df; --bar-out: #66c9d2; --surface: #102b39; --surface-2: #173a47; --line: #214451;
+}
+[data-country="china"][data-light="night"][data-season="autumn"] {
+  --sky: #30203f; --mountain: #ffcb81; --sunset: #ff8051;
+  --bg: #211a25; --brand: #91452e; --brand-hover: #713120; --brand-soft: #4b3136;
+  --link: #ffbf89; --bar-out: #ffa976; --surface: #302430; --surface-2: #402f39; --line: #493641;
+}
+[data-country="china"][data-light="night"][data-season="winter"] {
+  --sky: #112041; --mountain: #b1ceff; --sunset: #ff716a;
+  --bg: #101629; --brand: #385989; --brand-hover: #2c4771; --brand-soft: #243a62;
+  --link: #aecbff; --bar-out: #90b1eb; --surface: #19243b; --surface-2: #222f4c; --line: #2a3859;
 }
 
 *, *::before, *::after { box-sizing: border-box }
@@ -234,6 +270,10 @@ a.button { text-decoration: none }
 }
 .digest-today h2 { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: clamp(14px, 3.6cqi, 17px) }
 .digest-today time { font-size: clamp(11px, 2.8cqi, 13px); font-weight: 520; opacity: .8; border-left: 1px solid currentColor; padding-left: 10px; line-height: 1 }
+/* Keep the weekday labels above the stone bridge. */
+@container (max-width: 480px) {
+  [data-country="china"] .digest-today { padding-top: min(3.2cqi, 14px); gap: 1.4cqi }
+}
 .today-total strong {
   display: block; font-size: clamp(14px, min(11.5cqi, 82cqi / var(--digits)), 64px);
   font-weight: 750; line-height: 1.17; letter-spacing: -.05em; white-space: nowrap;
@@ -482,6 +522,19 @@ html[lang="en"] .category-rows { grid-template-columns: repeat(auto-fill, minmax
 #season-control::after { content: ""; position: absolute; inset: -3px 0 }
 .settings-row[data-action="seasons"] > span { display: flex; align-items: center; justify-content: space-between; gap: 10px }
 #season-label { font-weight: 480; text-align: right; color: var(--link) }
+#theme-options { display: grid; gap: 14px }
+.country-options, .appearance-options { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px }
+.country-options button, .appearance-options button {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: transparent; color: var(--ink-2); border: 0; padding: 0; font-weight: 650;
+}
+.country-options button { min-height: 62px; border: 1px solid var(--line); border-radius: 16px; text-align: left }
+.country-options [aria-pressed="true"] { border-color: var(--link); background: var(--brand-soft); color: var(--link); box-shadow: 0 0 0 1px var(--link) }
+.country-options small { display: block; color: var(--muted); font-size: 12px; font-weight: 500 }
+.appearance-options { padding: 4px; border-radius: 14px; background: var(--surface-2); gap: 3px }
+.appearance-options button { min-height: 37px; font-size: 14px; gap: 6px; font-weight: 560; border-radius: 11px }
+.appearance-options [aria-pressed="true"] { background: var(--surface); color: var(--link); box-shadow: 0 1px 5px rgb(16 41 73 / .12) }
+[data-light="night"] .appearance-options [aria-pressed="true"] { background: var(--brand-soft) }
 #season-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
 #season-picker button {
   padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
@@ -504,6 +557,11 @@ html[lang="en"] .category-rows { grid-template-columns: repeat(auto-fill, minmax
 #season-picker img ~ .season-check { position: absolute; top: 10px; left: 10px; display: none }
 #season-picker [aria-pressed="true"] .season-check { display: grid; color: white; border: 0; background: var(--brand); box-shadow: 0 0 0 2px var(--surface) }
 #season-picker [aria-pressed="true"] .season-check svg { visibility: visible }
+@media (min-width: 736px) and (max-height: 780px) {
+  dialog:has(#theme-options) { width: 460px; max-height: 94dvh }
+  #theme-options, #season-picker { gap: 10px }
+  .country-options button, #season-picker button[data-value="auto"] { min-height: 52px }
+}
 
 /* Settings page */
 .settings-grid { display: grid; gap: 22px }
@@ -778,7 +836,8 @@ body.selecting #main { padding-bottom: 110px }
 
 @media (hover: hover) {
   #season-control:hover { background: var(--brand-soft) }
-  #season-picker button:hover { border-color: var(--link) }
+  #season-picker button:hover, .country-options button:hover { border-color: var(--link) }
+  .appearance-options button:hover { color: var(--link) }
   .nav-link:hover { background: var(--hover); color: var(--ink) }
   .nav-link[aria-current="page"]:hover { background: var(--brand-soft); color: var(--link) }
   .button:hover { background: var(--surface-2) }
@@ -803,14 +862,19 @@ body.selecting #main { padding-bottom: 110px }
   .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start }
   .settings-group:nth-child(3) { grid-area: 1 / 2 / 2 / 3 }
   .settings-destructive { grid-column: 2 }
+  html[lang="en"] .desktop-nav { gap: 6px }
+  html[lang="en"] .desktop-nav .nav-link { padding-inline: 9px }
 }
 @media (min-width: 736px) and (max-width: 1220px) {
   :is(html[lang="ja"], html[lang="en"]) .desktop-nav { gap: 4px }
   :is(html[lang="ja"], html[lang="en"]) .desktop-nav .nav-link { padding-inline: 10px; font-size: 14px }
   :is(html[lang="ja"], html[lang="en"]) .brand { font-size: 18px; gap: 5px }
 }
-@media (min-width: 736px) and (max-width: 1110px) {
+@media (min-width: 736px) and (max-width: 1160px) {
   :is(html[lang="ja"], html[lang="en"]) .desktop-nav .nav-link svg { display: none }
+}
+@media (min-width: 736px) and (max-width: 1020px) {
+  html[lang="en"] #season-control span { display: none }
 }
 @media (max-width: 1020px) {
   .topbar-inner, #main, #page-tools { padding-inline: 22px }
@@ -831,7 +895,7 @@ body.selecting #main { padding-bottom: 110px }
   .desktop-add, #season-control { margin: 0 }
   .desktop-add .button { padding-inline: 10px }
   .book-layout { grid-template-columns: minmax(306px, 44%) minmax(0, 1fr) }
-  :is(html[lang="ja"], html[lang="en"]) #season-control span { display: none }
+  html[lang="ja"] #season-control span { display: none }
   :is(html[lang="ja"], html[lang="en"]) .desktop-add .button { font-size: 0; gap: 0; width: 44px }
   :is(html[lang="ja"], html[lang="en"]) .desktop-nav .nav-link { padding-inline: 6px }
   .ledger-filter { gap: 6px }
@@ -930,15 +994,16 @@ body.selecting #main { padding-bottom: 110px }
   #select-bar .button { min-height: 40px; padding: 0 10px }
 }
 @media (max-width: 510px) {
-  #season-picker { gap: 10px }
+  #theme-options, #season-picker { gap: 10px }
+  .appearance-options button { font-size: 13px; gap: 4px }
   .season-name { flex-wrap: wrap; padding-inline: 9px; gap: 4px; font-size: 14px }
-  .season-name small { font-size: 11px }
+  #season-picker .season-name small { font-size: 11px }
   :is(html[lang="ja"], html[lang="en"]) #season-control span { display: none }
   :is(html[lang="ja"], html[lang="en"]) .brand { font-size: clamp(16px, 5vw, 21px); gap: 4px }
   :is(html[lang="ja"], html[lang="en"]) .brand svg { width: 32px }
   :is(html[lang="ja"], html[lang="en"]) .season-name { display: grid; gap: 2px; justify-items: center; line-height: 1.3 }
   :is(html[lang="ja"], html[lang="en"]) .season-name svg { display: none }
-  :is(html[lang="ja"], html[lang="en"]) .season-name small { margin: 0 }
+  :is(html[lang="ja"], html[lang="en"]) #season-picker .season-name small { margin: 0 }
   :is(html[lang="ja"], html[lang="en"]) #select-bar { flex-wrap: wrap; gap: 4px 10px; padding-top: 0 }
   :is(html[lang="ja"], html[lang="en"]) #select-bar .select-count { flex-basis: 50% }
   :is(html[lang="ja"], html[lang="en"]) #select-bar .button { flex: 1 }
@@ -954,6 +1019,7 @@ body.selecting #main { padding-bottom: 110px }
   #season-control span { display: none }
   #season-control { margin-right: 0; padding-inline: 8px }
   #season-picker button[data-value="auto"] { gap: 6px; padding-inline: 10px; font-size: 14px }
+  .appearance-options button svg { display: none }
   .season-name svg { display: none }
   .period button[data-action="period"] > svg { display: none }
   .period button:not([data-action="period"]) { min-width: 32px }
@@ -988,16 +1054,9 @@ body.selecting #main { padding-bottom: 110px }
   .entry-sheet .dialog-content, #entry-form { display: block; overflow: visible }
 }
 
-@media (prefers-color-scheme: dark) {
-  dialog::backdrop { background: rgb(0 0 0 / .58) }
-}
+[data-light="night"] dialog::backdrop { background: rgb(0 0 0 / .58) }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Embedded SVGs can see a different motion preference than their parent page. */
-  [data-season="spring"] { --landscape: url("./railway.svg#spring") }
-  [data-season="summer"] { --landscape: url("./railway.svg#summer") }
-  [data-season="autumn"] { --landscape: url("./railway.svg#autumn") }
-  [data-season="winter"] { --landscape: url("./railway.svg#winter") }
   .button, .icon-button, .nav-link, .tab, .transaction, .swipe-delete, .period button, .category-icon, .key, .mobile-add, .due-reminder {
     transition: background-color .15s ease, color .15s ease, transform .15s ease;
   }

@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { currentSeason, readSeason, saveSeason, seasonKey } from '../dist/seasons.mjs'
+import { readFileSync } from 'node:fs'
+import {
+  appearanceKey, countries, countryKey, currentSeason, landscape, readSeason, readTheme,
+  saveAppearance, saveCountry, saveSeason, seasonKey, seasonMonths
+} from '../dist/seasons.mjs'
 
 test('自动主题按设备本地日期换季，覆盖闰日和跨年', () => {
   const expected = [
@@ -14,7 +18,7 @@ test('自动主题按设备本地日期换季，覆盖闰日和跨年', () => {
   assert.equal(currentSeason(new Date(2029, 0, 1)), 'winter')
 })
 
-test('手动主题只写入本机偏好，恢复自动时移除偏好，无效偏好回退到自动', t => {
+function devicePreferences(t) {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   t.after(() => {
     if (original) Object.defineProperty(globalThis, 'localStorage', original)
@@ -26,6 +30,11 @@ test('手动主题只写入本机偏好，恢复自动时移除偏好，无效�
     setItem: (key, value) => items.set(key, value),
     removeItem: key => items.delete(key)
   } })
+  return items
+}
+
+test('手动主题只写入本机偏好，恢复自动时移除偏好，无效偏好回退到自动', t => {
+  const items = devicePreferences(t)
   assert.equal(readSeason(), 'auto')
   for (const season of ['spring', 'summer', 'autumn', 'winter']) {
     saveSeason(season)
@@ -35,4 +44,53 @@ test('手动主题只写入本机偏好，恢复自动时移除偏好，无效�
   assert.equal(items.size, 0)
   items.set(seasonKey, 'constructor')
   assert.equal(readSeason(), 'auto')
+})
+
+test('原有季节选择沿用日本风景，切换国家、外观、自动换季互不覆盖', t => {
+  const items = devicePreferences(t)
+  const july = new Date(2026, 6, 1)
+  items.set(seasonKey, 'spring')
+  assert.deepEqual(readTheme(true, july), {
+    country: 'japan', appearance: 'system', night: true, mode: 'spring', calendar: 'summer', season: 'spring'
+  })
+  saveCountry('china')
+  saveAppearance('day')
+  assert.equal(landscape(readTheme(true, july), 'spring', true), './jiangnan.svg#spring')
+  assert.equal(readTheme(true, july).season, 'spring')
+  saveAppearance('night')
+  saveSeason('auto')
+  const theme = readTheme(false, july)
+  assert.equal(landscape(theme, theme.season), './jiangnan.svg#summer-night-still')
+  saveAppearance('system')
+  assert.equal(readTheme(true, july).night, true)
+  assert.equal(readTheme(false, july).night, false)
+  saveCountry('japan')
+  assert.equal(items.size, 0)
+  items.set(countryKey, '__proto__')
+  items.set(appearanceKey, 'unknown')
+  assert.equal(readTheme(false, july).country, 'japan')
+  assert.equal(readTheme(false, july).appearance, 'system')
+})
+
+test('各国四季的昼夜预览与动态场景使用相同配色，离线清单包含全部画作', () => {
+  const worker = readFileSync(new URL('../dist/sw.js', import.meta.url), 'utf8')
+  for (const [country, { artwork, seasons }] of Object.entries(countries)) {
+    const svg = readFileSync(new URL('../dist/' + artwork, import.meta.url), 'utf8')
+    assert.ok(worker.includes(`'${artwork}'`))
+    assert.deepEqual(Object.keys(seasons), Object.keys(seasonMonths))
+    for (const season of Object.keys(seasons)) {
+      for (const night of [false, true]) {
+        const classes = moving => {
+          const url = landscape({ country, night }, season, moving)
+          const id = url.split('#')[1]
+          const match = svg.match(new RegExp(`<g id="${id}" class="([^"]+)"`))
+          assert.ok(match, url)
+          return match[1].split(' ')
+        }
+        const still = classes(false)
+        assert.equal(still.includes('dark'), night)
+        assert.deepEqual(classes(true), [...still, 'moving'])
+      }
+    }
+  }
 })

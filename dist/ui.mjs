@@ -3,6 +3,8 @@ import { categoryName, directionLabel, formatDate, language, t } from './i18n.mj
 import { categoryIconPaths, categoryIconTone } from './icons.mjs'
 
 const paths = {
+  system: '<rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8m-4-3v3"/>',
+  night: '<path d="M20.8 14.2A9 9 0 0 1 9.8 3.2a9 9 0 1 0 11 11Z"/><path d="M17 3v6m-3-3h6"/>',
   landscape: '<path d="m2 19 7-12 5 8 3-5 5 9H2Zm4-7 3 1 2-2"/><circle cx="16.5" cy="5.5" r="2.5"/>',
   spring: '<path d="M12 7C6-1 2 7 7 10c-9 1-5 10 1 6-2 9 10 8 8 0 7 4 10-6 1-6 5-5-2-10-5-3Z"/><circle cx="12" cy="12" r="2"/>',
   summer: '<circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
@@ -41,13 +43,22 @@ export const escape = value => String(value ?? '').replace(/[&<>"']/g, char => (
 export const icon = (name, size = 19) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths[name] ?? categoryIconPaths(name)}</svg>`
 export const categoryArt = (name, size = 22, label) => `<span class="category-icon" data-tone="${categoryIconTone(name, label)}">
   <svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${categoryIconPaths(name)}</svg></span>`
-export const brand = () => `<span class="brand">
-  <svg aria-hidden="true" width="45" height="38" viewBox="0 0 48 40">
-    <circle cx="33.5" cy="13.5" r="10.5" fill="var(--sunset)"/>
+const landmarks = {
+  japan: `
     <path d="M2 29C9 25 15 17 18 11c1-2 2-2 4-2h5c2 0 3 1 4 3 4 8 9 13 15 17Q36 33 24 31T2 29Z" fill="var(--mountain)"/>
-    <path d="m14 20 5-8q1-1 3-1h5l7 10-7-4-3 5-2-6-4 4 1-3z" fill="#fff"/>
+    <path d="m14 20 5-8q1-1 3-1h5l7 10-7-4-3 5-2-6-4 4 1-3z" fill="#fff"/>`,
+  china: `<g fill="var(--mountain)">
+      <path d="M19 2l1.5 5Q30 14 33 11q-3 5-14 5T5 11q5 2 12.5-4Z"/>
+      <path d="M11 14h3v5h10v-5h3v4q5 3 10 1-4 6-18 5T1 19q5 2 10-1Z"/>
+      <path d="M9 23h4v5h12v-5h4v5l7 3H2l7-3zm8-7h4v4h-4zm0 8h4v5h-4z"/>
+    </g>`
+}
+export const landmark = country => `<svg aria-hidden="true" width="45" height="38" viewBox="0 0 48 40">
+    <circle cx="33.5" cy="13.5" r="10.5" fill="var(--sunset)"/>
+    ${landmarks[country]}
     <path d="M5 34q6-2 17 0t21 0" stroke="var(--mountain)" stroke-width="2.7" stroke-linecap="round" fill="none"/>
-  </svg><span>${t('小日账')}</span></span>`
+  </svg>`
+export const brand = country => `<span class="brand">${landmark(country)}<span>${t('小日账')}</span></span>`
 export const option = (value, label, selected) => `<option value="${escape(value)}"${String(value) === String(selected) ? ' selected' : ''}>${escape(label)}</option>`
 export const currencyOptions = selected => Object.entries(currencies).map(([value, label]) => option(value, t(label), selected)).join('')
 export const meterFill = (key, level, axis = 'x', className = '') => `<span class="meter-fill ${className}" data-meter="${escape(key)}"

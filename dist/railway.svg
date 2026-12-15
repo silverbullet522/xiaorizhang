@@ -8,7 +8,9 @@
       --leaf: #217379; --sprout: #69ae8f; --pine: #18516b;
       --steel: #243f60; --rail: #4c6986; --car: #ff6546; --stripe: #fff6d9; --glass: #284760; --shine: #70adcb;
     }
-    .night, .spring, .summer, .autumn, .winter { display: none }
+    .night { display: var(--night, none) }
+    .day { display: var(--day, inline) }
+    .spring, .summer, .autumn, .winter { display: none }
     .in-spring:target ~ .spring, .in-summer:target ~ .summer,
     .in-autumn:target ~ .autumn, .in-winter:target ~ .winter { display: inline }
     .in-spring:target ~ * {
@@ -39,45 +41,42 @@
       --leaf: #507aa3; --sprout: #f6fcff; --pine: #25446c;
       --roof: #eff9ff; --wall: #f7e1c5; --pane: #be6646;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --sky: #14204d; --horizon: #aa82b3; --cloud: #706aae; --sun: #ffefbe;
-        --peak: #253976; --ridge: #5266ad; --shade: #18285a; --snow: #d2dcff; --ice: #899ee0;
-        --distant: #6365a4; --coast: #373e77; --bay: #3f599b; --wave: #939dde;
-        --wall: #474c82; --side: #262f65; --roof: #16234e; --pane: #ffcd82;
-        --leaf: #1c3651; --sprout: #335672; --pine: #101e3e;
-        --steel: #10192f; --rail: #303e66; --car: #d85253; --stripe: #ffd8af; --glass: #ffda8b; --shine: #fff7cb;
-      }
-      .day { display: none }
-      .night { display: block }
-      .in-spring:target ~ * {
-        --sky: #362451; --horizon: #d883af; --cloud: #895c9e; --sun: #ffe9da;
-        --peak: #462f7f; --ridge: #865cb1; --shade: #352464; --ice: #a394de;
-        --distant: #775598; --coast: #573671; --bay: #6953a1;
-        --leaf: #9e5185; --sprout: #e989b7; --pine: #522e62;
-        --blush: #d976ac; --petal: #ffb7d4; --heart: #ab396a;
-      }
-      .in-summer:target ~ * {
-        --sky: #0d2a54; --horizon: #3f9fb6; --cloud: #427aa3; --sun: #fff4bf;
-        --peak: #173c79; --ridge: #2c60a1; --shade: #182f60;
-        --distant: #2c6281; --coast: #144458; --bay: #116889;
-        --leaf: #155866; --sprout: #25817c; --pine: #0a3948;
-        --gold: #ffd24f; --amber: #eb8430; --seed: #65353b;
-      }
-      .in-autumn:target ~ * {
-        --sky: #372344; --horizon: #df8067; --cloud: #a86371; --sun: #ffe8a3;
-        --peak: #3f2d68; --ridge: #9a5978; --shade: #2b234e; --ice: #d3918b;
-        --distant: #89506b; --coast: #67364e; --bay: #8d556d; --wave: #ffba7e;
-        --leaf: #a5393d; --sprout: #ec6f35; --pine: #522335;
-        --maple: #a62839; --gold: #ffab43; --amber: #f4672d;
-      }
-      .in-winter:target ~ * {
-        --sky: #12254b; --horizon: #697cc6; --cloud: #536cae; --sun: #fff6ca;
-        --peak: #2b488d; --ridge: #4564b5; --shade: #162e6a; --ice: #89a8ee;
-        --distant: #5266a8; --coast: #324a85; --bay: #27467e;
-        --leaf: #284377; --sprout: #a3c4ff; --pine: #15294d;
-        --roof: #a3c4ff; --wall: #445885; --pane: #ffd885;
-      }
+    .dark:target ~ * {
+      --night: inline; --day: none;
+      --sky: #14204d; --horizon: #aa82b3; --cloud: #706aae; --sun: #ffefbe;
+      --peak: #253976; --ridge: #5266ad; --shade: #18285a; --snow: #d2dcff; --ice: #899ee0;
+      --distant: #6365a4; --coast: #373e77; --bay: #3f599b; --wave: #939dde;
+      --wall: #474c82; --side: #262f65; --roof: #16234e; --pane: #ffcd82;
+      --leaf: #1c3651; --sprout: #335672; --pine: #101e3e;
+      --steel: #10192f; --rail: #303e66; --car: #d85253; --stripe: #ffd8af; --glass: #ffda8b; --shine: #fff7cb;
+    }
+    .dark.in-spring:target ~ * {
+      --sky: #362451; --horizon: #d883af; --cloud: #895c9e; --sun: #ffe9da;
+      --peak: #462f7f; --ridge: #865cb1; --shade: #352464; --ice: #a394de;
+      --distant: #775598; --coast: #573671; --bay: #6953a1;
+      --leaf: #9e5185; --sprout: #e989b7; --pine: #522e62;
+      --blush: #d976ac; --petal: #ffb7d4; --heart: #ab396a;
+    }
+    .dark.in-summer:target ~ * {
+      --sky: #0d2a54; --horizon: #3f9fb6; --cloud: #427aa3; --sun: #fff4bf;
+      --peak: #173c79; --ridge: #2c60a1; --shade: #182f60;
+      --distant: #2c6281; --coast: #144458; --bay: #116889;
+      --leaf: #155866; --sprout: #25817c; --pine: #0a3948;
+      --gold: #ffd24f; --amber: #eb8430; --seed: #65353b;
+    }
+    .dark.in-autumn:target ~ * {
+      --sky: #372344; --horizon: #df8067; --cloud: #a86371; --sun: #ffe8a3;
+      --peak: #3f2d68; --ridge: #9a5978; --shade: #2b234e; --ice: #d3918b;
+      --distant: #89506b; --coast: #67364e; --bay: #8d556d; --wave: #ffba7e;
+      --leaf: #a5393d; --sprout: #ec6f35; --pine: #522335;
+      --maple: #a62839; --gold: #ffab43; --amber: #f4672d;
+    }
+    .dark.in-winter:target ~ * {
+      --sky: #12254b; --horizon: #697cc6; --cloud: #536cae; --sun: #fff6ca;
+      --peak: #2b488d; --ridge: #4564b5; --shade: #162e6a; --ice: #89a8ee;
+      --distant: #5266a8; --coast: #324a85; --bay: #27467e;
+      --leaf: #284377; --sprout: #a3c4ff; --pine: #15294d;
+      --roof: #a3c4ff; --wall: #445885; --pane: #ffd885;
     }
     .moving:target ~ #train { animation: arrive 3.6s cubic-bezier(.2,.6,.35,1) }
     .moving:target ~ * .drift { animation: drift 8s ease-in-out infinite alternate }
@@ -99,6 +98,10 @@
   <g id="summer" class="in-summer moving"/><g id="summer-still" class="in-summer"/>
   <g id="autumn" class="in-autumn moving"/><g id="autumn-still" class="in-autumn"/>
   <g id="winter" class="in-winter moving"/><g id="winter-still" class="in-winter"/>
+  <g id="spring-night" class="in-spring dark moving"/><g id="spring-night-still" class="in-spring dark"/>
+  <g id="summer-night" class="in-summer dark moving"/><g id="summer-night-still" class="in-summer dark"/>
+  <g id="autumn-night" class="in-autumn dark moving"/><g id="autumn-night-still" class="in-autumn dark"/>
+  <g id="winter-night" class="in-winter dark moving"/><g id="winter-night-still" class="in-winter dark"/>
   <defs>
     <linearGradient id="sky" x2="0" y2="1">
       <stop stop-color="var(--sky)"/>

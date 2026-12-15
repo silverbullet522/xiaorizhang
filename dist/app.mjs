@@ -1,4 +1,7 @@
-import { currentSeason, readSeason, saveSeason, seasonKey, seasons } from './seasons.mjs'
+import {
+  appearanceKey, appearances, countries, countryKey, landscape, readTheme,
+  saveAppearance, saveCountry, saveSeason, seasonKey, seasonMonths
+} from './seasons.mjs'
 import {
   amountExpressionMinor, amountMinor, dateTime, directions, duplicatePreviews, importRows, money, monthBounds, offsetDate, planBackupRestore, statementColumns,
   restorePlanSignature, summarize, tokyoNow, withQuotes, within
@@ -19,7 +22,7 @@ import { iconAliases, iconChoices, iconNames } from './icons.mjs'
 import { createCategorySuggester, likelyDuplicate, parseScreenText, screenTextLimit, suggestCategory } from './screen.mjs'
 import {
   amountMarkup, brand, breakdown, button, categoryArt, currencyOptions, dayLabel, emptyLedger, escape, icoButton, icon,
-  meterFill, option, periodDisplay, spendingWeek, summaryCards, tabs, transaction, trend
+  landmark, meterFill, option, periodDisplay, spendingWeek, summaryCards, tabs, transaction, trend
 } from './ui.mjs'
 
 const byId = id => document.getElementById(id)
@@ -87,36 +90,39 @@ function navLink(view) {
 const root = document.documentElement
 const darkMode = matchMedia('(prefers-color-scheme: dark)')
 let calendarTimer
+let theme
+
+function seasonName(season) {
+  return t(countries[theme.country].seasons[season])
+}
 
 function seasonLabel() {
-  const name = t(seasons[root.dataset.season])
-  return root.dataset.mode === 'auto' ? t('自动 · {0}', name) : name
+  const name = seasonName(theme.season)
+  const selection = theme.mode === 'auto' ? t('自动 · {0}', name) : name
+  return `${t(countries[theme.country].name)} · ${selection}`
 }
 
 function seasonControl() {
-  const season = root.dataset.season
-  return `${icon(season, 18)}<span id="current-season">${t(seasons[season])}</span>${icon('down', 14)}`
+  return `${icon(theme.season, 18)}<span>${seasonName(theme.season)}</span>${icon('down', 14)}
+    <span id="current-season" class="sr-only">${seasonLabel()}</span>`
 }
 
-function applySeason() {
-  const mode = readSeason()
-  const calendarSeason = currentSeason()
-  const season = mode === 'auto' ? calendarSeason : mode
-  root.dataset.season = season
-  root.dataset.mode = mode
+function applyTheme() {
+  const previousCountry = theme?.country
+  theme = readTheme(darkMode.matches)
+  root.dataset.country = theme.country
+  root.dataset.season = theme.season
+  root.dataset.light = theme.night ? 'night' : 'day'
+  root.style.setProperty('--landscape', `url("${landscape(theme, theme.season, allowsMotion.matches)}")`)
   const sky = getComputedStyle(root).getPropertyValue('--sky').trim()
   document.querySelector('meta[name="theme-color"]').content = sky
+  const logo = byId('topbar').querySelector('.brand')
+  if (logo && previousCountry !== theme.country) logo.outerHTML = brand(theme.country)
   const control = byId('season-control')
   if (control) control.innerHTML = seasonControl()
   const label = byId('season-label')
   if (label) label.textContent = seasonLabel()
-  const picker = byId('season-picker')
-  if (picker) {
-    for (const option of picker.querySelectorAll('button')) {
-      option.setAttribute('aria-pressed', String(option.dataset.value === mode))
-    }
-    byId('calendar-season').textContent = t(seasons[calendarSeason])
-  }
+  if (dialog.open && byId('theme-options')) updateThemeOptions()
 }
 
 // The scenery follows the device, but the ledger rolls over at midnight in Tokyo.
@@ -127,21 +133,45 @@ function refreshCalendar() {
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   const tokyoMidnight = Date.parse(`${offsetDate(today, 1)}T00:00:00+09:00`)
   calendarTimer = setTimeout(refreshCalendar, Math.min(midnight, tokyoMidnight) - now)
-  applySeason()
+  applyTheme()
   const date = main.querySelector('.today-total time')
   if (date && date.dateTime !== today) render()
 }
 
+function updateThemeOptions() {
+  const active = { 'choose-country': theme.country, 'choose-appearance': theme.appearance, 'choose-season': theme.mode }
+  for (const button of byId('theme-options').querySelectorAll('button')) {
+    const { action, value } = button.dataset
+    button.setAttribute('aria-pressed', String(active[action] === value))
+    const image = button.querySelector('img')
+    if (image) {
+      image.src = landscape(theme, value)
+      button.querySelector('.season-title').textContent = seasonName(value)
+    }
+  }
+  byId('calendar-season').textContent = seasonName(theme.calendar)
+}
+
 function openSeasons() {
-  const months = { spring: '3–5月', summer: '6–8月', autumn: '9–11月', winter: '12–2月' }
-  const choice = (value, content) => `<button type="button" data-action="choose-season" data-value="${value}"
-    aria-pressed="${root.dataset.mode === value}">${content}<span class="season-check">${icon('check', 15)}</span></button>`
-  openDialog(t('四季主题'), `<div id="season-picker">
-    ${choice('auto', `${icon('calendar', 20)}<span>${t('按系统日期自动切换')}</span><small id="calendar-season">${t(seasons[currentSeason()])}</small>`)}
-    ${Object.entries(seasons).map(([key, label]) => choice(key, `
-      <img src="./railway.svg#${key}-still" alt="" width="420" height="250">
-      <span class="season-name">${icon(key, 18)}${t(label)}<small>${t(months[key])}</small></span>`)).join('')}
+  const choice = (value, content) => `<button type="button" data-action="choose-season" data-value="${value}">
+    ${content}<span class="season-check">${icon('check', 15)}</span></button>`
+  openDialog(t('四季主题'), `<div id="theme-options">
+    <div class="country-options" role="group" aria-label="${t('国家')}">
+      ${Object.entries(countries).map(([key, country]) => `<button type="button" data-action="choose-country" data-value="${key}">
+        ${landmark(key)}<span>${t(country.name)}<small>${t(country.place)}</small></span></button>`).join('')}
+    </div>
+    <div class="appearance-options" role="group" aria-label="${t('外观')}">
+      ${Object.entries(appearances).map(([key, label]) => `<button type="button" data-action="choose-appearance" data-value="${key}">
+        ${icon(key === 'day' ? 'summer' : key, 17)}${t(label)}</button>`).join('')}
+    </div>
+    <div id="season-picker">
+      ${choice('auto', `${icon('calendar', 20)}<span>${t('按系统日期自动切换')}</span><small id="calendar-season"></small>`)}
+      ${Object.entries(seasonMonths).map(([key, months]) => choice(key, `
+        <img alt="" width="420" height="250">
+        <span class="season-name">${icon(key, 18)}<span class="season-title"></span><small>${t(months)}</small></span>`)).join('')}
+    </div>
   </div>${errorPlaceholder}`)
+  updateThemeOptions()
 }
 
 function ledgerStatusText() {
@@ -153,7 +183,7 @@ function chrome() {
   byId('workspace').dataset.view = state.view
   const title = t(viewNames[state.view][0])
   byId('topbar').innerHTML = `<div class="topbar-inner">
-    <div class="identity">${brand()}<h1>${title}</h1></div>
+    <div class="identity">${brand(theme.country)}<h1>${title}</h1></div>
     <nav class="desktop-nav" aria-label="${t('主要导航')}">${Object.keys(viewNames).map(navLink).join('')}</nav>
     <div class="top-actions"><button id="season-control" type="button" data-action="seasons" aria-haspopup="dialog"
       aria-label="${t('四季主题')}" aria-describedby="current-season" title="${t('四季主题')}">${seasonControl()}</button>${icoButton('screen-paste', 'scan', t('粘贴屏幕账单'))}
@@ -1883,9 +1913,17 @@ function pickFile(id) {
 
 const actions = {
   seasons: openSeasons,
+  'choose-country': ({ value }) => {
+    saveCountry(value)
+    applyTheme()
+  },
+  'choose-appearance': ({ value }) => {
+    saveAppearance(value)
+    applyTheme()
+  },
   'choose-season': ({ value }) => {
     saveSeason(value)
-    applySeason()
+    applyTheme()
     dialog.close()
     const scene = main.querySelector('.digest-today')
     if (scene) playMotion(scene, [{ opacity: .65 }, { opacity: 1 }], 360)
@@ -2405,9 +2443,10 @@ function applyLanguage() {
 async function start() {
   initializeLanguage()
   refreshCalendar()
-  darkMode.addEventListener('change', applySeason)
+  darkMode.addEventListener('change', applyTheme)
+  allowsMotion.addEventListener('change', applyTheme)
   window.addEventListener('storage', event => {
-    if (event.key === seasonKey || event.key === null) applySeason()
+    if ([seasonKey, countryKey, appearanceKey, null].includes(event.key)) applyTheme()
   })
   window.addEventListener('pageshow', event => {
     if (event.persisted) refreshCalendar()
