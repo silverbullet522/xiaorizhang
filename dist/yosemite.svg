@@ -1,0 +1,428 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 250" preserveAspectRatio="none">
+  <style>
+    :root {
+      --granite-light: #eee4cd; --granite-dark: #a4aaa1; --granite-edge: #f8f2de;
+      --sun: #ff945d; --cloud: #fffcef; --moon: #fff2cb; --white-water: #e6fffa;
+      --road: #4b5157; --shoulder: #cab898; --stripe: #ffd17b;
+      --bark: #8b4934; --bark-shadow: #613832; --bark-light: #c67746;
+      --rubber: #202d3b; --chrome: #c1d9d2; --van: #f5ebd8; --paint: #d45243;
+      --glass: #42636c; --window: #accad1; --tent: #df803d; --tent-light: #ffbc60;
+    }
+    .spring-scene:target ~ * {
+      --spring: inline; --sky: #bae7cf; --horizon: #fff0cb;
+      --range: #a7c6b6; --ridge: #79a9a1; --shadow: #587d82;
+      --pine: #276755; --pine-light: #498b69; --spruce: #558369;
+      --grass: #83a861; --grass-light: #c5d583; --creek: #55a6ae; --water-near: #348093;
+      --flower: #b579e2; --flower-light: #eed2ff; --bloom: #ffbc52;
+    }
+    .summer-scene:target ~ * {
+      --summer: inline; --sky: #95def4; --horizon: #eff9e1; --sun: #ffb241;
+      --range: #8eb7c6; --ridge: #6495a8; --shadow: #4b7884;
+      --pine: #1a634d; --pine-light: #3f9562; --spruce: #3c8161;
+      --grass: #779f55; --grass-light: #bed675; --creek: #33b9bd; --water-near: #168491;
+      --bloom: #ffe46c; --flower: #f5a230; --flower-light: #ffe8ae;
+    }
+    .autumn-scene:target ~ * {
+      --autumn: inline; --sky: #ffd59a; --horizon: #ffb593; --sun: #ff6746; --cloud: #fff2d1;
+      --range: #be8c88; --ridge: #9a777d; --shadow: #79586d;
+      --granite-light: #f5c7a3; --granite-dark: #b68b82; --granite-edge: #ffe1b4;
+      --pine: #4d554b; --pine-light: #6c734e; --spruce: #7a7855;
+      --grass: #aa783f; --grass-light: #edb45e; --creek: #ad8895; --water-near: #745772;
+      --bloom: #ffbe49; --flower: #e98023; --flower-light: #ffdb6b;
+    }
+    .winter-scene:target ~ * {
+      --winter: inline; --sky: #bedaf2; --horizon: #f9eadd; --sun: #ff9477;
+      --range: #a4bbd8; --ridge: #7096b5; --shadow: #597a9a;
+      --granite-light: #e0edf4; --granite-dark: #a0bad1; --granite-edge: #fbffff;
+      --pine: #305b66; --pine-light: #5e8b93; --spruce: #759baf;
+      --grass: #c2d9e8; --grass-light: #f9fdff; --creek: #85b6d4; --water-near: #4d84ab;
+      --road: #586575; --shoulder: #d6e5f1;
+    }
+    .dark:target ~ * {
+      --night: inline; --day: none; --cloud: #738ba4; --granite-edge: #aab6ce;
+      --white-water: #a7e6eb; --road: #25283b; --shoulder: #62647e; --stripe: #dca66c;
+      --bark: #693d45; --bark-shadow: #392b40; --bark-light: #92564e;
+      --rubber: #131c2c; --chrome: #91b1bb; --van: #ded4ca; --paint: #b44f52;
+      --glass: #ac6047; --window: #ffd781; --tent: #d87640; --tent-light: #ffcd7c;
+    }
+    .dark.spring-scene:target ~ * {
+      --sky: #292249; --horizon: #a873ad; --cloud: #8e729f;
+      --range: #7e6e9a; --ridge: #52527a; --shadow: #393658;
+      --granite-light: #9a8ba9; --granite-dark: #696681;
+      --pine: #294d56; --pine-light: #447571; --spruce: #4b6e79;
+      --grass: #486162; --grass-light: #788f79; --creek: #6d6391; --water-near: #3e536f;
+      --bloom: #f6a75c; --flower: #ab69d4; --flower-light: #f2c0f3;
+    }
+    .dark.summer-scene:target ~ * {
+      --sky: #0b2b41; --horizon: #5c9ca3; --cloud: #518197;
+      --range: #43768b; --ridge: #30566d; --shadow: #253f5c;
+      --granite-light: #7298a7; --granite-dark: #496e84;
+      --pine: #154953; --pine-light: #2a716b; --spruce: #386676;
+      --grass: #315e55; --grass-light: #5b8273; --creek: #237c91; --water-near: #15516e;
+      --bloom: #ffc760; --flower: #dc8e32; --flower-light: #ffcc79;
+    }
+    .dark.autumn-scene:target ~ * {
+      --sky: #36243c; --horizon: #bb746d; --cloud: #9d6c83;
+      --range: #835d78; --ridge: #684d67; --shadow: #422e4a;
+      --granite-light: #c29390; --granite-dark: #825e73; --granite-edge: #e6afa0;
+      --pine: #4c4750; --pine-light: #777253; --spruce: #696059;
+      --grass: #725445; --grass-light: #ae7c56; --creek: #815f79; --water-near: #574361;
+      --bloom: #f9b257; --flower: #dc7834; --flower-light: #ffd170;
+    }
+    .dark.winter-scene:target ~ * {
+      --sky: #14264a; --horizon: #6d8bc4; --cloud: #698ac1;
+      --range: #5579a3; --ridge: #47628d; --shadow: #2a4168;
+      --granite-light: #9ab8d9; --granite-dark: #698bb1; --granite-edge: #c9e1f7;
+      --pine: #28476a; --pine-light: #436c89; --spruce: #517a9a;
+      --grass: #8eaacc; --grass-light: #c6dff2; --creek: #4775a1; --water-near: #30527e;
+      --shoulder: #829fc4;
+    }
+    .spring { display: var(--spring, none) }
+    .summer { display: var(--summer, none) }
+    .autumn { display: var(--autumn, none) }
+    .winter { display: var(--winter, none) }
+    .day { display: var(--day, inline) }
+    .night { display: var(--night, none) }
+    .moving:target ~ #camper { animation: arrive 5.6s cubic-bezier(.2,.55,.28,1) both }
+    .moving:target ~ * .falls { animation: falls 1.8s linear infinite }
+    .moving:target ~ * .glint { animation: glint 2.9s ease-in-out infinite alternate }
+    .moving:target ~ * .drift { animation: drift 14s ease-in-out infinite alternate }
+    .moving:target ~ * .flurry { animation: flurry 8s linear infinite }
+    .moving:target ~ * .later { animation-delay: -4s }
+    .moving:target ~ * .flame { animation: fire .95s ease-in-out infinite alternate; transform-origin: 0 4px }
+    .moving:target ~ * .meteor { animation: meteor 12s ease-out infinite; animation-delay: -1s }
+    @keyframes arrive {
+      from { transform: translate(213px, 177px) scale(.29) }
+      38% { transform: translate(178px, 192px) scale(.61) }
+      to { transform: translate(110px, 216px) scale(1) }
+    }
+    @keyframes falls { to { stroke-dashoffset: -23 } }
+    @keyframes glint { from { opacity: .38 } to { opacity: 1 } }
+    @keyframes drift { to { transform: translateX(13px) } }
+    @keyframes flurry {
+      0% { opacity: 0; transform: translate(16px, -29px) }
+      24%, 72% { opacity: 1 }
+      56% { transform: translate(2px, 9px) }
+      100% { opacity: 0; transform: translate(-15px, 44px) }
+    }
+    @keyframes fire { from { transform: skewX(-5deg) scaleY(.84) } to { transform: skewX(6deg) scaleY(1.07) } }
+    @keyframes meteor {
+      0%, 9%, 100% { opacity: 0 }
+      0% { transform: translate(21px, -12px) }
+      3.5% { opacity: .9 }
+      9%, 100% { transform: translate(-17px, 11px) }
+    }
+  </style>
+  <!-- The picker and reduced motion use the same compositions with the animations off. -->
+  <g id="spring" class="spring-scene moving"/><g id="spring-still" class="spring-scene"/>
+  <g id="summer" class="summer-scene moving"/><g id="summer-still" class="summer-scene"/>
+  <g id="autumn" class="autumn-scene moving"/><g id="autumn-still" class="autumn-scene"/>
+  <g id="winter" class="winter-scene moving"/><g id="winter-still" class="winter-scene"/>
+  <g id="spring-night" class="spring-scene dark moving"/><g id="spring-night-still" class="spring-scene dark"/>
+  <g id="summer-night" class="summer-scene dark moving"/><g id="summer-night-still" class="summer-scene dark"/>
+  <g id="autumn-night" class="autumn-scene dark moving"/><g id="autumn-night-still" class="autumn-scene dark"/>
+  <g id="winter-night" class="winter-scene dark moving"/><g id="winter-night-still" class="winter-scene dark"/>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="var(--sky)"/><stop offset=".87" stop-color="var(--horizon)"/>
+    </linearGradient>
+    <linearGradient id="twilight">
+      <stop offset=".28" stop-color="var(--sky)" stop-opacity=".64"/>
+      <stop offset=".58" stop-color="var(--sky)" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="water" x2=".82" y2="1">
+      <stop stop-color="var(--range)"/><stop offset=".35" stop-color="var(--creek)"/>
+      <stop offset="1" stop-color="var(--water-near)"/>
+    </linearGradient>
+    <linearGradient id="waterfall" x2="0" y2="1">
+      <stop stop-color="var(--white-water)" stop-opacity=".92"/>
+      <stop offset="1" stop-color="var(--white-water)" stop-opacity=".22"/>
+    </linearGradient>
+    <radialGradient id="camp-glow">
+      <stop stop-color="#ffc760" stop-opacity=".55"/>
+      <stop offset=".55" stop-color="#ef863a" stop-opacity=".23"/>
+      <stop offset="1" stop-color="#ff9c41" stop-opacity="0"/>
+    </radialGradient>
+    <path id="star" d="M0-4 1.1-1.1 4 0 1.1 1.1 0 4-1.1 1.1-4 0-1.1-1.1Z"/>
+    <path id="bird" d="M-8 0Q-3-2 0 2 3-3 7-2"/>
+    <g id="bear">
+      <path fill="var(--bark-shadow)" d="M-9 0v-3q-3-1-3-4l-2-1 1-2h3q4-4 9-2 5-2 9 0 3 4 1 8v4H6L5-4 1-2v2h-3l-1-4h-3v4Z"/>
+      <circle cx="-8" cy="-11" r="1.9" fill="var(--bark-shadow)"/>
+      <path d="M-7-8h.1" stroke="var(--granite-edge)" stroke-width="1.1" stroke-linecap="round"/>
+    </g>
+    <g id="pine">
+      <path fill="var(--bark-shadow)" d="M-1.3-10h2.6V2h-2.6z"/>
+      <path fill="var(--pine)" d="M0-49 5-37 4-38l5 11-4-1 7 13-6-1 9 12-8 1-7-3-8 3-7-1 8-12-6 2 7-14-4 2 6-12-3 2Z"/>
+      <path fill="var(--pine-light)" d="M0-49 1-6-8-3l-7-1 8-12-6 2 7-14-4 2 6-12-3 2z"/>
+      <path class="winter" fill="var(--grass-light)" d="M0-49l5 12-3-3-7 3zm-4 12 3 2 4-1 6 9-7-4-4 2-6 2zm-3 12 6 1 5-2 8 11-9-3-6 1-9 3zm-3 13 7-1 5-2 5 2 8 9-9-3-7 1-7 3-7-1z"/>
+    </g>
+    <g id="redwood">
+      <path fill="var(--bark-shadow)" d="M-13 5q9-23 8-61l1-62 8-1 3 79q1 28 8 45L4 1-3 4-6 0Z"/>
+      <path fill="var(--bark)" d="M-10 3q7-37 6-78 2-16 1-44l6 5 1 50q-1 36 5 65l-7-2-6 3z"/>
+      <path stroke="var(--bark-light)" fill="none" stroke-linecap="round" d="M-5-7 0-54l-1-34m4 20 1 39 2 21m-8-33 1-26"/>
+      <path fill="var(--pine)" d="M0-137q5 9 6 12l6 3-4 2q12 4 16 13l-10-2q7 4 9 9l9 3-5 4-10-3 5 4-9 1-12-3-10 5-8-2 3-4-10 3-7-3 7-6 10-4-6-3q5-8 17-13l-4-2 6-3Z"/>
+      <path fill="var(--pine-light)" d="M0-137q5 11 10 13l-3 3 12 9-7-2-5 3-9-3-9 5-11 1 7-7-4 1 14-9-3-1z"/>
+      <path fill="var(--pine)" d="M-2-90q-10 3-16 9l-11 5-9 7 6 3 14-3 8 2 11-6 16 6h16l6-5-14-4-9-12-8-3z"/>
+      <path fill="var(--pine-light)" d="M-4-90q-11 3-17 11l-13 8 13-4 6 1 15-8 12 4 5-2 6 1-7-9-8-3Z"/>
+      <path class="winter" fill="var(--grass-light)" d="M0-137l6 12 6 3-10-1-6 3-8 1 6-7zm-11 21 9-3 9 1 11 6 4 5-8-5-7 1-9-4-10 5-9 1zm5 27 14-3 8 3 10 10-8-3-8 1-10-5-11 5-9 3-15 8 9-9 11-5z"/>
+    </g>
+    <g id="aspen">
+      <path fill="none" stroke="var(--granite-edge)" stroke-width="3.3" d="M0 3v-52m0 29-8-10M0-32l8-9"/>
+      <path fill="none" stroke="var(--shadow)" stroke-width="1.4" d="M-1 0h2m-3-9h3m-3-10h2m-1-9h2m-7 0-2-2"/>
+      <path fill="var(--flower)" d="M-18-35q-4-7 3-12-2-8 7-12-1-7 7-10 12 1 12 9 9 0 9 10 7 5 2 17-5 5-12 2-4 8-11 4-8 4-14-3-5 1-3-5Z"/>
+      <path fill="var(--bloom)" d="M-19-39q-2-6 6-10-1-7 8-10 1-8 8-9 8 3 7 9 9 0 9 8-1 4-7 5-4 8-9 4-7-4-11 3-7 3-11 0Z"/>
+      <path fill="var(--flower-light)" d="M-4-57q3-9 8-10 8 1 6 8l-6 1-5 6-8 2z"/>
+    </g>
+    <g id="lupine">
+      <path fill="none" stroke="var(--pine)" stroke-width="1.5" d="M0 1v-27m0 22-8-6m8 4 7-5"/>
+      <path fill="var(--pine-light)" d="M-2-4q-8 2-11-6 8 0 11 6m3 1q3-8 10-8-1 6-10 8Z"/>
+      <path fill="var(--flower)" d="M-5-13q-2-5 2-7-2-4 1-7 0-7 2-9 4 3 3 8l1 4-1 3q4 3 2 7-4 3-10 1Z"/>
+      <path fill="var(--flower-light)" d="M-1-31h3v2h-3zm-2 6h3v2h-3zm3 3h4v2H0zm-4 5h4v2h-4zm5 0h3v2H1z"/>
+    </g>
+    <g id="poppy">
+      <path fill="none" stroke="var(--pine)" stroke-width="1.5" d="M0 0q1-10-3-19M0-4l6-4"/>
+      <path fill="var(--pine-light)" d="M2-5q1-5 8-5-3 5-8 5Z"/>
+      <path fill="var(--flower)" d="M-3-15q-6 0-10-9 4-2 8 1 0-4 4-6l5 6 4-1q-3 9-11 9Z"/>
+      <path fill="var(--bloom)" d="M-3-16q-5-4-2-10 4 1 4 5 3-4 6-2-1 5-8 7Z"/>
+    </g>
+    <path id="leaf" fill="var(--bloom)" d="M0 3q-6-3-5-9 6-2 10 2Q3 1 0 3l-1 4h-1z"/>
+    <g id="sprigs">
+      <path fill="var(--pine-light)" d="M-20 0q5-7 12-3l-2-6 9 7 3-12 2 11 10-8-3 7 11-2-4 6z"/>
+      <path fill="var(--grass-light)" opacity=".78" d="m-7-4-6-8 9 5 2 4 5-3 5-5-2 6-4 3z"/>
+    </g>
+    <g id="rock">
+      <path fill="var(--granite-dark)" d="M-17 0q2-9 10-12l5-7 15 7 4 7L22 0Z"/>
+      <path fill="var(--granite-light)" d="m-17 0 8-9 7-10 15 7 4 7-11-3-11 2z"/>
+      <path class="winter" fill="var(--grass-light)" d="M-14-5l7-7 5-7 15 7 4 7-8-3-6 2-6-2-4 2z"/>
+    </g>
+    <g id="tent">
+      <path fill="var(--shadow)" d="M-40 1q18-6 81 0-18 8-81 0Z"/>
+      <path stroke="var(--grass-light)" stroke-width="1.2" fill="none" d="M-37 0l22-28m26-5L39 1"/>
+      <path fill="var(--tent)" d="M-26 0q8-23 21-32l16-3Q24-22 33 0Z"/>
+      <path fill="var(--tent-light)" d="M-6-31 11-35Q3-20-2 0h-24q5-14 20-31Z"/>
+      <path fill="var(--shadow)" d="M11-29q4 17 13 29H3q1-14 8-29Z"/>
+      <path class="night" fill="#ffc16b" d="M10-19q2 12 9 19H6Z"/>
+      <path stroke="var(--rubber)" stroke-width="1.4" fill="none" d="M11-35Q2-19-2 0m12-33v33M-26 0h59"/>
+      <path class="winter" fill="var(--grass-light)" d="M-16-19q4-7 11-13l16-3 10 12-8-3-5 1-4 2-6-1z"/>
+    </g>
+    <g id="campfire">
+      <ellipse fill="url(#camp-glow)" cx="0" cy="1" rx="37" ry="24" class="glint"/>
+      <ellipse fill="var(--shadow)" cy="5" rx="16" ry="4"/>
+      <path fill="none" stroke="var(--granite-dark)" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.7 2.6" d="M-13 7q13 7 26 0"/>
+      <path stroke="var(--bark-light)" stroke-width="3" stroke-linecap="round" d="M-9 6 9 0m-19 0L8 7"/>
+      <g class="flame">
+        <path fill="#ff6b36" d="M-8 2q-5-8 2-16-1 7 3 8-2-8 6-15-1 7 3 11 6 5 3 12Q0 9-8 2Z"/>
+        <path fill="#ffc750" d="M-4 3q-2-3 1-9l3 3 2-9q7 8 3 15Q0 7-4 3Z"/>
+      </g>
+    </g>
+    <g id="van">
+      <ellipse fill="var(--rubber)" opacity=".38" cx="2" cy="2" rx="48" ry="5"/>
+      <path fill="var(--rubber)" d="M-41-16h86v14h-86z"/>
+      <path fill="var(--van)" d="M-43-9v-10l4-6 8-4h5l7-11q3-4 9-4h40q11 0 13 11l2 20-3 6h-83z"/>
+      <path fill="#ffffef" opacity=".68" d="M-20-37q3-4 9-4h40q8 0 11 5l-6-1h-50Z"/>
+      <path fill="var(--paint)" d="M-43-15h87l1 2-3 6h-83z"/>
+      <path stroke="var(--paint)" stroke-width="1.8" d="M-42-18h86"/>
+      <path fill="var(--glass)" d="M-26-27l7-9h9v9Zm20-9h15v12H-6zm19 0h12v12H13zM29-36h4q5 1 6 6v6H29Z"/>
+      <path fill="var(--window)" opacity=".88" d="M-23-28l6-7h5l-5 7Zm19-6h10v2l-4 6h-6zm19 0h7l-5 7h-2zm16 0h3l3 5-2 3h-4z"/>
+      <path fill="none" stroke="var(--rubber)" stroke-opacity=".52" stroke-width="1.1" d="M-8-37v28h19v-28m-5 16h3m22 2h5M-31-22h8"/>
+      <path fill="var(--chrome)" d="M-46-10h9v3h-9zm86 0h7v3h-7z"/>
+      <path fill="#fdde8d" d="M-44-18h6v4h-6z"/>
+      <path fill="#ff7363" d="M41-20h4v5h-4z"/>
+      <g fill="var(--rubber)"><circle cx="-26" cy="-6" r="8"/><circle cx="29" cy="-6" r="8"/></g>
+      <g fill="var(--chrome)"><circle cx="-26" cy="-6" r="4"/><circle cx="29" cy="-6" r="4"/></g>
+      <g fill="var(--glass)"><circle cx="-26" cy="-6" r="1.8"/><circle cx="29" cy="-6" r="1.8"/></g>
+      <path fill="var(--rubber)" d="M3-44h32v2H3z"/>
+      <path fill="var(--paint)" d="M8-48q10-3 20-1l6 4H6Z"/>
+      <path stroke="var(--chrome)" stroke-width="1.1" d="M12-49v5m14-5v5"/>
+      <path class="night" fill="#ffe2a1" opacity=".25" d="M-44-18l-30 8 7 9 23-13Z"/>
+    </g>
+  </defs>
+
+  <!-- Keep the upper left quiet for the ledger total and weekly chart. -->
+  <rect width="420" height="185" fill="url(#sky)"/>
+  <rect class="night" width="420" height="185" fill="url(#twilight)"/>
+  <g class="day">
+    <circle cx="355" cy="59" r="34" fill="var(--sun)" opacity=".14"/>
+    <circle cx="355" cy="59" r="26" fill="var(--sun)"/>
+    <g class="drift" stroke="var(--shadow)" fill="none" stroke-width="1.25" stroke-linecap="round">
+      <use href="#bird" x="212" y="59"/><use href="#bird" transform="translate(228 49) scale(.81)"/>
+      <use href="#bird" transform="translate(197 69) rotate(-9) scale(.7)"/>
+    </g>
+  </g>
+  <g class="night">
+    <path fill="var(--cloud)" opacity=".13" d="M186 139q16-41 49-75T314 0h28q-41 20-64 49-38 44-60 89Z"/>
+    <path fill="var(--cloud)" opacity=".11" d="M205 143q34-70 73-101 27-21 73-42h19q-46 23-63 40-46 37-77 97Z"/>
+    <circle cx="355" cy="57" r="35" fill="var(--moon)" opacity=".09"/>
+    <circle cx="355" cy="57" r="28" fill="var(--moon)" opacity=".14"/>
+    <circle cx="355" cy="57" r="23.5" fill="var(--moon)"/>
+    <path fill="#f6cb91" opacity=".36" d="M350 36a22 22 0 0 1 25 25q-6-13-15-10 3-8-10-15ZM346 66q4-4 8 0l1 6q-9 2-9-6Z"/>
+    <path fill="none" stroke="#fffcf0" stroke-linecap="round" stroke-width="1.7" opacity=".76" d="M205 56h.1M219 39h.1M229 66h.1M239 35h.1M249 45h.1M261 19h.1M272 28h.1M280 45h.1M291 38h.1M296 13h.1M306 28h.1M320 12h.1M329 31h.1M344 17h.1M367 21h.1M389 27h.1M398 51h.1M388 78h.1M412 12h.1M201 91h.1M221 89h.1"/>
+    <g class="glint" fill="#fff7db">
+      <use href="#star" x="217" y="73"/><use href="#star" transform="translate(252 26) scale(.63)"/>
+      <use href="#star" x="315" y="19"/><use href="#star" transform="translate(380 32) scale(.65)"/>
+      <use href="#star" transform="translate(400 68) scale(.72)"/>
+    </g>
+    <path class="meteor" d="M268 46q18-7 34-21l-31 23Z" fill="var(--moon)" opacity=".42"/>
+  </g>
+  <g fill="var(--cloud)" opacity=".75">
+    <path class="drift" d="M210 78q14-2 20-7 7-2 15 1 11-2 22 4l21 3h-46l-20 2Z"/>
+    <path d="M323 71q13-6 23-4 5-6 14-6 9 0 14 6 11-1 21 4l25 2v4h-74l-10 1-27-2Z"/>
+    <path d="M266 39q12-6 24-4l11 3 17 2h-43Z" opacity=".62"/>
+  </g>
+
+  <!-- Granite faces cast cool shadows over the valley floor. -->
+  <path fill="var(--range)" d="M0 160q31-15 65-16l37 2q37-8 63-16l27-22 22-1 24-24 12-2 12 9 18-17 39 23 15-6 15 5 32-23 16 6 23-14v118H0Z"/>
+  <path fill="var(--ridge)" d="M0 171q54-23 106-16l21-8 17 2 25-15 12 1 29-18 11 2 23-15 29 20 22-19 13 3 32-24 17 6 20-5 23 11 20-6v103H0Z"/>
+  <g id="dome">
+    <path fill="var(--granite-dark)" d="M215 158q22-10 35-38l14-22 9-22q11-20 33-24 10-3 20 4 10 10 8 27l-6 24 3 11 24 24 32 16Z"/>
+    <path fill="var(--granite-light)" d="M238 155q18-10 28-47l11-28q12-22 29-27 11-3 20 3 8 7 7 19l-12 12-4 21-20 20-11 17-22 12Z"/>
+    <path fill="var(--granite-edge)" d="M269 113q4-24 16-43 10-15 28-17 8-1 14 5-16-1-23 10l-11 17-3 14-11 18zm28 15 17-27 6-22 11-9-2 8-8 15-3 17z"/>
+    <path fill="var(--granite-dark)" d="m310 56 8 3-16 26-7 26-14 20 10-27 4-18zm-5 62 11-9-10 20-18 15 9-14z"/>
+    <path fill="var(--shadow)" opacity=".64" d="m332 79-11 29 1 17-14 15-18 12 43-2 22-13-23-22-4-11Z"/>
+    <path class="winter" fill="var(--grass-light)" d="M269 86q9-22 29-30 15-8 29 1l6 9-9-3-9 3-5-4-9 5-5-1-13 13-6 2-12 15zm1 32 12-8-4 12-12 5-10 11h-6zm56-5 9 10 18 14-6 1-7-4-10 1-7-6-12 3z"/>
+  </g>
+  <path fill="var(--granite-dark)" d="M228 154l15-32 13-14 10 1 5 8 1 12 16 24 14 10Z"/>
+  <path fill="var(--granite-light)" d="m241 137 6-18 9-11 10 2 5 7-8-2-5 6-5 21-14 14-8 1Z"/>
+  <path fill="var(--shadow)" d="m264 121 8 3 5 13 11 14 12 10-30-2-20-9 12-12Z"/>
+  <path fill="url(#waterfall)" d="M258 115h6q-1 20 7 34l-10 13-13-5q10-17 10-42Z"/>
+  <path class="falls" fill="none" stroke="var(--white-water)" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="12 5 4 2" d="M260 117q-3 20-1 28l-4 11m7-33q0 15 4 22l-4 12"/>
+  <g fill="var(--cloud)" opacity=".66">
+    <path class="drift" d="M160 122q20-3 31-9l12 2 11 4 28 3-26 1-8-1-28 3Z"/>
+    <path d="M235 154q13-3 17-5l9 2 9-1 12 4-17 2-14-1-13 2-17-1Z"/>
+  </g>
+
+  <path fill="var(--spruce)" d="M0 159q32-8 65-5l40 2 27-4q40 2 73-9l29 5 18 11q16-11 39-9l35-8q37-17 94-13v68H0Z"/>
+  <g>
+    <use href="#pine" transform="translate(8 167) scale(.51)"/>
+    <use href="#pine" transform="translate(27 166) scale(.34)"/>
+    <use href="#pine" transform="translate(49 165) scale(.39)"/>
+    <use href="#pine" transform="translate(194 164) scale(.49)"/>
+    <use href="#pine" transform="translate(206 164) scale(.31)"/>
+    <use href="#pine" transform="translate(224 165) scale(.23)"/>
+    <use href="#pine" transform="translate(288 168) scale(.37)"/>
+    <use href="#pine" transform="translate(303 171) scale(.46)"/>
+    <use href="#pine" transform="translate(326 168) scale(.67)"/>
+    <use href="#pine" transform="translate(355 159) scale(.83)"/>
+  </g>
+  <g class="autumn">
+    <use href="#aspen" transform="translate(24 179) scale(.58)"/>
+    <use href="#aspen" transform="translate(43 175) scale(.41)"/>
+    <use href="#aspen" transform="translate(175 171) scale(.34)"/>
+    <use href="#aspen" transform="translate(315 179) scale(.62)"/>
+    <use href="#aspen" transform="translate(350 181) scale(.94)"/>
+    <use href="#aspen" transform="translate(375 185) scale(.79)"/>
+  </g>
+  <path fill="var(--grass-light)" d="M0 167q50 2 79-6l42 4 54-1 15-3 54 8 26-5 38 2 41-11 71-2v94H0Z"/>
+  <path fill="var(--grass)" d="M0 182q35-13 73-11l51 7 67-11q21-4 38 3l16 8 29-3q51-2 83-14l63-1v90H0Z"/>
+  <path fill="var(--grass-light)" opacity=".72" d="M0 191q52-17 97-5l61-7-58 14-68-4-32 8zm234-19q19-3 34 3l-19 4-32-3z"/>
+  <g class="autumn"><use href="#bear" transform="translate(287 173) scale(.62)"/></g>
+
+  <!-- The creek sweeps behind the campsite while the road leads into the foreground. -->
+  <path fill="var(--pine-light)" d="M256 155q16 3 19 14 12 12 64 13l81-1v69H177q30-29 109-44 40-10 16-22l-33-10-17-18Z"/>
+  <path fill="url(#water)" d="M259 155q5 11 17 18 15 10 62 11l82 1v65H188q36-27 106-43 25-6 26-14 1-6-20-10-31-7-42-28Z"/>
+  <g fill="var(--white-water)" opacity=".69">
+    <path d="M261 158q3 7 13 11l-8-1-7-7zm23 16h13l5 2-12 1zm33 8h20l10 2h-21zm48 6h23l-4 1h-25zm-34 3h23l-2 2h-24zm-9 9h30l-8 2h-19zm-14 5 24 1-13 2h-13zm-24 6h24l-9 2h-20zm-14 8h37l-13 2h-30zm84-15h31l-9 2h-24zm-37 22h42l-12 3h-37zm-62 3h26l-6 2h-24z"/>
+    <path class="glint" d="M328 190h14l-3 1h-19zm39 7h20l-3 2h-20zm-22 21h23l-6 2h-24zm33 9h19l-5 2h-20zm-87-2h12l-2 3h-14z"/>
+  </g>
+  <g class="night" fill="var(--moon)" opacity=".55">
+    <path class="glint" d="M350 188h20l-7 2h-18zm-8 6h24l-6 2h-21zm4 5h14l-3 2h-18zm-9 6h28l-12 2h-20zm-11 8h33l-12 2h-23zm6 8h15l-4 2h-18z"/>
+  </g>
+  <path fill="var(--shoulder)" d="M220 168q8 1 7 5c-4 12-24 17-48 30Q155 216 163 250H0v-22c61-7 111-25 157-39 32-10 48-17 50-20Z"/>
+  <path fill="var(--road)" d="M221 169q7 2 3 6c-7 10-25 17-51 30Q148 219 157 250H0v-18c61-9 113-26 157-41 32-10 49-17 53-21Z"/>
+  <path fill="var(--stripe)" opacity=".79" d="m215 173 4-1-4 4-5 2zm-17 10 6-3 4-1-7 4zm-22 10 12-4-7 4-13 4zm-31 13 17-7 4-1-15 7zm-35 17 16-10 6-3-12 10zm-4 3-7 11-8 5 3-10Z"/>
+  <path fill="var(--grass-light)" opacity=".53" d="M156 225q3-13 34-21l20-12 9-3q-6 9-22 17-24 10-24 23-3 10 8 21h-20Z"/>
+
+  <use href="#pine" transform="translate(382 191) scale(.85)"/>
+  <use href="#redwood" transform="translate(403 197) scale(.98)"/>
+  <use href="#redwood" transform="translate(419 208) scale(1.46)"/>
+  <use href="#rock" transform="translate(383 204) scale(.71)"/>
+  <path fill="var(--grass)" d="M420 186q-29 2-46 8-27 4-44 14-16 12-27 17-42 14-55 25h172Z"/>
+  <path fill="var(--grass-light)" d="M420 187q-30 4-43 9-28 4-45 15-15 12-30 16l-28 12q19-3 28-8 27-8 39-21 30-14 79-18Z"/>
+  <use href="#tent" transform="translate(374 206) scale(.75)"/>
+  <g class="night"><use href="#campfire" transform="translate(334 214) scale(.78)"/></g>
+  <g class="day" transform="translate(30 -16)">
+    <path fill="var(--shadow)" d="M294 231q9-3 19 0-9 6-19 0Z"/>
+    <path fill="none" stroke="var(--granite-dark)" stroke-width="2" stroke-dasharray="2.1 2.2" d="M295 231q9-3 18 0-7 5-18 0Z"/>
+  </g>
+  <g id="camper" transform="translate(110 216)">
+    <use href="#van"/>
+  </g>
+  <path fill="var(--pine-light)" d="M0 205q18-3 30 7l17 9q16 4 35 13l20 16H0Z"/>
+  <path fill="var(--grass)" d="M0 213q29-3 44 10l21 8 15 12 22 7H0Z"/>
+  <use href="#rock" transform="translate(29 237) scale(.95)"/>
+  <use href="#rock" transform="translate(389 239) scale(.81)"/>
+  <use href="#sprigs" transform="translate(38 243) scale(.73)"/>
+  <use href="#sprigs" transform="translate(407 244) scale(1.02)"/>
+  <use href="#sprigs" transform="translate(170 224) scale(.43)"/>
+  <use href="#sprigs" transform="translate(23 191) scale(.56)"/>
+  <use href="#sprigs" transform="translate(83 184) scale(.35)"/>
+  <use href="#sprigs" transform="translate(314 237) scale(.42)"/>
+
+  <g class="spring">
+    <use href="#lupine" transform="translate(9 213) rotate(-10) scale(1.08)"/>
+    <use href="#lupine" transform="translate(29 222) rotate(12) scale(.86)"/>
+    <use href="#lupine" transform="translate(14 244) rotate(-9) scale(1.27)"/>
+    <use href="#lupine" transform="translate(43 241) rotate(17) scale(.71)"/>
+    <use href="#lupine" transform="translate(62 249) rotate(21) scale(.61)"/>
+    <use href="#lupine" transform="translate(372 244) rotate(-18) scale(.87)"/>
+    <use href="#lupine" transform="translate(395 235) rotate(-12) scale(1.15)"/>
+    <use href="#lupine" transform="translate(412 240) rotate(12) scale(1.29)"/>
+    <use href="#poppy" transform="translate(21 235) rotate(11) scale(.87)"/>
+    <use href="#poppy" transform="translate(68 236) rotate(-17) scale(.67)"/>
+    <use href="#poppy" transform="translate(355 243) rotate(-25) scale(.74)"/>
+    <use href="#poppy" transform="translate(379 235) rotate(-22) scale(.63)"/>
+    <use href="#poppy" transform="translate(408 227) rotate(12) scale(.84)"/>
+    <path fill="var(--flower)" d="M8 179q21-2 28 2-11 4-29 2zm41 6q13-5 28-4l9 3q-10 4-39 4zm56-1q9-3 23-4l10 1-9 4zm263-14q13-7 23-5-3 5-24 8z"/>
+    <path fill="var(--flower-light)" d="m15 178 3 2-4 1zm11 2 2 1-4 1zm30 5 7-3 2 2-4 1zm18-2 5-1 3 2-6 1z"/>
+  </g>
+  <g class="summer">
+    <use href="#poppy" transform="translate(10 219) rotate(-13) scale(1.17)"/>
+    <use href="#poppy" transform="translate(24 241) rotate(11) scale(1.32)"/>
+    <use href="#poppy" transform="translate(43 236) rotate(-13) scale(.79)"/>
+    <use href="#poppy" transform="translate(66 247) rotate(17) scale(.72)"/>
+    <use href="#poppy" transform="translate(384 236) rotate(-12) scale(.95)"/>
+    <use href="#poppy" transform="translate(409 240) rotate(14) scale(1.19)"/>
+    <use href="#poppy" transform="translate(415 220) rotate(15) scale(.98)"/>
+    <g class="day" fill="#ffa34d">
+      <path class="drift" d="M356 184q-8 1-10-6 6-1 9 3 4-4 7-4-1 6-6 7Z"/>
+    </g>
+    <g class="night glint" stroke="#ffeb89" stroke-linecap="round" stroke-width="2.8">
+      <path d="M15 174h.1m25 16h.1M55 176h.1m106 20h.1M278 171h.1m76 10h.1m20-5h.1m18-19h.1M402 194h.1"/>
+    </g>
+  </g>
+  <g class="autumn">
+    <use href="#aspen" transform="translate(17 227) rotate(-8) scale(.82)"/>
+    <use href="#aspen" transform="translate(4 222) rotate(-6) scale(1.05)"/>
+    <use href="#aspen" transform="translate(42 232) rotate(10) scale(.55)"/>
+    <use href="#aspen" transform="translate(392 224) scale(1.03)"/>
+    <use href="#aspen" transform="translate(416 236) rotate(9) scale(1.26)"/>
+    <path fill="var(--flower)" d="M0 224q17-5 31 4l13 7-7 4-37-6zm421-9q-32-3-55 16l-10 5 31-1 34-10z"/>
+    <g class="flurry">
+      <use href="#leaf" transform="translate(214 108) rotate(-31) scale(.66)"/>
+      <use href="#leaf" transform="translate(241 141) rotate(49) scale(.72)"/>
+      <use href="#leaf" transform="translate(361 156) rotate(-41)"/>
+      <use href="#leaf" transform="translate(381 174) rotate(31) scale(.65)"/>
+    </g>
+    <g class="flurry later">
+      <use href="#leaf" transform="translate(212 139) rotate(36)"/>
+      <use href="#leaf" transform="translate(347 121) rotate(-21) scale(.68)"/>
+      <use href="#leaf" transform="translate(400 155) rotate(53) scale(.8)"/>
+    </g>
+    <use href="#leaf" transform="translate(50 222) rotate(-80) scale(.68)"/>
+    <use href="#leaf" transform="translate(72 228) rotate(75) scale(.79)"/>
+    <use href="#leaf" transform="translate(370 237) rotate(-65)"/>
+    <use href="#leaf" transform="translate(394 231) rotate(-31) scale(.78)"/>
+  </g>
+  <g class="winter">
+    <path fill="var(--grass-light)" d="M0 204q21-4 35 7l14 11 18 5 13 11 21 12H0ZM420 223q-24-8-54 8l-33 7-24 12h111z"/>
+    <use href="#pine" transform="translate(8 222) scale(1.18)"/>
+    <use href="#pine" transform="translate(28 224) scale(.7)"/>
+    <use href="#pine" transform="translate(414 246) scale(1.01)"/>
+    <use href="#rock" transform="translate(46 236) scale(.72)"/>
+    <path fill="var(--granite-dark)" opacity=".57" d="M0 234q13 1 19 5l21 3-22 1-12-4-6 1zm372 2 26-5 22 2v5l-24-2-8 2-22 1Z"/>
+    <g stroke="var(--grass-light)" stroke-linecap="round">
+      <path class="flurry" stroke-width="2.7" d="M206 82h.1m30-19h.1m42 28h.1m61-46h.1m39 68h.1m27-22h.1M343 140h.1M288 171h.1M192 149h.1M82 164h.1M49 197h.1"/>
+      <path class="flurry later" stroke-width="2.3" d="M219 51h.1m26 42h.1m52-55h.1m21 54h.1m41-12h.1m36-35h.1M407 115h.1M368 159h.1M305 134h.1M228 156h.1M129 161h.1M62 172h.1M154 199h.1"/>
+    </g>
+  </g>
+</svg>
