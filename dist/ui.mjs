@@ -1,8 +1,15 @@
-import { currencies, money, offsetDate, summarize, within } from './core.mjs'
+import { currencies, offsetDate, summarize, within } from './core.mjs'
+import { displayMoney as money, masked } from './privacy.mjs'
 import { categoryName, directionLabel, formatDate, language, t } from './i18n.mjs'
 import { categoryIconPaths, categoryIconTone } from './icons.mjs'
 
 const paths = {
+  eye: '<path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/>',
+  blind: '<path d="M3 3l18 18M9 5q7-2 13 7l-3 4M6 7l-4 5q6 9 13 7M10 10q-3 5 4 4"/>',
+  prize: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  sparkle: '<path d="M10 3Q9 12 2 12q7 1 8 9 1-8 8-9-7-1-8-9ZM19 2v6m-3-3h6"/>',
+  rain: '<path d="M6 15a4 4 0 0 1 0-8A6 6 0 0 1 18 8a4 4 0 0 1 0 7H6Zm2 3-1 3m6-3-1 3m6-3-1 3"/>',
+  dusk: '<path d="M2 17h20M5 21h14M7 17a5 5 0 0 1 10 0M12 3v4M4 8l2 2m14-2-2 2"/>',
   system: '<rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8m-4-3v3"/>',
   night: '<path d="M20.8 14.2A9 9 0 0 1 9.8 3.2a9 9 0 1 0 11 11Z"/><path d="M17 3v6m-3-3h6"/>',
   landscape: '<path d="m2 19 7-12 5 8 3-5 5 9H2Zm4-7 3 1 2-2"/><circle cx="16.5" cy="5.5" r="2.5"/>',
@@ -28,6 +35,7 @@ const paths = {
   calendar: '<rect x="4" y="6" width="16" height="15" rx="2"/><path d="M8 3v5m8-5v5M4 11h16"/>',
   left: '<path d="m15 6-6 6 6 6"/>',
   right: '<path d="m9 6 6 6-6 6"/>',
+  up: '<path d="m3 17 6-7 4 4 8-10m-6 0h6v6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
@@ -93,7 +101,7 @@ export function periodDisplay(range, month) {
 }
 
 // Keep the week next to today's amount independent of the period being browsed.
-export function spendingWeek(entries, today, currency) {
+export function spendingWeek(entries, today, currency, layer = '') {
   const start = offsetDate(today, -6)
   const range = { start, end: today }
   const expenses = entries.filter(entry => entry.direction === 'expense' && within(entry, range))
@@ -106,14 +114,16 @@ export function spendingWeek(entries, today, currency) {
   const peak = Math.max(1, ...series.map(point => point.amount))
   const label = [t('近7天支出'), ...series.map(point => point.label)].join(' · ')
   const amount = money(series.at(-1).amount, currency)
-  return `<div class="digest-today">
+  return `<div class="digest-today">${layer}
     <div class="today-total"><h2>${t('今日支出')}<time datetime="${today}">${formatDate(today, 'short')} · ${formatDate(today, 'weekday')}</time></h2>
-      <strong style="--digits:${amount.length}"><span>${amount[0]}</span>${amount.slice(1)}</strong></div>
-    <div class="spending-week" role="img" aria-label="${escape(label)}">
-      ${series.map(point => `<div class="week-day" title="${escape(point.label)}">
+      <button type="button" class="veil" data-action="privacy" aria-label="${masked ? t('显示金额') : amount + ' · ' + t('隐藏金额')}">
+        <strong style="--digits:${amount.length}">${masked ? amount : amountMarkup(amount)}</strong>${icon(masked ? 'blind' : 'eye', 16)}
+      </button></div>
+    <button type="button" class="spending-week" data-action="footprints" data-value="${today.slice(0, 7)}" aria-label="${t('记账足迹')} · ${escape(label)}">
+      ${series.map(point => `<span class="week-day" title="${escape(point.label)}">
         <span class="week-bar">${meterFill('week:' + point.day, point.amount / peak, 'y')}</span>
-        ${formatDate(point.day, 'weekdayNarrow')}</div>`).join('')}
-    </div>
+        ${formatDate(point.day, 'weekdayNarrow')}</span>`).join('')}
+    </button>
   </div>${pending ? `<p class="week-pending">${t('近7天支出')} · ${t('{0} 笔待换算', pending)}</p>` : ''}`
 }
 
@@ -135,7 +145,7 @@ export function summaryCards(summary, currency, counts) {
   ]
   return `<section class="stat-board" aria-label="${t('收支汇总')}">${items.map(([cls, label, amount, caption]) => `<div class="stat-cell ${cls}">
     <span class="stat-label">${cls === 'net' ? '' : icon(cls, 16)}${label}</span>
-    <strong class="stat-value">${money(amount, currency)}</strong>
+    <button type="button" data-action="privacy" class="stat-value veil" title="${t(masked ? '显示金额' : '隐藏金额')}">${money(amount, currency)}${cls === 'net' ? icon(masked ? 'blind' : 'eye', 16) : ''}</button>
     ${cls === 'net' ? flight : ''}
     ${caption ? `<span class="stat-note">${caption}</span>` : ''}
   </div>`).join('')}</section>`
@@ -157,7 +167,7 @@ export function trend(summary, range, currency, offset) {
   const step = peak ? Math.ceil(peak / (3 * unit)) * unit : currency === 'JPY' ? 1000 : 10000
   const top = step * 3
   const compact = new Intl.NumberFormat(language, { notation: 'compact', maximumFractionDigits: currency === 'JPY' ? 1 : 2 })
-  const tick = int => compact.format(int / (currency === 'JPY' ? 1 : 100))
+  const tick = int => masked ? '••' : compact.format(int / (currency === 'JPY' ? 1 : 100))
   const date = day => formatDate(day, 'short')
   return `<section class="panel trend-panel">
     <div class="panel-head"><div><h2>${t('收支走势')}</h2><p>${t('按日统计')}</p></div>

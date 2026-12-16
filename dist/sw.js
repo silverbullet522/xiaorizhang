@@ -1,11 +1,12 @@
 const prefix = 'hiba-shell-'
-const version = prefix + '52'
+const version = prefix + '53'
 const root = new URL('./', self.location.href)
 const home = root.href
 const index = new URL('index.html', root).href
 const files = [
   './', 'style.css', 'app.mjs', 'core.mjs', 'storage.mjs', 'rates.mjs',
   'ui.mjs', 'icons.mjs', 'tables.mjs', 'screen.mjs', 'i18n.mjs', 'translations.mjs', 'features.mjs', 'motion.mjs', 'seasons.mjs', 'sync-ledger.mjs', 'drive-sync.mjs',
+  'scene.mjs', 'privacy.mjs', 'journal.mjs', 'journal-ui.mjs', 'postcard.mjs', 'journal.css',
   'app.webmanifest', 'railway.svg', 'jiangnan.svg', 'golden-gate.svg', 'icons/touch.png', 'icons/app-192.png',
   'icons/app-512.png', 'vendor/xlsx.full.min.js'
 ].map(file => new URL(file, root).href)

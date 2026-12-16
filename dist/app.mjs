@@ -3,13 +3,18 @@ import {
   saveAppearance, saveCountry, saveSeason, seasonKey, seasonMonths
 } from './seasons.mjs'
 import {
-  amountExpressionMinor, amountMinor, dateTime, directions, duplicatePreviews, importRows, money, monthBounds, offsetDate, planBackupRestore, statementColumns,
+  amountExpressionMinor, amountMinor, dateTime, directions, duplicatePreviews, importRows, monthBounds, offsetDate, planBackupRestore, statementColumns,
   restorePlanSignature, summarize, tokyoNow, withQuotes, within
 } from './core.mjs'
 import {
   addEntries, backupDocument, clearLedger, completeRates, deleteCategory, deleteEntries, deleteEntriesInRange, deleteEntry, readLedger, restoreLedger,
   deleteFeature, postBill, saveCategory, saveCurrency, saveEntries, saveEntry, saveFeature, validateBackup
 } from './storage.mjs'
+import { masked, privacyKey, syncPrivacy, setPrivacy, displayMoney as money } from './privacy.mjs'
+import { sceneLayer, chooseScenery, scenery, sceneryControls, sceneryKey } from './scene.mjs'
+import { journal, reportPeriod } from './journal.mjs'
+import { journalPanel, goalPanel, goalCard, periodArrows, stampCalendar } from './journal-ui.mjs'
+import { drawPostcard, postcardFile } from './postcard.mjs'
 import { clearQuoteCache, loadQuotes, quotesFor } from './rates.mjs'
 import {
   authorizeDrive, configureDrive, driveEvents, driveStatus, initializeDrive, pauseDrive, prepareGoogle, queueDriveSync, syncDriveNow
@@ -122,7 +127,11 @@ function applyTheme() {
   if (control) control.innerHTML = seasonControl()
   const label = byId('season-label')
   if (label) label.textContent = seasonLabel()
+  const layer = main.querySelector('.scene-layer')
+  if (layer) layer.outerHTML = sceneLayer(scenery(), theme)
+  for (const image of main.querySelectorAll('.goal-card img, .story-cover img')) image.src = landscape(theme, theme.season)
   if (dialog.open && byId('theme-options')) updateThemeOptions()
+  if (dialog.open && byId('scenery-options')) byId('scenery-options').outerHTML = sceneryControls(theme, scenery())
 }
 
 // The scenery follows the device, but the ledger rolls over at midnight in Tokyo.
@@ -135,12 +144,13 @@ function refreshCalendar() {
   calendarTimer = setTimeout(refreshCalendar, Math.min(midnight, tokyoMidnight) - now)
   applyTheme()
   const date = main.querySelector('.today-total time')
-  if (date && date.dateTime !== today) render()
+  const insights = main.querySelector('.insights')
+  if ((date && date.dateTime !== today) || (insights && insights.dataset.today !== today)) render()
 }
 
 function updateThemeOptions() {
   const active = { 'choose-country': theme.country, 'choose-appearance': theme.appearance, 'choose-season': theme.mode }
-  for (const button of byId('theme-options').querySelectorAll('button')) {
+  for (const button of byId('theme-options').querySelectorAll('button[data-value]')) {
     const { action, value } = button.dataset
     button.setAttribute('aria-pressed', String(active[action] === value))
     const image = button.querySelector('img')
@@ -170,8 +180,109 @@ function openSeasons() {
         <img alt="" width="420" height="250">
         <span class="season-name">${icon(key, 18)}<span class="season-title"></span><small>${t(months)}</small></span>`)).join('')}
     </div>
+    ${button('scenery', t('天气与彩蛋'), '', 'sparkle', 'subtle')}
   </div>${errorPlaceholder}`)
   updateThemeOptions()
+}
+
+function openScenery() {
+  openDialog(t('天气与彩蛋'), sceneryControls(theme, scenery()) + errorPlaceholder)
+}
+
+function openStamps(month) {
+  openDialog(t('记账足迹'), stampCalendar(state.entries, month, todayTokyo(), theme))
+}
+
+function openReview(month, annual, hidden = masked) {
+  const report = journal(state.entries, state.categories, state.currency, reportPeriod(month, annual, todayTokyo()), annual, state.features.merchants)
+  const labels = { month: t('月度账单'), year: t('年度账单') }
+  openDialog(t('账单明信片'), `<div class="review" data-month="${month}" data-mode="${annual ? 'year' : 'month'}">
+    ${tabs('review-mode', labels, annual ? 'year' : 'month')}
+    ${periodArrows(month, annual, 'review-shift')}
+    ${report.count ? `<canvas role="img" class="postcard" width="1200" height="2208"></canvas>` :
+      `<div class="unused-card"><img src="${landscape(theme, theme.season)}" alt=""><p>${t('此期间暂无收支')}</p></div>`}
+    ${errorPlaceholder}
+    <div class="review-footer">
+      <label><input type="checkbox" id="review-hide" ${hidden || masked ? 'checked' : ''} ${masked ? 'disabled' : ''}>${t('隐藏金额和备注')}</label>
+      ${button('save-card', t('保存长图'), 'disabled', 'download', 'primary')}
+    </div>
+  </div>`)
+  if (report.count) {
+    byId('review-hide').onchange = () => paintReview(report)
+    paintReview(report)
+  } else byId('review-hide').disabled = true
+}
+
+// Finish encoding before the tap so native sharing still has user activation on iOS.
+const postcardFiles = new WeakMap()
+dialog.addEventListener('close', () => {
+  // Release the full-resolution bitmap and its encoded copy on memory-limited devices.
+  if (!dialog.open) dialog.querySelector('.review')?.remove()
+})
+
+async function paintReview(report) {
+  const panel = dialog.querySelector('.review')
+  const hidden = byId('review-hide').checked || masked
+  const control = panel.querySelector('[data-action="save-card"]')
+  const old = panel.querySelector('canvas')
+  if (!old) return
+  // Replace immediately so changing privacy cannot export the previous drawing.
+  const canvas = old.cloneNode(false)
+  canvas.removeAttribute('aria-label')
+  old.replaceWith(canvas)
+  old.width = 0
+  control.disabled = true
+  control.setAttribute('aria-busy', 'true')
+  control.textContent = t('生成中…')
+  formError('')
+  try {
+    await drawPostcard(canvas, report, state.categories, theme, hidden)
+    if (!canvas.isConnected) return
+    const period = report.range.start.slice(0, report.annual ? 4 : 7)
+    const file = await postcardFile(canvas, period)
+    if (!canvas.isConnected) return
+    postcardFiles.set(canvas, file)
+    control.disabled = false
+  } catch {
+    if (canvas.isConnected) formError(t('明信片生成失败，请重新打开账单。'))
+  } finally {
+    if (canvas.isConnected) {
+      control.removeAttribute('aria-busy')
+      control.innerHTML = icon('download', 17) + t('保存长图')
+    }
+  }
+}
+
+async function saveCard(_, control) {
+  const canvas = control.closest('.review').querySelector('canvas')
+  const file = postcardFiles.get(canvas)
+  if (!file || !dialog.open) return
+  control.disabled = true
+  try {
+    await shareOrDownload(file, t('账单明信片'), t('长图已生成'))
+  } finally {
+    if (canvas.isConnected) control.disabled = false
+  }
+}
+
+function togglePrivacy() {
+  setPrivacy(!masked)
+  render()
+  toast(t(masked ? '金额已隐藏' : '金额已显示'))
+}
+
+function goalForm(item) {
+  const currency = item?.currency ?? state.currency
+  const number = (name, label, value) => field(t(label),
+    `<input name="${name}" inputmode="decimal" maxlength="24" required value="${value == null ? '' : amountText(value, currency)}">`)
+  openDialog(t('储蓄目标'), `<form id="feature-form" class="form-grid" data-list="goals" data-id="${item?.id ?? ''}">
+    ${field(t('目标名称'), `<input name="name" maxlength="60" value="${escape(item?.name)}" required>`)}
+    ${selectField(t('币种'), 'currency', ['JPY', 'CNY'].map(code => option(code, code, currency)).join(''))}
+    <div class="form-pair">${number('amount', '目标金额', item?.minor)}${number('saved', '已存金额', item?.saved ?? 0)}</div>
+    <p class="fine">${t('手动更新已存金额，不影响收支和预算。')}</p>
+    ${errorPlaceholder}<div class="form-footer">
+      ${item ? button('remove-feature', t('删除'), '', 'trash', 'danger leading') : ''}
+      ${button('manage-feature', t('返回'), 'data-value="goals"')}${submitButton(t('保存'))}</div></form>`)
 }
 
 function ledgerStatusText() {
@@ -270,16 +381,17 @@ function home() {
   return `<div class="book-layout">
       <div class="book-digest">
         <section class="digest" aria-label="${t('收支摘要')}">
-          ${spendingWeek(state.entries, today, state.currency)}
+          ${spendingWeek(state.entries, today, state.currency, sceneLayer(scenery(), theme))}
           <div class="ticket"><div class="month-summary">
             ${pageControls()}
             <dl class="digest-stats${longest > 11 ? ' stacked' : ''}" style="--digits:${longest}">
-              ${amounts.map((value, i) => `<div><dt>${periodLabels[i]}</dt><dd>${amountMarkup(value)}</dd></div>`).join('')}
+              ${amounts.map((value, i) => `<div><dt>${periodLabels[i]}</dt><dd><button type="button" data-action="privacy" class="veil" title="${t(masked ? '显示金额' : '隐藏金额')}">${amountMarkup(value)}</button></dd></div>`).join('')}
             </dl>
           </div></div>
         </section>
         ${pendingBanner(totals.pending)}
         ${reminder ? `<div class="due-slot">${reminder}</div>` : ''}${budgetPanel()}
+        ${goalPanel(state.features.goals, theme)}
         <div class="ledger-local">${icon('shield', 15)}<span id="ledger-status">${ledgerStatusText()}</span></div>
       </div>
       <section class="book-activity" aria-labelledby="ledger-title">
@@ -300,6 +412,7 @@ function overview() {
   const totals = summarize(entries, state.currency)
   const counts = { expense: entries.filter(entry => entry.direction === 'expense').length, income: entries.filter(entry => entry.direction === 'income').length }
   return `${summaryCards(totals, state.currency, counts)}${pendingBanner(totals.pending)}
+    ${journalPanel(state, todayTokyo(), theme)}
     <div class="dashboard-grid">${trend(totals, range, state.currency, state.trendPage)}${breakdown(entries, state.categories, state.statsDirection, state.currency)}</div>
     <section class="panel"><div class="panel-head"><h2>${t('近期流水')}</h2><button class="plain" type="button" data-action="navigate" data-value="home" data-focus="ledger">${t('查看全部')}</button></div>
     <div class="ledger">${entries.length ? entries.slice(0, 5).map(item => transaction(item, state.categories, state.currency)).join('') : emptyLedger(Boolean(state.entries.length))}</div></section>`
@@ -1185,7 +1298,7 @@ async function refreshRates(showStatus = false) {
   if (showStatus) toast(updated ? t('已补齐 {0} 笔汇率', updated) : t('暂未获取到可补齐的参考汇率'))
 }
 
-const featureTitles = { merchants: '商户规则', total: '总预算', budgets: '分类预算', bills: '固定账单' }
+const featureTitles = { goals: '储蓄目标', merchants: '商户规则', total: '总预算', budgets: '分类预算', bills: '固定账单' }
 const cycleLabels = { weekly: '每周', monthly: '每月', yearly: '每年' }
 const todayTokyo = () => tokyoNow().slice(0, 10)
 const featureStore = list => list === 'total' ? 'budgets' : list
@@ -1227,7 +1340,7 @@ function budgetRows(budgets, categorized = false) {
         <strong>${status}</strong>
       </div>
       <span class="budget-track" role="progressbar" aria-label="${escape((categorized ? label : t('总预算')) + ' · ' + budget.currency)}"
-        aria-valuemin="0" aria-valuemax="${budget.minor}" aria-valuenow="${Math.min(budget.spent, budget.minor)}" aria-valuetext="${escape(status)}">
+        aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(budget.spent / budget.minor, 1) * 100)}" aria-valuetext="${escape(status)}">
         ${meterFill(`budget:${budget.id}`, Math.min(budget.spent / budget.minor, 1))}</span>
       ${budget.pending ? `<small>${t('{0} 笔待换算', budget.pending)}</small>` : ''}
     </li>`
@@ -1294,6 +1407,7 @@ function openDueBills() {
 function manageFeature(list) {
   if (!Object.hasOwn(featureTitles, list)) return
   const rows = featureItems(list).map(item => {
+    if (list === 'goals') return goalCard(item, theme)
     const category = item.categoryId ? importCategoryLabel(item.categoryId) : ''
     const title = list === 'total' ? item.currency : list === 'budgets' ? category : item.name || item.aliases[0]
     const sub = list === 'merchants' ? [...item.aliases, category].filter(Boolean).join(' · ')
@@ -1361,6 +1475,7 @@ function featureForm(list, id, source) {
   if (!Object.hasOwn(featureTitles, list)) return
   const item = featureItems(list).find(rule => rule.id === id)
   if (id && !item) return
+  if (list === 'goals') return goalForm(item)
   const merchant = list === 'merchants'
   const bill = list === 'bills'
   const currency = item?.currency ?? source?.currency ?? state.currency
@@ -1413,6 +1528,14 @@ async function submitFeature(form) {
   } else {
     item.currency = data.currency.value
     item.minor = amountMinor(data.amount.value, item.currency)
+    if (list === 'goals') {
+      item.name = data.name.value.trim()
+      item.saved = amountMinor(data.saved.value, item.currency)
+      if (!(item.minor > 0) || item.saved == null || item.saved < 0) {
+        formError(t('请输入有效金额，目标金额须大于零，已存金额不能为负。'))
+        return
+      }
+    }
     if (list === 'bills') {
       item.name = data.name.value.trim()
       item.start = data.start.value
@@ -1510,10 +1633,12 @@ function settingsPage() {
     ${icon(glyph, 18)}<span>${label}</span>${icon('right', 14)}</button>`
   const group = (title, rows, caption = '') => `<section class="settings-group"><h2>${title}</h2>
     <div class="settings-rows">${rows}</div>${caption}</section>`
-  const featureIcons = { total: 'wallet', budgets: 'chart-pie', bills: 'calendar', merchants: 'store' }
+  const featureIcons = { goals: 'prize', total: 'wallet', budgets: 'chart-pie', bills: 'calendar', merchants: 'store' }
   return `<div class="settings-grid">
       ${group(t('常用设置'), `<button class="settings-row" type="button" data-action="seasons" aria-haspopup="dialog">
         ${icon('landscape')}<span>${t('四季主题')}<span id="season-label">${seasonLabel()}</span></span>${icon('right', 14)}</button>
+        ${row('scenery', 'sparkle', t('天气与彩蛋'))}
+        ${row('privacy', masked ? 'blind' : 'eye', t(masked ? '显示金额' : '隐藏金额'), `aria-pressed="${masked}"`)}
         <label class="settings-row settings-language">${icon('language', 19)}<span>${t('语言')}</span>
         <select id="app-language" aria-label="${t('语言')}">${Object.entries(languageOptions).map(([code, name]) => option(code, name, language)
           .replace('<option ', `<option lang="${code}" `)).join('')}</select></label>` +
@@ -1913,6 +2038,25 @@ function pickFile(id) {
 
 const actions = {
   seasons: openSeasons,
+  privacy: togglePrivacy,
+  scenery: openScenery,
+  'scene-option': ({ group, value }) => {
+    chooseScenery(group, value)
+    applyTheme()
+    byId('scenery-options').querySelector(`[data-group="${group}"][aria-pressed="true"]`).focus({ preventScroll: true })
+  },
+  footprints: ({ value }) => openStamps(value || state.month),
+  'stamp-month': ({ value }) => openStamps(value),
+  'stamp-day': ({ value }) => {
+    dialog.close()
+    state.range = null
+    state.month = value.slice(0, 7)
+    actions['drill-day']({ start: value, end: value })
+  },
+  review: ({ value }) => openReview(state.month, value === 'year'),
+  'review-mode': ({ value }, control) => openReview(control.closest('.review').dataset.month, value === 'year', byId('review-hide').checked),
+  'review-shift': ({ value }, control) => openReview(value, control.closest('.review').dataset.mode === 'year', byId('review-hide').checked),
+  'save-card': saveCard,
   'choose-country': ({ value }) => {
     saveCountry(value)
     applyTheme()
@@ -2147,11 +2291,18 @@ const actions = {
     if (!request) return
     control.disabled = true
     try {
-      const { restored, latestDate, skippedDates, changed } = await restoreLedger(request.backup, request.signature)
+      const { restored, latestDate, skippedDates, changed, goalsRestored } = await restoreLedger(request.backup, request.signature)
       const active = dialog.open && dialog.contains(control)
       if (changed) {
         await reload()
         if (active && pendingBackup === request) previewBackup(request.backup, true)
+        return
+      }
+      if (goalsRestored !== undefined) {
+        if (pendingBackup === request) pendingBackup = null
+        if (active) dialog.close()
+        await reload()
+        toast(t(goalsRestored ? '已恢复储蓄目标' : '本机已有储蓄目标，已保留本机设置。'))
         return
       }
       if (!restored) {
@@ -2190,6 +2341,11 @@ document.addEventListener('click', event => {
     return
   }
   if (control === swipedRow?.firstElementChild) { showSwipedRow(); return }
+  const { action, value, list } = control.dataset
+  if (masked && (action === 'edit' || action === 'review-bill' || (action === 'edit-feature' && value && list !== 'merchants')) &&
+      !confirm(t('编辑时将显示这笔金额，继续吗？'))) return
+  if (masked && ['export-backup', 'export-backup-range', 'export-csv'].includes(action) &&
+      !confirm(t('备份和 CSV 包含真实金额，继续吗？'))) return
   try { Promise.resolve(actions[control.dataset.action]?.(control.dataset, control)).catch(handleError) }
   catch (error) { handleError(error) }
 })
@@ -2311,6 +2467,13 @@ byId('file-import').addEventListener('change', async event => {
 function previewBackup(backup, changed = false) {
   const plan = planBackupRestore(state.entries, backup.entries)
   pendingBackup = { backup, signature: restorePlanSignature(plan) }
+  if (!backup.entries.length && backup.features.goals.length) {
+    openDialog(t('确认恢复备份'), `<div class="form-grid">
+      <p>${t('备份中有 {0} 个储蓄目标，没有流水。仅恢复储蓄目标，保留本机其他设置。', backup.features.goals.length)}</p>
+      ${errorPlaceholder}<div class="form-footer">${cancelButton()}
+        ${button('confirm-restore', t('恢复储蓄目标'), '', '', 'primary')}</div></div>`)
+    return
+  }
   const labels = { add: '新增', replace: '替换', skip: '跳过（日期冲突）' }
   openDialog(t('确认恢复备份'), `<div class="form-grid">
     ${changed ? `<p class="form-error">${t('账本已变化，已更新恢复预览。请重新确认。')}</p>` : ''}
@@ -2334,8 +2497,9 @@ byId('file-backup').addEventListener('change', async event => {
     if (file.size > 32 * 1024 * 1024) throw new Error(t('备份文件超过 32 MB。'))
     const backup = validateBackup(JSON.parse(await file.text()))
     if (event.target.files?.[0] !== file) return
-    if (!backup.entries.length) {
-      openDialog(t('恢复备份'), `<p class="fine">${t('这份备份没有流水，没有可恢复的日期。')}</p><div class="form-footer">${button('close', t('关闭'))}</div>`)
+    if (!backup.entries.length && (!backup.features.goals.length || state.features.goals.length)) {
+      const message = backup.features.goals.length ? '本机已有储蓄目标，已保留本机设置。' : '这份备份没有流水，没有可恢复的日期。'
+      openDialog(t('恢复备份'), `<p class="fine">${t(message)}</p><div class="form-footer">${button('close', t('关闭'))}</div>`)
       return
     }
     previewBackup(backup)
@@ -2446,7 +2610,13 @@ async function start() {
   darkMode.addEventListener('change', applyTheme)
   allowsMotion.addEventListener('change', applyTheme)
   window.addEventListener('storage', event => {
-    if ([seasonKey, countryKey, appearanceKey, null].includes(event.key)) applyTheme()
+    if ([seasonKey, countryKey, appearanceKey, sceneryKey, null].includes(event.key)) applyTheme()
+    if ((event.key === privacyKey || event.key === null) && syncPrivacy()) {
+      const review = dialog.open && dialog.querySelector('.review')
+      if (review) openReview(review.dataset.month, review.dataset.mode === 'year', byId('review-hide').checked)
+      else if (dialog.open && !dialog.querySelector('form') && dialog.querySelector('.goal-card, .feature-row')) dialog.close()
+      render()
+    }
   })
   window.addEventListener('pageshow', event => {
     if (event.persisted) refreshCalendar()

@@ -1,0 +1,141 @@
+/* A single privacy switch controls the ledger and report views. */
+.veil, .spending-week {
+  padding: 0; border: 0; background: none; text-align: inherit; color: inherit; letter-spacing: inherit; min-width: 0;
+}
+.veil svg { display: inline-block; vertical-align: middle; opacity: .7; margin-left: 8px }
+.today-total .veil { display: flex; align-items: center }
+.digest-stats .veil { max-width: 100%; overflow-wrap: anywhere }
+.digest-today { position: relative; isolation: isolate }
+.scene-layer { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none }
+.digest-today .scene-layer { z-index: -1 }
+.scene-layer > svg { width: 100%; height: 100% }
+.scene-layer[data-weather="rain"] { background: linear-gradient(130deg, transparent, #37537966 60%, #2d486866) }
+.scene-layer[data-weather="snow"] { background: linear-gradient(transparent, #e5f9ff36) }
+.scene-layer[data-weather="dusk"] { background: linear-gradient(160deg, transparent 7%, #b4549e66 32%, #ff783c88 59%, #7a287646) }
+[data-light="night"] .scene-layer[data-weather="dusk"] { background: linear-gradient(170deg, transparent 20%, #c6569344, #ff68355c) }
+.scene-sample { position: relative; max-width: 360px; margin: auto; border-radius: 18px; overflow: hidden }
+.scene-sample img, .stamp-cover img, .unused-card img { width: 100%; aspect-ratio: 420/250; display: block; height: auto }
+#scenery-options fieldset { border: 0; padding: 0; margin: 18px 0; min-width: 0 }
+#scenery-options legend { font-size: 14px; font-weight: 650; margin-bottom: 7px }
+.scene-choices { display: flex; flex-wrap: wrap; gap: 5px }
+.scene-choices button {
+  border-radius: 12px; background: var(--surface-2); color: var(--ink-2); display: flex; align-items: center;
+  justify-content: center; gap: 4px; padding: 7px 8px; min-height: 40px; font-size: 13px; border: 1px solid transparent; flex: 1 0 auto;
+}
+.scene-choices [aria-pressed="true"] { background: var(--brand-soft); color: var(--link); border-color: var(--link); font-weight: 700 }
+@media (prefers-reduced-motion: no-preference) {
+  .scene-layer .fall { animation: weather var(--speed) linear infinite }
+  .scene-layer .sway { animation: sway 3s ease-in-out infinite alternate }
+  .scene-layer .twinkle { animation: flicker 1.8s ease-in-out infinite alternate }
+  .scene-layer .sky-burst { animation: sparks 5.3s ease-out infinite }
+  .scene-layer .blink { animation: blink 6s infinite }
+  .digest-today .visitor.visit { animation: visit 27s ease-in-out infinite }
+}
+@keyframes weather { to { transform: translateY(250px) } }
+@keyframes sway { from { transform: rotate(-7deg) } to { transform: rotate(7deg) } }
+@keyframes flicker { to { opacity: .9 } }
+@keyframes sparks {
+  0% { stroke-dashoffset: 10; opacity: 0 }
+  8% { opacity: 1 }
+  39%, 100% { stroke-dashoffset: -27; opacity: 0; transform: translateY(5px) }
+}
+@keyframes blink { 0%, 92%, 97%, 100% { transform: scaleY(1) } 95% { transform: scaleY(.06) } }
+@keyframes visit {
+  0%, 8%, 58%, 100% { transform: translateY(50px) }
+  13%, 52% { transform: translateY(0) }
+}
+
+/* Travel diary */
+.journal-panel {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px;
+}
+.insights .panel-head { margin-bottom: 6px; flex-wrap: wrap }
+.insight-list { padding: 0; margin: 0; list-style: none }
+.insight-list li {
+  padding: 7px 0; display: flex; gap: 10px; align-items: center; font-size: 14px; overflow-wrap: anywhere;
+}
+.insight-list li + li { border-top: 1px solid var(--line) }
+.insight-list i { background: var(--brand-soft); color: var(--link); border-radius: 9px; padding: 6px; flex: none }
+.insight-list li:nth-child(even) i { color: var(--pos); background: color-mix(in srgb, var(--pos) 10%, var(--surface)) }
+.insight-list span { min-width: 0; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
+.insight-list strong { margin-left: auto; text-align: right; font-weight: 650; flex: none; max-width: 52% }
+.story-cover, .stamp-cover {
+  color: var(--sky-text); background: var(--sky); position: relative; border-radius: var(--radius);
+  isolation: isolate; overflow: hidden; container-type: inline-size;
+}
+.story-cover { align-self: stretch; min-width: 0 }
+.story-cover img { position: absolute; bottom: 0; width: 100%; height: auto; aspect-ratio: 420/250; z-index: -1 }
+.story-cover > div { min-height: max(60cqi, 225px); padding: 4cqi 5cqi 26cqi; display: grid; justify-items: start; gap: 6px }
+.story-cover span { font-size: 12px; opacity: .8; letter-spacing: .08em }
+.story-cover h2 { font-size: clamp(17px,5cqi,23px); line-height: 1.15; margin-bottom: 6px }
+.story-cover button { background: color-mix(in srgb, var(--surface) 82%, transparent); border: 0; min-height: 37px; padding: 5px 12px; font-size: 13px; color: var(--ink); flex-direction: row-reverse }
+.story-cover button:hover { background: var(--surface) }
+.journal-period { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px }
+.journal-period strong { font-weight: 680; font-size: 16px }
+.journal-period .icon-button { background: var(--surface-2) }
+.stamp-cover { margin-bottom: 16px; height: clamp(132px,26dvh,200px) }
+.stamp-cover img { height: 100%; object-fit: cover; object-position: center 70% }
+.stamp-cover > div { position: absolute; left: 5%; top: 9%; display: grid; gap: 2px }
+.stamp-cover strong { font-size: clamp(17px, 5cqi, 24px) }
+.stamp-cover span { font-size: 12px }
+.stamp-grid { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 4px; text-align: center; margin-bottom: 14px }
+.stamp-grid > span { font-size: 12px; color: var(--muted); padding-block: 5px }
+.stamp-grid button {
+  position: relative; height: clamp(41px, 7.4dvh, 58px); border: 1px dashed transparent; background: none;
+  border-radius: 10px; font-size: 12px; padding: 0; color: var(--muted); opacity: 1;
+}
+.stamp-grid b { font-weight: 530 }
+.stamp-grid button:enabled { background: var(--brand-soft); border-color: var(--mountain); color: var(--link); display: grid; justify-items: center; place-content: center; line-height: 1.1 }
+.stamp-grid button:enabled b { font-weight: 740 }
+.stamp-grid svg { height: clamp(20px, 4dvh, 34px); width: 100%; transform: rotate(-9deg) }
+.stamp-grid button:nth-of-type(2n) svg { transform: rotate(8deg) }
+.stamp-grid button[aria-current] { box-shadow: inset 0 0 0 2px var(--sunset); color: var(--ink) }
+.review .tabs { justify-content: center; display: flex; margin-bottom: 6px }
+.postcard, .unused-card { display: block; width: min(100%, 385px); height: auto; margin: 0 auto 10px; border-radius: 16px; border: 1px solid var(--line); overflow: hidden }
+.unused-card { background: var(--surface-2); text-align: center; padding-bottom: 12px }
+.unused-card p { margin-top: 12px }
+.review-footer {
+  position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+  padding-block: 10px; background: var(--surface); border-top: 1px solid var(--line);
+}
+.review-footer .button { min-width: 100px }
+.review-footer label { display: flex; flex: 1; align-self: stretch; gap: 5px; align-items: center; font-size: 13px }
+.review-footer input { flex: none; width: 17px; height: 17px; accent-color: var(--brand) }
+.goal-panel { padding: 12px 16px 16px }
+.goal-panel .panel-head { margin-bottom: 8px }
+.goal-panel .button { min-height: 34px }
+.goal-card { background: none; border: none; text-align: left; width: 100%; padding: 8px 0; display: flex; align-items: center; gap: 12px }
+.goal-card + .goal-card { border-top: 1px solid var(--line) }
+.goal-scene { position: relative; width: 24%; max-width: 108px; border-radius: 10px; overflow: hidden }
+.goal-scene img { width: 100%; display: block; aspect-ratio: 420/250 }
+.goal-scene::after {
+  content: ""; position: absolute; inset: 0 0 0 var(--progress); background: #e2e8f055;
+  -webkit-backdrop-filter: grayscale(1); backdrop-filter: grayscale(1);
+}
+.goal-copy { display: grid; flex: 1; gap: 3px; min-width: 0; overflow-wrap: anywhere }
+.goal-copy small { color: var(--muted); font-size: 12px }
+.goal-card b { font-size: 13px; color: var(--link); display: flex; gap: 3px; align-items: center; flex: none }
+.goal-rail { position: relative; display: block; height: 6px; margin-block: 6px; border-radius: 6px; background: var(--line) }
+.goal-rail .meter-fill { background: var(--bar-out); border-radius: 6px }
+.goal-rail i { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 50%; background: var(--sunset); border: 2px solid var(--surface) }
+@media (max-width: 1020px) {
+  .journal-panel { grid-template-columns: minmax(0, 1fr) minmax(0, .88fr) }
+  .insight-list li { gap: 7px; font-size: 13px }
+}
+@media (max-width: 735px) {
+  .journal-panel { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px }
+  .story-cover > div { min-height: 148px; gap: 5px; padding: 14px 16px 16px }
+  .story-cover img { right: 0; height: 100%; width: auto; max-width: 82%; mask-image: linear-gradient(90deg,transparent,black 43%) }
+  .story-cover span { display: none }
+  .goal-card { gap: 9px }
+  .stamp-grid { gap: 3px }
+}
+@media (max-width: 370px) {
+  .insight-list strong { min-width: 0; max-width: 45% }
+  .scene-choices button { padding-inline: 5px; font-size: 12px }
+  .stamp-grid button { border-radius: 7px }
+  .review-footer .button { font-size: 13px; padding-inline: 9px }
+  .review-footer label { font-size: 12px }
+  .digest-today time { padding-left: 6px; font-size: 10px }
+  .digest-today h2 { gap: 6px }
+}

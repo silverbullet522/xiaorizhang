@@ -1,6 +1,6 @@
 import { currencies, dateTime, monthBounds, offsetDate } from './core.mjs'
 
-export const emptyFeatures = () => ({ merchants: [], budgets: [], bills: [] })
+export const emptyFeatures = () => ({ merchants: [], budgets: [], bills: [], goals: [] })
 export const billCycles = ['weekly', 'monthly', 'yearly']
 export const merchantKey = value => String(value ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
@@ -33,6 +33,12 @@ export function validFeature(list, item, categories) {
     return { id, categoryId, name: name.trim(), aliases: item.aliases.map(alias => alias.trim()) }
   }
   if (!validAmount(minor)) return null
+  if (list === 'goals') {
+    const { saved } = item
+    if (!text(name, 60) || !name.trim() || !['JPY', 'CNY'].includes(currency) ||
+        !(saved === 0 || validAmount(saved))) return null
+    return { id, name: name.trim(), currency, minor, saved }
+  }
   if (list === 'budgets') {
     return (categoryId === null || direction === 'expense') && ['JPY', 'CNY'].includes(currency) ? { id, categoryId, minor, currency } : null
   }

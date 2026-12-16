@@ -20,7 +20,7 @@ function ledgerSetup({ categories, currency, deletedPresets, features }) {
   const byId = (a, b) => idOrder(a.id, b.id)
   return {
     categories: [...categories].sort(byId), currency, deletedPresets: [...deletedPresets].sort(),
-    features: Object.fromEntries(Object.entries(features).map(([key, values]) => [key, [...values].sort(byId)]))
+    features: Object.fromEntries(Object.entries({ ...emptyFeatures(), ...features }).map(([key, values]) => [key, [...values].sort(byId)]))
   }
 }
 

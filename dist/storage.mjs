@@ -530,6 +530,14 @@ export function restoreLedger(backup, signature) {
     configured.onsuccess = () => {
       const plan = planBackupRestore(currentEntries.result, backup.entries)
       if (signature && signature !== restorePlanSignature(plan)) { done({ changed: true }); return }
+      if (!backup.entries.length && backup.features?.goals.length) {
+        // A new user can have goals before entering their first transaction.
+        const features = readFeatures(configured.result, categoryDirections(currentCategories.result))
+        if (features.goals.length) { done({ goalsRestored: false }); return }
+        settings.put({ ...features, goals: backup.features.goals }, 'features')
+        done({ goalsRestored: true })
+        return
+      }
       done({ restored: plan.entries.length, latestDate: plan.dates.at(-1), skippedDates: plan.skippedDates })
       if (!plan.entries.length) return
 
