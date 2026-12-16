@@ -857,7 +857,7 @@ button.feature-row { cursor: pointer }
 .entry-content .fx { font-size: 12.5px }
 .entry-content .fx:empty { display: none }
 .entry-content .fx small { display: inline; margin-left: 6px }
-.entry-amount-feedback { display: flex; align-items: center; justify-content: space-between; min-width: 0; gap: 8px }
+.entry-amount-feedback { display: flex; align-items: center; justify-content: space-between; min-width: 0; min-height: 36px; gap: 8px }
 .entry-calculation { display: inline-block; margin-inline-end: 8px; color: var(--ink); font-size: 15px; white-space: nowrap }
 .entry-clear { flex: none; padding-inline: 8px; font-size: 13.5px }
 .entry-content .screen-review { margin: 0 }
@@ -1201,6 +1201,17 @@ body.selecting #main { padding-bottom: 110px }
   .entry-clock .entry-day { padding-inline: 3px }
   .entry-day svg { display: none }
   html[lang="en"] .entry-direction > span { padding-inline: 1px; font-size: 13px }
+}
+/* A different category count or exchange-rate hint must not resize the quick-entry sheet. */
+@media (min-height: 611px) {
+  .quick-entry[open] { height: min(94dvh, 820px) }
+  .quick-entry .dialog-content { flex: 1 1 auto }
+  .quick-entry #entry-form { grid-template-rows: auto minmax(0, 1fr) auto auto }
+  .quick-entry .entry-content { grid-template-rows: auto auto minmax(112px, 1fr) }
+  .quick-entry .entry-categories {
+    min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none;
+    margin-inline: -8px; padding-inline: 8px;
+  }
 }
 @media (max-height: 610px) {
   .entry-sheet[open] { display: block; overflow-y: auto }

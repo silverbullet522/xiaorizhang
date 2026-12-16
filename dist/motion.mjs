@@ -41,6 +41,31 @@ export function deletionScroll(position, list, scrollY) {
   return Math.max(0, scrollY + delta)
 }
 
+// When the summary is still visible, keep the page where it is so the new
+// entry can appear at the top of the list. Further down, keep the reader's
+// first visible transaction in place, even if a new day was inserted above it.
+export function entryPosition(list, scrollY, headerBottom, viewportBottom) {
+  const anchors = new Map()
+  if (list && scrollY > 0 && list.getBoundingClientRect().top < headerBottom) {
+    for (const row of list.querySelectorAll('.transaction')) {
+      const rect = row.getBoundingClientRect()
+      if (rect.top >= viewportBottom) break
+      if (rect.bottom > headerBottom) anchors.set(row.dataset.value, rect.top)
+    }
+  }
+  return { scrollY: Math.max(0, scrollY), anchors }
+}
+
+export function entryScroll(position, list, scrollY) {
+  if (list && position.anchors.size) {
+    for (const row of list.querySelectorAll('.transaction')) {
+      const before = position.anchors.get(row.dataset.value)
+      if (before !== undefined) return Math.max(0, scrollY + row.getBoundingClientRect().top - before)
+    }
+  }
+  return position.scrollY
+}
+
 // The final layout is already in place. Only move the rows that filled the
 // gap, with no intermediate empty day, short page, or change in scroll range.
 export function animateDeletion(list, position) {

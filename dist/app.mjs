@@ -23,8 +23,8 @@ import {
 } from './drive-sync.mjs'
 import { guessColumns, readFile } from './tables.mjs'
 import {
-  allowsMotion, animateCategory, animateDeletion, deletionPosition, deletionScroll, playMotion, readAmounts, rollAmounts,
-  readMeters, remainingDeletionHeight, transitionMeters, stampSaved
+  allowsMotion, animateCategory, animateDeletion, deletionPosition, deletionScroll, entryPosition, entryScroll,
+  playMotion, readAmounts, rollAmounts, readMeters, remainingDeletionHeight, transitionMeters, stampSaved
 } from './motion.mjs'
 import { billCycles, billKey, budgetUsage, emptyFeatures, findMerchantRule, firstUnpostedDate, ledgerCsv, nextFutureBillDate } from './features.mjs'
 import { categoryName, directionLabel, formatDate, initializeLanguage, language, languageOptions, saveLanguage, t } from './i18n.mjs'
@@ -552,17 +552,19 @@ function ledgerTools() {
 }
 
 // Refresh only the list so the search box keeps focus and any IME composition in progress.
-function refreshLedgerResults(preserveHeight = false) {
+function refreshLedgerResults(preserveHeight = false, anchors) {
   const results = byId('ledger-results')
   if (!results) { render(); return }
   resetEntrySwipe()
   const filtered = ledgerEntries()
+  // Inserting one row must not push a visible transaction behind “Show more”.
+  if (anchors?.has(filtered[state.ledgerLimit]?.id)) state.ledgerLimit++
   byId('ledger-count').textContent = t('{0} 笔', filtered.length)
   byId('ledger-select').hidden = !filtered.length && !state.selecting
   byId('ledger-select').lastElementChild.textContent = state.selecting ? t('完成') : t('选择')
   results.innerHTML = ledgerResults(filtered)
   syncSelection()
-  if (!preserveHeight) trimDeletionSpace()
+  if (!preserveHeight) trimLedgerSpace()
 }
 
 function setLedgerSearchOpen(open) {
@@ -663,25 +665,25 @@ function render(preserveHeight = false) {
   transitionMeters(main, previousMeters)
   rollAmounts(main, previousAmounts)
   transitionDueReminder(previousReminder, reminderHeight)
-  if (!preserveHeight) trimDeletionSpace()
+  if (!preserveHeight) trimLedgerSpace()
 }
 
 // At the bottom of the page a shorter list would force the browser to scroll
 // up. Keep just the missing space until the user scrolls back into the list.
-function trimDeletionSpace() {
+function trimLedgerSpace() {
   const held = frame.style.minHeight
   if (!held) return
   const bottom = byId('workspace').getBoundingClientRect().bottom
   frame.style.minHeight = remainingDeletionHeight(parseFloat(held), window.scrollY, root.clientHeight, bottom)
 }
 
-function reserveDeletionSpace(scrollY = window.scrollY) {
+function reserveLedgerSpace(scrollY = window.scrollY) {
   if (scrollY > 0) frame.style.minHeight = Math.ceil(scrollY + root.clientHeight) + 'px'
 }
 
 // Keep the live illustration, header and filter controls mounted. At each
 // level only the siblings after the permanent scene are data-dependent.
-function updateHomeAfterDelete() {
+function updateHomeLedger(anchors) {
   const next = document.createElement('template')
   next.innerHTML = homeDigest('<div class="scene-layer"></div>')
   for (const selector of ['.scene-layer', '.digest-today', '.digest']) {
@@ -690,11 +692,35 @@ function updateHomeAfterDelete() {
     while (current.nextElementSibling) current.nextElementSibling.remove()
     current.after(...Array.from(replacement.parentElement.children).slice(1))
   }
-  refreshLedgerResults(true)
+  refreshLedgerResults(true, anchors)
 }
 
 const deletionPositions = new WeakMap()
 const transactionList = () => main.querySelector('.day-stack, .ledger')
+const entryPositions = new WeakMap()
+
+function captureEntryPosition() {
+  const top = Math.max(0, byId('topbar').getBoundingClientRect().bottom)
+  return entryPosition(transactionList(), window.scrollY, top, window.innerHeight)
+}
+
+function restoreLedgerPosition(y) {
+  reserveLedgerSpace(y)
+  if (Math.abs(window.scrollY - y) > .5) window.scrollTo({ top: y, behavior: 'instant' })
+  trimLedgerSpace()
+}
+
+function updateAfterEntry(position) {
+  reserveLedgerSpace(position.scrollY)
+  if (state.view === 'home') {
+    const meters = readMeters(main)
+    const amounts = masked ? null : readAmounts(main)
+    updateHomeLedger(position.anchors)
+    transitionMeters(main, meters)
+    rollAmounts(main, amounts)
+  } else render(true)
+  restoreLedgerPosition(entryScroll(position, transactionList(), window.scrollY))
+}
 
 function rememberDeletion(control) {
   const list = transactionList()
@@ -712,14 +738,11 @@ async function removeTransaction(control) {
     Object.assign(state, ledger)
     if (active) dialog.close()
     if (active && position && transactionList()) {
-      reserveDeletionSpace(position.scrollY)
-      if (state.view === 'home') updateHomeAfterDelete()
+      reserveLedgerSpace(position.scrollY)
+      if (state.view === 'home') updateHomeLedger()
       else render(true)
       const list = transactionList()
-      const y = deletionScroll(position, list, window.scrollY)
-      reserveDeletionSpace(y)
-      if (Math.abs(window.scrollY - y) > .5) window.scrollTo({ top: y, behavior: 'instant' })
-      trimDeletionSpace()
+      restoreLedgerPosition(deletionScroll(position, list, window.scrollY))
       animateDeletion(list, position)
     } else render()
     toast(t('流水已删除'))
@@ -960,6 +983,7 @@ function openDialog(title, content, layout = '') {
   const replacingEntry = dialog.open && isEntry && dialog.classList.contains('entry-sheet')
   dialog.classList.toggle('wide', layout === 'wide')
   dialog.classList.toggle('entry-sheet', isEntry)
+  dialog.classList.toggle('quick-entry', layout === 'quick-entry')
   const header = layout === 'quick-entry'
     ? `<h2 id="dialog-title" class="sr-only">${title}</h2>`
     : `<div class="dialog-top"><h2 id="dialog-title">${title}</h2>${icoButton('close', 'close', t('关闭'))}</div>`
@@ -1156,6 +1180,9 @@ function openEntry(id, screen, scheduled) {
   const bill = scheduled?.bill
   const entry = state.entries.find(item => item.id === id)
   if (id && !entry) return
+  const position = captureEntryPosition()
+  // Editing the date can move this row far away from its neighbours.
+  if (entry) position.anchors.delete(entry.id)
   hidePaste()
   const now = tokyoNow()
   const at = entry?.at ?? screen?.at ?? (scheduled ? scheduled.due + now.slice(10) : now)
@@ -1191,7 +1218,7 @@ function openEntry(id, screen, scheduled) {
         <span class="currency-code" aria-hidden="true"></span>${icon('down', 16)}
         <select name="currency" required>${choices}</select></label>
     </div>
-    <div class="entry-amount-feedback" hidden>
+    <div class="entry-amount-feedback">
       <div class="fx" id="fx-preview" aria-live="polite"></div>
       <button class="plain entry-clear" type="button" data-action="entry-key" data-value="clear">${t('清空')}</button>
     </div>
@@ -1213,6 +1240,7 @@ function openEntry(id, screen, scheduled) {
     ${errorPlaceholder}</div>
     ${keypad(entry || screen || bill)}</form>`, quick ? 'quick-entry' : 'entry')
   const form = byId('entry-form')
+  entryPositions.set(form, position)
   selectCategories(form, entry?.categoryId ?? screen?.categoryId ?? bill?.categoryId)
   updateEntryCurrency(form)
   refreshEntryQuote(form, true)
@@ -1363,8 +1391,8 @@ function quotePreview(form) {
   const expression = form.elements.amount.value.trim()
   const hasOperators = /[\d.]\s*[+−-]/.test(expression.normalize('NFKC'))
   form.classList.toggle('has-amount-expression', hasOperators)
-  text.parentElement.hidden = !expression
-  if (!expression) { text.textContent = ''; return }
+  form.querySelector('.entry-clear').hidden = !expression
+  if (!expression) { text.textContent = t('输入金额后查看换算'); return }
   const selected = form.elements.currency.value
   if (!selected) {
     text.textContent = t('选择币种后查看换算')
@@ -1404,7 +1432,13 @@ async function refreshRates(showStatus = false) {
       if (!pending.length) return 0
       await loadQuotes(pending.map(item => item.at.slice(0, 10)))
       const updated = await completeRates(pending.map(item => item.id), quotesFor)
-      if (updated) await reload()
+      if (updated) {
+        const ledger = await readLedger()
+        // A rate request may finish after the user has moved elsewhere.
+        const position = captureEntryPosition()
+        Object.assign(state, ledger)
+        updateAfterEntry(position)
+      }
       return updated ?? 0
     })().finally(() => { ratesTask = null })
   }
@@ -2064,16 +2098,21 @@ async function submitEntry(form, control) {
   const firstToday = !previous && entry.at.startsWith(todayTokyo()) &&
     !state.entries.some(item => item.at.startsWith(entry.at.slice(0, 10)))
   const visitor = firstToday && scenery().cat !== 'off' ? calicoBadge() : ''
-  if (!repeat && active()) {
-    await stampSaved(form, landmark(theme.country), visitor)
-    if (active()) dialog.close()
-  }
+  const ledger = await readLedger()
+  if (!repeat && active()) await stampSaved(form, landmark(theme.country), visitor)
+  const position = active() ? entryPositions.get(form) : null
+  if (!repeat && active()) dialog.close()
+  Object.assign(state, ledger)
   if (!previous && !within(entry, period())) {
     state.month = entry.at.slice(0, 7)
     state.range = null
     clearDrill()
-  }
-  await reload()
+    if (state.view === 'home') {
+      main.querySelector('[data-action="clear-drill"]')?.remove()
+      updateHomeLedger()
+    } else render()
+  } else if (position) updateAfterEntry(position)
+  else render()
   if (!previous) {
     const row = main.querySelector(`.transaction[data-value="${CSS.escape(id)}"]`)
     playMotion(row, [{ opacity: .25, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }], 200)
@@ -2282,7 +2321,7 @@ const actions = {
     if (!ids.length || !confirm(t('删除选中的 {0} 笔流水？删除后无法恢复。', ids.length))) return
     control.disabled = true
     await deleteEntries(ids)
-    reserveDeletionSpace()
+    reserveLedgerSpace()
     stopSelecting()
     await reload()
     toast(t('已删除 {0} 笔流水', ids.length))
@@ -2757,8 +2796,8 @@ async function start() {
   bindCharts(main)
   const pinHeader = () => root.classList.toggle('scrolled', window.scrollY > 8)
   window.addEventListener('scroll', pinHeader, { passive: true })
-  window.addEventListener('scroll', trimDeletionSpace, { passive: true })
-  window.addEventListener('resize', trimDeletionSpace)
+  window.addEventListener('scroll', trimLedgerSpace, { passive: true })
+  window.addEventListener('resize', trimLedgerSpace)
   pinHeader()
   refreshCalendar()
   darkMode.addEventListener('change', applyTheme)
