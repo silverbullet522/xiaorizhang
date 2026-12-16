@@ -1,5 +1,5 @@
 const prefix = 'hiba-shell-'
-const version = prefix + '55'
+const version = prefix + '56'
 const root = new URL('./', self.location.href)
 const home = root.href
 const index = new URL('index.html', root).href
@@ -23,6 +23,9 @@ self.addEventListener('install', event => {
       return [file, response]
     }))
     await Promise.all(responses.map(([file, response]) => cache.put(file, response)))
+    // An installed home-screen app may keep its last window alive for days.
+    // Activate the complete new shell for the next navigation without reloading forms.
+    await self.skipWaiting()
   })())
 })
 

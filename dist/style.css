@@ -477,7 +477,7 @@ body.selecting #ledger-select, .activity-head .icon-button[aria-expanded="true"]
 .ledger .transaction-swipe + .transaction-swipe > .transaction::before {
   content: ""; position: absolute; top: 0; right: var(--row-pad, 16px); left: calc(var(--row-pad, 16px) + 49px); height: 1px; background: var(--line);
 }
-.transaction-swipe { display: grid; grid-template-columns: 100% var(--swipe-width); overflow: hidden; --swipe-width: 76px }
+.transaction-swipe { display: grid; grid-template-columns: 100% var(--swipe-width); overflow: hidden; overflow: clip; --swipe-width: 76px }
 .transaction-swipe > * { transform: translateX(var(--swipe-offset, 0px)) }
 .transaction-swipe > .transaction { outline-offset: -3px; touch-action: pan-y pinch-zoom }
 .transaction-swipe.swipe-open { --swipe-offset: calc(-1 * var(--swipe-width)) }

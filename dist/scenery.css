@@ -24,19 +24,12 @@
 .appearance-options [data-value="blue"] { --zenith: #33477e; --horizon: #bd89b4 }
 .appearance-options [data-value="night"] { --zenith: #0b1430; --horizon: #263463; --altitude: 42% }
 
-/* The full static illustration remains the fallback for reduced motion. */
-.scene-layer .far-plane, .scene-layer .close-plane { display: none }
-.scene-layer > svg { display: block; position: absolute; inset: 0 }
-@media (prefers-reduced-motion: no-preference) {
-  .digest-today:has(.scene-layer) { background-image: none }
-  .digest-today .scene-layer :is(.far-plane, .close-plane) {
-    display: block; position: absolute; inset: 0;
-    background: var(--art) center bottom / 100% 100% no-repeat;
-  }
-  .far-plane { transform: translateY(var(--scenery-offset, 0px)) }
-  .close-plane { transform: translateY(calc(var(--scenery-offset, 0px) * .26)) }
-  .digest-today .scene-layer > svg { background: inherit }
-}
+/* Keep the weather above the drawing, including the static fallback. */
+.scene-layer > svg, .live-landscape { display: block; position: absolute; inset: 0 }
+.digest-today:has(.live-landscape[data-ready]) { background-image: none }
+.live-landscape[data-ready] + svg { background: inherit }
+.scene-sample .live-landscape { --scenery-offset: 0px }
+body:has(#dialog[open] #theme-options, #dialog[open] #scenery-options) .digest-today { --scene-play: paused }
 
 .scene-layer .journey-cat {
   pointer-events: auto; position: absolute; z-index: 1; display: grid; place-items: end center;
@@ -56,17 +49,15 @@
 .journey-cat.asleep:not([data-trick]) :is(.cat-eyes,.cat-tail) { display: none }
 .journey-cat[data-trick] :is(.cat-heart,.cat-smile) { display: inline }
 .journey-cat[data-trick] .cat-eyes { display: none }
-@media (prefers-reduced-motion: no-preference) {
-  .digest-today .journey-cat.visit { animation: calico-visit 32s ease-in-out infinite }
-  .digest-today .journey-cat:is(:focus-visible,[data-trick]) { animation: none }
-  .journey-cat .cat-eyes { animation: calico-blink 5s ease-in-out infinite; transform-origin: 0 -1.5px }
-  .journey-cat .cat-tail { animation: calico-tail 3.2s ease-in-out infinite alternate }
-  .journey-cat.asleep .sleep-sign { animation: nap 3s ease-out infinite }
-  .journey-cat[data-trick] .cat-heart { animation: affection 1.55s ease-out both }
-  .journey-cat[data-trick="wave"] .cat-tail { animation: calico-tail .23s ease-in-out 6 alternate }
-  .journey-cat[data-trick="wink"] .cat-head { animation: head-tilt 1.3s ease both }
-  .journey-cat[data-trick="stretch"] .kitten { animation: stretch 1.3s ease both }
-}
+[data-scenery="moving"] .digest-today .journey-cat.visit { animation: calico-visit 32s ease-in-out infinite }
+[data-scenery="moving"] .digest-today .journey-cat:is(:focus-visible,[data-trick]) { animation: none }
+[data-scenery="moving"] .journey-cat .cat-eyes { animation: calico-blink 5s ease-in-out infinite; transform-origin: 0 -1.5px }
+[data-scenery="moving"] .journey-cat .cat-tail { animation: calico-tail 3.2s ease-in-out infinite alternate }
+[data-scenery="moving"] .journey-cat.asleep .sleep-sign { animation: nap 3s ease-out infinite }
+[data-scenery="moving"] .journey-cat[data-trick] .cat-heart { animation: affection 1.55s ease-out both }
+[data-scenery="moving"] .journey-cat[data-trick="wave"] .cat-tail { animation: calico-tail .23s ease-in-out 6 alternate }
+[data-scenery="moving"] .journey-cat[data-trick="wink"] .cat-head { animation: head-tilt 1.3s ease both }
+[data-scenery="moving"] .journey-cat[data-trick="stretch"] .kitten { animation: stretch 1.3s ease both }
 @keyframes calico-visit {
   0%, 54%, 100% { transform: translateY(0); visibility: visible }
   59%, 95% { transform: translateY(165%); visibility: hidden }

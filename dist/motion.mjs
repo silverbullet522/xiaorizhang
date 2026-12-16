@@ -13,17 +13,55 @@ export function playMotion(node, keyframes, duration = 180) {
   return animation
 }
 
-// Keep the end state in layout while the updated ledger is being read. A plain
-// animation reverts to the old height for a frame when its promise resolves.
-export async function collapseEntry(row) {
-  const day = row.closest('.day-card')
-  const target = day && row.parentElement.childElementCount === 1 ? day : row
-  const height = target.offsetHeight + 'px'
-  target.style.height = '0px'
-  await playMotion(target, [
-    { height, opacity: 1 },
-    { height: '0px', opacity: 0, transform: 'translateX(-12px)' }
-  ], 155)?.finished.catch(() => {})
+// Capture before the delete button can take focus. A fixed scrollY alone
+// cannot keep a row in place when the summary above the list changes height.
+export function deletionPosition(list, id, scrollY) {
+  const positions = new Map()
+  const days = new Map()
+  for (const header of list.querySelectorAll('.day-head')) {
+    days.set(header.querySelector('time').dateTime, header.getBoundingClientRect().top)
+  }
+  let anchor = null
+  let found = false
+  for (const row of list.querySelectorAll('.transaction')) {
+    const key = row.dataset.value
+    if (key === id) found = true
+    else if (!found) anchor = key
+    positions.set(key, row.getBoundingClientRect().top)
+  }
+  return { scrollY, anchor, positions, days, top: list.getBoundingClientRect().top }
+}
+
+export function deletionScroll(position, list, scrollY) {
+  if (position.scrollY <= 0) return 0
+  const anchor = position.anchor && [...list.querySelectorAll('.transaction')].find(row => row.dataset.value === position.anchor)
+  const delta = anchor
+    ? anchor.getBoundingClientRect().top - position.positions.get(position.anchor)
+    : list.getBoundingClientRect().top - position.top
+  return Math.max(0, scrollY + delta)
+}
+
+// The final layout is already in place. Only move the rows that filled the
+// gap, with no intermediate empty day, short page, or change in scroll range.
+export function animateDeletion(list, position) {
+  if (!allowsMotion.matches) return
+  function move(node, old) {
+    if (old === undefined) return
+    const rect = node.getBoundingClientRect()
+    const offset = old - rect.top
+    if (offset < 1 || rect.top > window.innerHeight || old + rect.height < 0) return
+    playMotion(node, [
+      { transform: `translateY(${offset}px)` }, { transform: 'translateY(0)' }
+    ], 160)
+    return true
+  }
+  for (const group of list.children) {
+    const day = group.querySelector('.day-head time')
+    if (day && move(group, position.days.get(day.dateTime))) continue
+    for (const row of group.querySelectorAll('.transaction')) {
+      move(row.parentElement, position.positions.get(row.dataset.value))
+    }
+  }
 }
 
 // Never grow the gap during elastic overscroll. After repeated or bulk

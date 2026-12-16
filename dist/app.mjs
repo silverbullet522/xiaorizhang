@@ -11,7 +11,7 @@ import {
   deleteFeature, postBill, saveCategory, saveCurrency, saveEntries, saveEntry, saveFeature, validateBackup
 } from './storage.mjs'
 import { masked, privacyKey, syncPrivacy, setPrivacy, displayMoney as money } from './privacy.mjs'
-import { sceneLayer, chooseScenery, scenery, sceneryControls, sceneryKey, watchScenery, petCalico, calicoBadge } from './scene.mjs'
+import { sceneLayer, chooseScenery, scenery, sceneryControls, sceneryKey, watchScenery, petCalico, calicoBadge, sceneMoves, mountLandscape } from './scene.mjs'
 import { journal, reportPeriod } from './journal.mjs'
 import { journalPanel, goalPanel, goalCard, periodArrows, stampCalendar } from './journal-ui.mjs'
 import { albumMarkup, bindAlbum, monthSeason, ticketNumber } from './album.mjs'
@@ -23,7 +23,7 @@ import {
 } from './drive-sync.mjs'
 import { guessColumns, readFile } from './tables.mjs'
 import {
-  allowsMotion, animateCategory, collapseEntry, playMotion, readAmounts, rollAmounts,
+  allowsMotion, animateCategory, animateDeletion, deletionPosition, deletionScroll, playMotion, readAmounts, rollAmounts,
   readMeters, remainingDeletionHeight, transitionMeters, stampSaved
 } from './motion.mjs'
 import { billCycles, billKey, budgetUsage, emptyFeatures, findMerchantRule, firstUnpostedDate, ledgerCsv, nextFutureBillDate } from './features.mjs'
@@ -125,8 +125,11 @@ function applyTheme() {
   root.dataset.season = theme.season
   root.dataset.light = theme.night ? 'night' : 'day'
   root.dataset.phase = phaseFor(theme)
+  const prefs = scenery()
+  const moving = sceneMoves(prefs.motion, allowsMotion.matches)
+  root.dataset.scenery = moving ? 'moving' : 'still'
   root.style.setProperty('--still-landscape', `url("${landscape(theme, theme.season)}")`)
-  root.style.setProperty('--landscape', `url("${landscape(theme, theme.season, allowsMotion.matches)}")`)
+  root.style.setProperty('--landscape', `url("${landscape(theme, theme.season, moving)}")`)
   const sky = getComputedStyle(root).getPropertyValue('--sky').trim()
   document.querySelector('meta[name="theme-color"]').content = sky
   const logo = byId('topbar').querySelector('.brand')
@@ -142,10 +145,16 @@ function applyTheme() {
     if (seal) seal.outerHTML = daySeal(theme.country)
   }
   const layer = main.querySelector('.scene-layer')
-  if (layer) layer.outerHTML = sceneLayer(scenery(), theme)
+  if (layer) {
+    layer.outerHTML = sceneLayer(prefs, theme)
+    mountLandscape(main, theme)
+  }
   for (const image of main.querySelectorAll('.goal-card img, .story-cover img')) image.src = landscape(theme, theme.season)
   if (dialog.open && byId('theme-options')) updateThemeOptions()
-  if (dialog.open && byId('scenery-options')) byId('scenery-options').outerHTML = sceneryControls(theme, scenery())
+  if (dialog.open && byId('scenery-options')) {
+    byId('scenery-options').outerHTML = sceneryControls(theme, prefs)
+    mountLandscape(dialog, theme)
+  }
 }
 
 // The scenery follows the device, but the ledger rolls over at midnight in Tokyo.
@@ -201,6 +210,7 @@ function openSeasons() {
 
 function openScenery() {
   openDialog(t('天气与彩蛋'), sceneryControls(theme, scenery()) + errorPlaceholder)
+  mountLandscape(dialog, theme)
 }
 
 function openStamps(month) {
@@ -394,7 +404,7 @@ function dayCards(entries) {
   return entries.length ? cards.join('') : `<section class="day-card empty-card">${emptyLedger(Boolean(state.entries.length))}</section>`
 }
 
-function home() {
+function homeDigest(layer) {
   const active = period()
   const today = tokyoNow().slice(0, 10)
   const month = formatDate(state.month, 'monthOnly')
@@ -406,12 +416,10 @@ function home() {
   const totals = summarize(entries, state.currency)
   const amounts = [totals.expense, totals.income, totals.net].map(value => money(value, state.currency))
   const longest = Math.max(...amounts.map(value => value.length))
-  const filtered = ledgerEntries()
   const reminder = billsPanel()
-  return `<div class="book-layout">
-      <div class="book-digest">
+  return `<div class="book-digest">
         <section class="digest" aria-label="${t('收支摘要')}">
-          ${spendingWeek(state.entries, today, state.currency, sceneLayer(scenery(), theme))}
+          ${spendingWeek(state.entries, today, state.currency, layer)}
           <div class="ticket"><div class="month-summary">
             ${pageControls()}
             <dl class="digest-stats${longest > 11 ? ' stacked' : ''}" style="--digits:${longest}">
@@ -424,7 +432,13 @@ function home() {
         ${reminder ? `<div class="due-slot">${reminder}</div>` : ''}${budgetPanel()}
         ${goalPanel(state.features.goals, theme)}
         <div class="ledger-local">${icon('shield', 15)}<span id="ledger-status">${ledgerStatusText()}</span></div>
-      </div>
+      </div>`
+}
+
+function home() {
+  const filtered = ledgerEntries()
+  return `<div class="book-layout">
+      ${homeDigest(sceneLayer(scenery(), theme))}
       <section class="book-activity" aria-labelledby="ledger-title">
         <div class="activity-head"><h2 id="ledger-title" tabindex="-1">${t('流水')}</h2>
           <span id="ledger-count">${t('{0} 笔', filtered.length)}</span>
@@ -538,7 +552,7 @@ function ledgerTools() {
 }
 
 // Refresh only the list so the search box keeps focus and any IME composition in progress.
-function refreshLedgerResults() {
+function refreshLedgerResults(preserveHeight = false) {
   const results = byId('ledger-results')
   if (!results) { render(); return }
   resetEntrySwipe()
@@ -548,7 +562,7 @@ function refreshLedgerResults() {
   byId('ledger-select').lastElementChild.textContent = state.selecting ? t('完成') : t('选择')
   results.innerHTML = ledgerResults(filtered)
   syncSelection()
-  trimDeletionSpace()
+  if (!preserveHeight) trimDeletionSpace()
 }
 
 function setLedgerSearchOpen(open) {
@@ -631,7 +645,7 @@ function categoryPage() {
   return groups.length ? `<div class="groups">${groups.join('')}</div>` : `<p class="panel fine">${t('还没有{0}分类', directionLabel(direction))}</p>`
 }
 
-function render() {
+function render(preserveHeight = false) {
   const sameView = main.dataset.view === state.view
   if (!sameView) frame.style.removeProperty('min-height')
   const previousMeters = sameView ? readMeters(main) : null
@@ -643,12 +657,13 @@ function render() {
   chrome()
   main.innerHTML = ({ home, overview, categories: categoryPage, settings: settingsPage })[state.view]()
   main.dataset.view = state.view
+  if (state.view === 'home') mountLandscape(main, theme)
   placeLedgerCategoryChildren()
   syncSelection()
   transitionMeters(main, previousMeters)
   rollAmounts(main, previousAmounts)
   transitionDueReminder(previousReminder, reminderHeight)
-  trimDeletionSpace()
+  if (!preserveHeight) trimDeletionSpace()
 }
 
 // At the bottom of the page a shorter list would force the browser to scroll
@@ -660,8 +675,55 @@ function trimDeletionSpace() {
   frame.style.minHeight = remainingDeletionHeight(parseFloat(held), window.scrollY, root.clientHeight, bottom)
 }
 
-function reserveDeletionSpace() {
-  if (window.scrollY > 0) frame.style.minHeight = Math.round(window.scrollY + root.clientHeight) + 'px'
+function reserveDeletionSpace(scrollY = window.scrollY) {
+  if (scrollY > 0) frame.style.minHeight = Math.ceil(scrollY + root.clientHeight) + 'px'
+}
+
+// Keep the live illustration, header and filter controls mounted. At each
+// level only the siblings after the permanent scene are data-dependent.
+function updateHomeAfterDelete() {
+  const next = document.createElement('template')
+  next.innerHTML = homeDigest('<div class="scene-layer"></div>')
+  for (const selector of ['.scene-layer', '.digest-today', '.digest']) {
+    const current = main.querySelector(selector)
+    const replacement = next.content.querySelector(selector)
+    while (current.nextElementSibling) current.nextElementSibling.remove()
+    current.after(...Array.from(replacement.parentElement.children).slice(1))
+  }
+  refreshLedgerResults(true)
+}
+
+const deletionPositions = new WeakMap()
+const transactionList = () => main.querySelector('.day-stack, .ledger')
+
+function rememberDeletion(control) {
+  const list = transactionList()
+  if (list) deletionPositions.set(control, deletionPosition(list, control.dataset.value, window.scrollY))
+}
+
+async function removeTransaction(control) {
+  const id = control.dataset.value
+  const position = deletionPositions.get(control)
+  control.disabled = true
+  try {
+    await deleteEntry(id)
+    const ledger = await readLedger()
+    const active = dialog.open && dialog.contains(control)
+    Object.assign(state, ledger)
+    if (active) dialog.close()
+    if (active && position && transactionList()) {
+      reserveDeletionSpace(position.scrollY)
+      if (state.view === 'home') updateHomeAfterDelete()
+      else render(true)
+      const list = transactionList()
+      const y = deletionScroll(position, list, window.scrollY)
+      reserveDeletionSpace(y)
+      if (Math.abs(window.scrollY - y) > .5) window.scrollTo({ top: y, behavior: 'instant' })
+      trimDeletionSpace()
+      animateDeletion(list, position)
+    } else render()
+    toast(t('流水已删除'))
+  } finally { control.disabled = false }
 }
 
 // Only rows still on screen can stay selected, so a bulk action never reaches entries the person cannot see.
@@ -740,6 +802,7 @@ function beginSwipe(event) {
   const control = event.target.closest('.transaction-swipe > button')
   if (!control || control.inert || control.disabled) return
   const row = control.parentElement
+  if (control === row.lastElementChild) rememberDeletion(control)
   const width = row.lastElementChild.offsetWidth
   entrySwipe = {
     row, width, x: event.clientX, y: event.clientY, pointer: event.pointerId,
@@ -2175,19 +2238,23 @@ const actions = {
   'screen-input': () => showScreenInput(),
   'screen-read': readScreenClipboard,
   'screen-guide': openScreenGuide,
-  'delete-entry': async ({ value }, control) => {
-    if (!confirm(t('删除这笔流水？'))) return
-    control.disabled = true
-    try {
-      await deleteEntry(value)
-      const row = main.querySelector(`.transaction[data-value="${CSS.escape(value)}"]`)?.closest('.transaction-swipe')
-      if (row) reserveDeletionSpace()
-      if (dialog.open && byId('entry-form')?.dataset.id === value) dialog.close()
-      if (row) await collapseEntry(row)
-      await reload()
-      toast(t('流水已删除'))
-    } finally { control.disabled = false }
+  'delete-entry': ({ value }, control) => {
+    if (!control.closest('.transaction-swipe')) {
+      rememberDeletion(control)
+      if (confirm(t('删除这笔流水？'))) return removeTransaction(control)
+      return
+    }
+    // A native confirm() during touch pointerup interrupts the swipe on iOS.
+    // Finish the gesture before committing via a separate, explicit action.
+    if (!deletionPositions.has(control)) rememberDeletion(control)
+    const position = deletionPositions.get(control)
+    deletionPositions.delete(control)
+    control.blur()
+    openDialog(t('删除这笔流水？'), `<div class="form-footer">${cancelButton()}
+      ${button('confirm-remove', t('删除'), `data-value="${escape(value)}"`, 'trash', 'danger')}</div>${errorPlaceholder}`)
+    deletionPositions.set(dialog.querySelector('[data-action="confirm-remove"]'), position)
   },
+  'confirm-remove': (_, control) => removeTransaction(control),
   'select-mode': () => {
     const starting = !state.selecting
     stopSelecting()
@@ -2414,7 +2481,7 @@ async function handleError(error) {
 document.addEventListener('click', event => {
   const control = event.target.closest('[data-action]')
   if (!control || control.disabled || control.inert) return
-  if (ignoreSwipeClick && event.detail && control.closest('.transaction-swipe, .ticket')) {
+  if (ignoreSwipeClick && event.detail && control.closest('.transaction-swipe, .ticket, [data-action="confirm-remove"]')) {
     // A horizontal drag can still generate a click after release.
     ignoreSwipeClick = false
     event.preventDefault()

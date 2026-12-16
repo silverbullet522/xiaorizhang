@@ -4,11 +4,12 @@ import { landscape, phaseFor } from './seasons.mjs'
 
 export const sceneryKey = 'hiba-scenery'
 const choices = {
+  motion: { system: '跟随系统', on: '开启', off: '关闭' },
   weather: { clear: '晴天', rain: '雨天', snow: '雪天', dusk: '黄昏' },
   holiday: { auto: '自动', lunar: '春节', christmas: '圣诞', year: '新年', off: '无装饰' },
   cat: { visit: '偶尔来访', stay: '常驻', off: '不来访' }
 }
-const labels = { weather: '天气', holiday: '节日装饰', cat: '三花猫串门' }
+const labels = { motion: '风景动效', weather: '天气', holiday: '节日装饰', cat: '三花猫串门' }
 const symbols = { clear: 'summer', rain: 'rain', snow: 'winter', dusk: 'dusk' }
 
 export function festival(date) {
@@ -37,8 +38,8 @@ export function scenery(date = new Date()) {
 
 export function chooseScenery(key, value) {
   if (!Object.hasOwn(choices, key) || !Object.hasOwn(choices[key], value)) return
-  const { weather, holiday, cat } = scenery()
-  localStorage.setItem(sceneryKey, JSON.stringify({ weather, holiday, cat, [key]: value }))
+  const { motion, weather, holiday, cat } = scenery()
+  localStorage.setItem(sceneryKey, JSON.stringify({ motion, weather, holiday, cat, [key]: value }))
 }
 
 export function sceneryControls(theme, prefs) {
@@ -150,6 +151,51 @@ export function petCalico(control) {
   petTimers.set(control, setTimeout(() => delete control.dataset.trick, 1550))
 }
 
+export const sceneMoves = (motion, system) => motion === 'on' || (motion !== 'off' && system)
+
+// Each mounted illustration owns its animation timeline. Sharing a background
+// image between two different :target fragments can reset animations on repaint.
+const drawings = new Map()
+export function liveDrawing(source, key) {
+  return source.replaceAll(':root', 'svg').replaceAll(':target', '#' + key)
+}
+
+async function drawing(url) {
+  if (!drawings.has(url)) {
+    drawings.set(url, fetch(url).then(async response => {
+      if (!response.ok) throw new Error('Scene unavailable')
+      const source = await response.text()
+      if (!source.trimStart().startsWith('<svg ')) throw new Error('Invalid scene')
+      return source
+    }).catch(error => { drawings.delete(url); throw error }))
+  }
+  return drawings.get(url)
+}
+
+export async function mountLandscape(container, theme) {
+  const host = container.querySelector('.live-landscape')
+  if (!host || host.shadowRoot || document.documentElement.dataset.scenery !== 'moving') return
+  const [url, key] = landscape(theme, theme.season, true).split('#')
+  try {
+    const source = await drawing(url)
+    if (!host.isConnected || host.shadowRoot) return
+    // Only our bundled illustrations are used. Isolate their IDs, paint
+    // servers and keyframes from the page, including the weather overlay.
+    const shadow = host.attachShadow({ mode: 'open' })
+    shadow.innerHTML = `<style>
+      svg { display: block; width: 100%; height: 100% }
+      #distance { transform: translateY(var(--scenery-offset, 0px)) }
+      #foreground { transform: translateY(calc(var(--scenery-offset, 0px) * .26)) }
+      .passenger { display: none }
+      svg * { animation-play-state: var(--scene-play, running) !important }
+    </style>${liveDrawing(source, key)}`
+    host.dataset.ready = ''
+  } catch {
+    // The single-image fallback stays visible when the artwork cannot be loaded.
+    host.remove()
+  }
+}
+
 export function watchScenery() {
   const enabled = matchMedia('(max-width: 735px) and (prefers-reduced-motion: no-preference)')
   let frame
@@ -180,10 +226,8 @@ export function sceneLayer(prefs, theme) {
     return `<g class="fall" style="--speed:${rain ? 1.5-layer*.26 : 12-layer*2}s" stroke="white" stroke-linecap="round" stroke-width="${rain ? .8+layer*.26 : 1.7+layer*.86}" opacity="${rain ? .52 : .87}">
       <path d="${pattern}"/><path transform="translate(0 -250)" d="${pattern}"/></g>`
   }).join('') : ''
-  const art = landscape(theme, theme.season, true)
   return `<div class="scene-layer" data-weather="${weather}">
-    <div class="far-plane" style="--art:url('${art}-far')"></div>
-    <div class="close-plane" style="--art:url('${art}-close')"></div>
+    <div class="live-landscape" aria-hidden="true"></div>
     <svg viewBox="0 0 420 250" preserveAspectRatio="none" aria-hidden="true">
       ${particles}${ornament(event)}
     </svg>

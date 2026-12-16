@@ -3,32 +3,44 @@ import test from 'node:test'
 
 const preference = { matches: true }
 globalThis.matchMedia = () => preference
-const { collapseEntry, remainingDeletionHeight } = await import('../dist/motion.mjs')
+const { animateDeletion, deletionPosition, deletionScroll, remainingDeletionHeight } = await import('../dist/motion.mjs')
 delete globalThis.matchMedia
 
-test('删除动画结束到读取账本完成之间，旧行不会恢复高度', async () => {
-  const day = { style: {} }
-  const row = {
-    closest: () => day, parentElement: { childElementCount: 2 },
-    offsetHeight: 64, style: {},
-    animate(frames) {
-      assert.equal(frames[0].height, '64px')
-      assert.equal(frames.at(-1).height, '0px')
-      return { finished: Promise.resolve() }
-    }
+function listAt(top, entries) {
+  const rows = Object.entries(entries).map(([value, y]) => ({
+    dataset: { value }, getBoundingClientRect: () => ({ top: y, height: 64 })
+  }))
+  return {
+    querySelectorAll: selector => selector === '.transaction' ? rows : [],
+    getBoundingClientRect: () => ({ top })
   }
-  await collapseEntry(row)
-  assert.equal(row.style.height, '0px')
-  assert.equal(day.style.height, undefined)
+}
+
+test('删除确认前固定上一笔相对屏幕的位置，补偿提醒栏出现和页面位移', () => {
+  const before = deletionPosition(listAt(-580, { a: 150, b: 214, c: 278 }), 'b', 1200)
+  assert.equal(before.anchor, 'a')
+  assert.equal(deletionScroll(before, listAt(-580, { a: 150, c: 214 }), 1200), 1200)
+  // After the prompt the viewport shifted 40px, and a 72px bill reminder appeared.
+  assert.equal(deletionScroll(before, listAt(-548, { a: 182, c: 246 }), 1240), 1272)
+  const after = listAt(-580, { a: 150, c: 214 })
+  assert.equal(deletionScroll(before, after, 1272), 1272)
+  assert.equal(before.positions.get('c') - 214, 64)
 })
 
-test('删除当日唯一流水时连同日期标题一起收起，减少动态效果时也保持收起', async () => {
-  const day = { style: {}, offsetHeight: 101, animate: () => assert.fail('不应播放动画') }
-  const row = { closest: () => day, parentElement: { childElementCount: 1 } }
+test('删除首笔、最后一笔或锚点已变化时按列表顶部定位，不把首页顶端滚走', () => {
+  const list = listAt(126, { a: 168, b: 232 })
+  const first = deletionPosition(list, 'a', 534)
+  assert.equal(deletionScroll(first, listAt(91, { b: 133 }), 534), 499)
+  assert.equal(deletionScroll(deletionPosition(list, 'b', 534), listAt(91, {}), 534), 499)
+  assert.equal(deletionScroll(deletionPosition(list, 'a', 0), listAt(163, {}), 0), 0)
+})
+
+test('减少动态效果只取消补位动画，不影响滚动补偿', () => {
   preference.matches = false
   try {
-    await collapseEntry(row)
-    assert.equal(day.style.height, '0px')
+    const before = deletionPosition(listAt(65, { a: 105 }), 'a', 500)
+    assert.equal(deletionScroll(before, listAt(115, {}), 500), 550)
+    animateDeletion({ get children() { assert.fail('不应播放动画') } }, before)
   } finally { preference.matches = true }
 })
 

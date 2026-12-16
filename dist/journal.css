@@ -23,12 +23,10 @@
   justify-content: center; gap: 4px; padding: 7px 8px; min-height: 40px; font-size: 13px; border: 1px solid transparent; flex: 1 0 auto;
 }
 .scene-choices [aria-pressed="true"] { background: var(--brand-soft); color: var(--link); border-color: var(--link); font-weight: 700 }
-@media (prefers-reduced-motion: no-preference) {
-  .scene-layer .fall { animation: weather var(--speed) linear infinite }
-  .scene-layer .sway { animation: sway 3s ease-in-out infinite alternate }
-  .scene-layer .twinkle { animation: flicker 1.8s ease-in-out infinite alternate }
-  .scene-layer .sky-burst { animation: sparks 5.3s ease-out infinite }
-}
+[data-scenery="moving"] .scene-layer .fall { animation: weather var(--speed) linear infinite }
+[data-scenery="moving"] .scene-layer .sway { animation: sway 3s ease-in-out infinite alternate }
+[data-scenery="moving"] .scene-layer .twinkle { animation: flicker 1.8s ease-in-out infinite alternate }
+[data-scenery="moving"] .scene-layer .sky-burst { animation: sparks 5.3s ease-out infinite }
 @keyframes weather { to { transform: translateY(250px) } }
 @keyframes sway { from { transform: rotate(-7deg) } to { transform: rotate(7deg) } }
 @keyframes flicker { to { opacity: .9 } }

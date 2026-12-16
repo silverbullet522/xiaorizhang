@@ -4,7 +4,7 @@ import test from 'node:test'
 import {
   appearances, countries, landscape, nextPhaseBoundary, phaseFor, readTheme, saveAppearance, saveCountry, saveSeason
 } from '../dist/seasons.mjs'
-import { calicoBadge, sceneLayer } from '../dist/scene.mjs'
+import { calicoBadge, liveDrawing, sceneLayer, sceneMoves } from '../dist/scene.mjs'
 
 const hours = [[0, 'night'], [5, 'dawn'], [7, 'day'], [16, 'sunset'], [18, 'blue'], [20, 'night']]
 const prefs = { weather: 'clear', cat: 'stay', event: 'off' }
@@ -50,7 +50,7 @@ test('光影跟随设备时间，覆盖各个切换点和跨年，系统外观�
   assert.equal(phaseFor(readTheme(false, noon)), 'day')
 })
 
-test('三国四季五个时段的全图、动图、前后景使用相同画作和配色', () => {
+test('三国四季五个时段内联完整画作，交通工具和季节特效共用激活的图层', () => {
   for (const [country, { artwork, seasons }] of Object.entries(countries)) {
     const source = readFileSync(new URL('../dist/' + artwork, import.meta.url), 'utf8')
     const ids = new Map([...source.matchAll(/<g id="([^"]+)" class="([^"]+)"/g)].map(([, id, classes]) => [id, classes]))
@@ -65,13 +65,24 @@ test('三国四季五个时段的全图、动图、前后景使用相同画作�
         assert.equal(colors.includes('dark'), theme.night)
         assert.equal(ids.get(key), colors + ' moving')
         const scene = sceneLayer(prefs, theme)
-        for (const plane of ['close', 'far']) {
-          assert.equal(ids.get(key + '-' + plane), colors + ' ' + plane + ' moving')
-          assert.ok(scene.includes(artwork + '#' + key + '-' + plane))
-        }
+        assert.match(scene, /class="live-landscape"/)
+        assert.doesNotMatch(scene, /far-plane|close-plane/)
+        const live = liveDrawing(source, key)
+        assert.doesNotMatch(live, /:target|:root/)
+        const vehicle = { japan: '#train', china: '#boat', usa: '.car' }[country]
+        assert.ok(live.includes('.moving#' + key + ' ~ * ' + vehicle + ' {'))
+        const effect = { japan: '.fall', china: '.float', usa: '.breeze' }[country]
+        assert.ok(live.includes('.moving#' + key + ' ~ * ' + effect + ' { animation:'))
       }
     }
   }
+})
+
+test('风景默认尊重系统偏好，也能单独开启或关闭', () => {
+  assert.equal(sceneMoves('system', false), false)
+  assert.equal(sceneMoves('system', true), true)
+  assert.equal(sceneMoves('on', false), true)
+  assert.equal(sceneMoves('off', true), false)
 })
 
 test('三花猫可单独关闭，夜晚会打盹，雨天有屋檐，徽章没有交互元素', () => {
