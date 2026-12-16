@@ -22,7 +22,10 @@ import {
   authorizeDrive, configureDrive, driveEvents, driveStatus, initializeDrive, pauseDrive, prepareGoogle, queueDriveSync, syncDriveNow
 } from './drive-sync.mjs'
 import { guessColumns, readFile } from './tables.mjs'
-import { allowsMotion, animateCategory, playMotion, readAmounts, rollAmounts, readMeters, transitionMeters, stampSaved } from './motion.mjs'
+import {
+  allowsMotion, animateCategory, collapseEntry, playMotion, readAmounts, rollAmounts,
+  readMeters, remainingDeletionHeight, transitionMeters, stampSaved
+} from './motion.mjs'
 import { billCycles, billKey, budgetUsage, emptyFeatures, findMerchantRule, firstUnpostedDate, ledgerCsv, nextFutureBillDate } from './features.mjs'
 import { categoryName, directionLabel, formatDate, initializeLanguage, language, languageOptions, saveLanguage, t } from './i18n.mjs'
 import { iconAliases, iconChoices, iconNames } from './icons.mjs'
@@ -34,6 +37,7 @@ import {
 
 const byId = id => document.getElementById(id)
 const main = byId('main')
+const frame = byId('frame')
 const dialog = byId('dialog')
 const state = {
   entries: [], categories: [], features: emptyFeatures(), currency: 'JPY', view: 'home', month: tokyoNow().slice(0, 7),
@@ -544,6 +548,7 @@ function refreshLedgerResults() {
   byId('ledger-select').lastElementChild.textContent = state.selecting ? t('完成') : t('选择')
   results.innerHTML = ledgerResults(filtered)
   syncSelection()
+  trimDeletionSpace()
 }
 
 function setLedgerSearchOpen(open) {
@@ -628,6 +633,7 @@ function categoryPage() {
 
 function render() {
   const sameView = main.dataset.view === state.view
+  if (!sameView) frame.style.removeProperty('min-height')
   const previousMeters = sameView ? readMeters(main) : null
   const previousAmounts = sameView && !masked ? readAmounts(main) : null
   const previousReminder = allowsMotion.matches && state.view === 'home' && main.dataset.view === 'home'
@@ -642,6 +648,20 @@ function render() {
   transitionMeters(main, previousMeters)
   rollAmounts(main, previousAmounts)
   transitionDueReminder(previousReminder, reminderHeight)
+  trimDeletionSpace()
+}
+
+// At the bottom of the page a shorter list would force the browser to scroll
+// up. Keep just the missing space until the user scrolls back into the list.
+function trimDeletionSpace() {
+  const held = frame.style.minHeight
+  if (!held) return
+  const bottom = byId('workspace').getBoundingClientRect().bottom
+  frame.style.minHeight = remainingDeletionHeight(parseFloat(held), window.scrollY, root.clientHeight, bottom)
+}
+
+function reserveDeletionSpace() {
+  if (window.scrollY > 0) frame.style.minHeight = Math.round(window.scrollY + root.clientHeight) + 'px'
 }
 
 // Only rows still on screen can stay selected, so a bulk action never reaches entries the person cannot see.
@@ -843,6 +863,7 @@ async function reload() {
 
 // Changing the month or range drops a drilled-in day but keeps the search and category filter.
 function clearDrill() {
+  frame.style.removeProperty('min-height')
   state.ledgerDay = null
   state.ledgerLimit = 60
   state.trendPage = 0
@@ -2159,12 +2180,10 @@ const actions = {
     control.disabled = true
     try {
       await deleteEntry(value)
-      const row = control.closest('.transaction-swipe')
-      if (row) await playMotion(row, [
-        { height: row.offsetHeight + 'px', opacity: 1 },
-        { height: '0px', opacity: 0, transform: 'translateX(-12px)' }
-      ], 155)?.finished.catch(() => {})
+      const row = main.querySelector(`.transaction[data-value="${CSS.escape(value)}"]`)?.closest('.transaction-swipe')
+      if (row) reserveDeletionSpace()
       if (dialog.open && byId('entry-form')?.dataset.id === value) dialog.close()
+      if (row) await collapseEntry(row)
       await reload()
       toast(t('流水已删除'))
     } finally { control.disabled = false }
@@ -2196,6 +2215,7 @@ const actions = {
     if (!ids.length || !confirm(t('删除选中的 {0} 笔流水？删除后无法恢复。', ids.length))) return
     control.disabled = true
     await deleteEntries(ids)
+    reserveDeletionSpace()
     stopSelecting()
     await reload()
     toast(t('已删除 {0} 笔流水', ids.length))
@@ -2670,6 +2690,8 @@ async function start() {
   bindCharts(main)
   const pinHeader = () => root.classList.toggle('scrolled', window.scrollY > 8)
   window.addEventListener('scroll', pinHeader, { passive: true })
+  window.addEventListener('scroll', trimDeletionSpace, { passive: true })
+  window.addEventListener('resize', trimDeletionSpace)
   pinHeader()
   refreshCalendar()
   darkMode.addEventListener('change', applyTheme)

@@ -13,6 +13,26 @@ export function playMotion(node, keyframes, duration = 180) {
   return animation
 }
 
+// Keep the end state in layout while the updated ledger is being read. A plain
+// animation reverts to the old height for a frame when its promise resolves.
+export async function collapseEntry(row) {
+  const day = row.closest('.day-card')
+  const target = day && row.parentElement.childElementCount === 1 ? day : row
+  const height = target.offsetHeight + 'px'
+  target.style.height = '0px'
+  await playMotion(target, [
+    { height, opacity: 1 },
+    { height: '0px', opacity: 0, transform: 'translateX(-12px)' }
+  ], 155)?.finished.catch(() => {})
+}
+
+// Never grow the gap during elastic overscroll. After repeated or bulk
+// deletions, keep at least half the viewport available for actual content.
+export function remainingDeletionHeight(held, scrollY, viewport, bottom) {
+  if (scrollY <= 0 || bottom >= viewport) return ''
+  return Math.round(Math.min(held, scrollY + viewport, scrollY + bottom + viewport / 2)) + 'px'
+}
+
 allowsMotion.addEventListener?.('change', () => {
   if (!allowsMotion.matches) for (const animation of active.values()) animation.cancel()
 })
