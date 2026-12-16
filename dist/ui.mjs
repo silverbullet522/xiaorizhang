@@ -1,9 +1,12 @@
 import { currencies, offsetDate, summarize, within } from './core.mjs'
 import { displayMoney as money, masked } from './privacy.mjs'
-import { categoryName, directionLabel, formatDate, language, t } from './i18n.mjs'
+import { countries } from './seasons.mjs'
+import { categoryName, formatDate, t } from './i18n.mjs'
 import { categoryIconPaths, categoryIconTone } from './icons.mjs'
 
 const paths = {
+  tickets: '<path d="M2 6a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v4a2 2 0 1 0 0 4v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-4a2 2 0 1 0 0-4zM15 5v2m0 4v2m0 4v2M6 10h5m-5 4h3"/>',
+  album: '<path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14m-7-9 2-2 2 2m6 0h4m-4 3h3"/>',
   eye: '<path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/>',
   blind: '<path d="M3 3l18 18M9 5q7-2 13 7l-3 4M6 7l-4 5q6 9 13 7M10 10q-3 5 4 4"/>',
   prize: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
@@ -100,6 +103,34 @@ export function periodDisplay(range, month) {
   </div>`
 }
 
+// The stub stays actionable even before the first month is complete.
+export function ticketStub(country, number) {
+  return `<button class="ticket-stub" type="button" data-action="album" data-value="tickets" aria-haspopup="dialog">
+    <span class="stub-place">${landmark(country)}${t(countries[country].place)}</span>
+    ${number ? `<span class="stub-id">№ ${number}</span>` : ''}
+    <span class="stub-code" aria-hidden="true"></span>
+    <span class="stub-link">${t('车票收藏册')}${icon('right', 13)}</span>
+  </button>`
+}
+
+export function daySeal(country) {
+  return `<span class="day-seal" aria-hidden="true">${landmark(country)}</span>`
+}
+
+export function budgetRoute(fraction) {
+  return `<span class="budget-rail" aria-hidden="true" style="--used:${fraction}">
+    <i></i><i></i><i></i>
+    <svg viewBox="0 0 54 23" width="49" height="21" fill="none">
+      <path d="M3 17h45" stroke="var(--ink-2)" stroke-width="2" stroke-linecap="round"/>
+      <g fill="var(--ink-2)"><circle cx="10" cy="18" r="2.5"/><circle cx="23" cy="18" r="2.5"/><circle cx="39" cy="18" r="2.5"/></g>
+      <path d="M5 5h29c6 0 10 3 16 10q2 2-2 2H4q-2 0-2-2V8q0-3 3-3" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/>
+      <path fill="currentColor" d="M2.5 13h44l2.5 2.6H3zM5 7.6h5V11H5zm7 0h5V11h-5zm7 0h5V11h-5zm7 0h5V11h-5zM35 7q5 0 10 5h-7Z"/>
+      <path d="M17 5l-4-3h10" stroke="currentColor" stroke-width="1.4"/>
+      <path d="M46 14h2" stroke="#ffc455" stroke-width="1.7"/>
+    </svg>
+  </span>`
+}
+
 // Keep the week next to today's amount independent of the period being browsed.
 export function spendingWeek(entries, today, currency, layer = '') {
   const start = offsetDate(today, -6)
@@ -117,7 +148,7 @@ export function spendingWeek(entries, today, currency, layer = '') {
   return `<div class="digest-today">${layer}
     <div class="today-total"><h2>${t('今日支出')}<time datetime="${today}">${formatDate(today, 'short')} · ${formatDate(today, 'weekday')}</time></h2>
       <button type="button" class="veil" data-action="privacy" aria-label="${masked ? t('显示金额') : amount + ' · ' + t('隐藏金额')}">
-        <strong style="--digits:${amount.length}">${masked ? amount : amountMarkup(amount)}</strong>${icon(masked ? 'blind' : 'eye', 16)}
+        <strong data-roll="today" style="--digits:${amount.length}">${masked ? amount : amountMarkup(amount)}</strong>${icon(masked ? 'blind' : 'eye', 16)}
       </button></div>
     <button type="button" class="spending-week" data-action="footprints" data-value="${today.slice(0, 7)}" aria-label="${t('记账足迹')} · ${escape(label)}">
       ${series.map(point => `<span class="week-day" title="${escape(point.label)}">
@@ -145,82 +176,13 @@ export function summaryCards(summary, currency, counts) {
   ]
   return `<section class="stat-board" aria-label="${t('收支汇总')}">${items.map(([cls, label, amount, caption]) => `<div class="stat-cell ${cls}">
     <span class="stat-label">${cls === 'net' ? '' : icon(cls, 16)}${label}</span>
-    <button type="button" data-action="privacy" class="stat-value veil" title="${t(masked ? '显示金额' : '隐藏金额')}">${money(amount, currency)}${cls === 'net' ? icon(masked ? 'blind' : 'eye', 16) : ''}</button>
+    <button type="button" data-action="privacy" class="stat-value veil" title="${t(masked ? '显示金额' : '隐藏金额')}"><span data-roll="stat-${cls}">${amountMarkup(money(amount, currency))}</span>${cls === 'net' ? icon(masked ? 'blind' : 'eye', 16) : ''}</button>
     ${cls === 'net' ? flight : ''}
     ${caption ? `<span class="stat-note">${caption}</span>` : ''}
   </div>`).join('')}</section>`
 }
 
-export function trend(summary, range, currency, offset) {
-  const count = Math.round((Date.parse(range.end) - Date.parse(range.start)) / 86400000) + 1
-  const pageSize = 31
-  const page = Math.min(offset, Math.floor((count - 1) / pageSize))
-  const from = page * pageSize
-  const days = Math.min(count - from, pageSize)
-  const series = Array.from({ length: days }, (_, index) => {
-    const day = offsetDate(range.start, from + index)
-    return { day, ...(summary.days.get(day) ?? { income: 0, expense: 0 }) }
-  })
-  let peak = 0
-  for (const sums of summary.days.values()) peak = Math.max(peak, sums.income, sums.expense)
-  const unit = peak > 0 ? 10 ** Math.max(0, Math.floor(Math.log10(peak / 3))) : 1
-  const step = peak ? Math.ceil(peak / (3 * unit)) * unit : currency === 'JPY' ? 1000 : 10000
-  const top = step * 3
-  const compact = new Intl.NumberFormat(language, { notation: 'compact', maximumFractionDigits: currency === 'JPY' ? 1 : 2 })
-  const tick = int => masked ? '••' : compact.format(int / (currency === 'JPY' ? 1 : 100))
-  const date = day => formatDate(day, 'short')
-  return `<section class="panel trend-panel">
-    <div class="panel-head"><div><h2>${t('收支走势')}</h2><p>${t('按日统计')}</p></div>
-    ${count > pageSize ? `<div class="inline-actions">
-      ${icoButton('trend-page', 'left', t('上一段日期'), `data-value="${page - 1}" ${page === 0 ? 'disabled' : ''}`)}
-      ${icoButton('trend-page', 'right', t('下一段日期'), `data-value="${page + 1}" ${from + days === count ? 'disabled' : ''}`)}
-      </div>` : ''}</div>
-    <div class="legend"><span><i></i>${t('收入')}</span><span><i class="cost"></i>${t('支出')}</span></div>
-    <div class="chart-shell"><div class="chart-ticks" aria-hidden="true">${[3, 2, 1, 0].map(n => `<span>${tick(step * n)}</span>`).join('')}</div>
-    <div class="chart">${series.map((bin, index) => {
-      const label = t('{0} 收入 {1}，支出 {2}', bin.day, money(bin.income, currency), money(bin.expense, currency))
-      return `<button type="button" class="chart-day" data-action="drill-day" data-start="${bin.day}" data-end="${bin.day}" aria-label="${label}" title="${label}" ${bin.income || bin.expense ? '' : 'disabled'}>
-        ${meterFill(`trend:${index}:income`, bin.income / top, 'y', 'bar')}
-        ${meterFill(`trend:${index}:expense`, bin.expense / top, 'y', 'bar cost')}</button>`
-    }).join('')}${series.some(day => day.income || day.expense) ? '' : `<span class="chart-empty">${t('此期间暂无收支')}</span>`}</div></div>
-    <div class="chart-labels"><span>${date(series[0].day)}</span>${days > 2 ? `<span>${date(series[Math.floor((days - 1) / 2)].day)}</span>` : ''}
-    ${days > 1 ? `<span>${date(series.at(-1).day)}</span>` : ''}</div>
-    </section>`
-}
-
-export function breakdown(entries, categories, direction, currency) {
-  const key = currency === 'JPY' ? 'yen' : 'yuan'
-  const lookup = new Map(categories.map(item => [item.id, item]))
-  const buckets = new Map()
-  for (const entry of entries) {
-    if (entry.direction !== direction || !entry[key]) continue
-    const category = lookup.get(entry.categoryId)
-    const id = category?.parentId ?? category?.id ?? ''
-    const bucket = buckets.get(id) ?? { total: 0, children: new Map() }
-    bucket.total += entry[key]
-    if (category?.parentId) bucket.children.set(category.id, (bucket.children.get(category.id) ?? 0) + entry[key])
-    buckets.set(id, bucket)
-  }
-  const total = [...buckets.values()].reduce((sum, bucket) => sum + bucket.total, 0)
-  const percent = new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 1 })
-  let index = 0
-  const row = (id, amount, child = false) => {
-    const category = lookup.get(id)
-    return `<button type="button" class="stat-line${child ? ' child' : ''}" data-action="drill-category" data-value="${escape(id)}">
-    ${child ? '' : categoryArt(category?.icon ?? 'tag', 21, category?.name)}
-    <span class="stat-name"><span>${escape(categoryName(category) || t('未分类'))}</span><span class="stat-pair"><strong>${money(amount, currency)}</strong>
-      <small>${percent.format(amount / total)}</small></span></span>
-    <span class="stat-track" aria-hidden="true">${meterFill(`category:${index++}`, amount / total)}</span>
-    </button>`
-  }
-  const rows = [...buckets].sort((a, b) => b[1].total - a[1].total).map(([id, bucket]) =>
-    row(id, bucket.total) +
-    [...bucket.children].sort((a, b) => b[1] - a[1]).map(([child, amount]) => row(child, amount, true)).join('')
-  ).join('')
-  return `<section class="panel breakdown-panel"><div class="panel-head"><div><h2>${t('分类统计')}</h2><p>${t('按一级和二级分类')}</p></div>
-    ${tabs('stats-direction', { expense: t('支出'), income: t('收入') }, direction)}</div>
-    ${rows ? `<div class="category-stats">${rows}</div>` : `<div class="category-fallback"><div class="empty-ring">${icon('tag', 24)}</div><span>${t('此期间暂无{0}分类数据', directionLabel(direction))}</span></div>`}</section>`
-}
+const rowAmount = value => amountMarkup(value).replace(/(\.\d\d)$/, '<span class="money-decimals">$1</span>')
 
 // `picked` is undefined outside selection mode, otherwise whether this row is selected.
 export function transaction(entry, categories, reportCurrency, grouped = false, picked) {
@@ -244,7 +206,7 @@ export function transaction(entry, categories, reportCurrency, grouped = false, 
     ${picking ? `<span class="pick-mark" aria-hidden="true">${icon('check', 14)}</span>` : ''}
     ${categoryArt(category?.icon ?? (entry.direction === 'transfer' ? 'transfer' : 'tag'), 22, category?.name)}
     <span class="txn-body"><strong class="txn-title">${escape(title)}</strong><span class="txn-meta">${escape(detail)}</span></span>
-    <span class="txn-value ${entry.direction === 'income' ? 'benefit' : entry.direction === 'transfer' ? 'transfer' : ''}">${amountMarkup(({ income: '+', expense: '−', transfer: '' })[entry.direction] + money(entry.minor, entry.currency))}${note}</span></button>`
+    <span class="txn-value ${entry.direction === 'income' ? 'benefit' : entry.direction === 'transfer' ? 'transfer' : ''}">${rowAmount(({ income: '+', expense: '−', transfer: '' })[entry.direction] + money(entry.minor, entry.currency))}${note}</span></button>`
   return picking ? row : `<div class="transaction-swipe">${row}
     <button type="button" class="swipe-delete" data-action="delete-entry" data-value="${id}" inert>
       ${icon('trash', 17)}<span>${t('删除')}</span>

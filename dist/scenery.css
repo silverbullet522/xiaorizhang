@@ -1,0 +1,83 @@
+/* Keep the mobile header and the upper edge of each painted sky continuous. */
+:root[data-country][data-light][data-phase="dawn"] { --sky: #d7d2fa; --sky-text: #362c55 }
+:root[data-country="china"][data-light][data-phase="dawn"] { --sky: #f1d6db }
+:root[data-country="usa"][data-light][data-phase="dawn"] { --sky: #cfcfef }
+:root[data-country][data-light][data-phase="sunset"] { --sky: #ffbd99; --sky-text: #492038 }
+:root[data-country="usa"][data-light][data-phase="sunset"] { --sky: #ffa98f }
+:root[data-country][data-light][data-phase="blue"] { --sky: #263d80; --sky-text: #fffaff }
+:root[data-country="china"][data-light][data-phase="blue"] { --sky: #273977 }
+:root[data-country="usa"][data-light][data-phase="blue"] { --sky: #233575 }
+
+#theme-options .appearance-options { grid-auto-flow: row; grid-template-columns: repeat(10,minmax(0,1fr)) }
+.appearance-options button { grid-column: span 2 }
+.appearance-options button:nth-child(-n+2) { grid-column: span 5 }
+.appearance-options button:nth-child(n+3) { flex-direction: column; gap: 4px; font-size: 12px; padding: 6px 0 }
+.appearance-options button:nth-child(n+3)::before {
+  content: ""; width: 27px; height: 15px; border-radius: 12px 12px 5px 5px;
+  background: radial-gradient(circle at 60% var(--altitude,52%), var(--orb,#fffad2) 18%,transparent 21%),
+    linear-gradient(var(--zenith),var(--horizon)); box-shadow: inset 0 0 0 .6px rgb(99 58 116 / .15);
+}
+.appearance-options button:nth-child(n+3) svg { display: none }
+.appearance-options [data-value="dawn"] { --zenith: #b2a6ea; --horizon: #ffc09a; --altitude: 76% }
+.appearance-options [data-value="day"] { --zenith: #56c7fa; --horizon: #e9fdff; --orb: #ff9360; --altitude: 37% }
+.appearance-options [data-value="sunset"] { --zenith: #f17468; --horizon: #ffbb56; --altitude: 68% }
+.appearance-options [data-value="blue"] { --zenith: #33477e; --horizon: #bd89b4 }
+.appearance-options [data-value="night"] { --zenith: #0b1430; --horizon: #263463; --altitude: 42% }
+
+/* The full static illustration remains the fallback for reduced motion. */
+.scene-layer .far-plane, .scene-layer .close-plane { display: none }
+.scene-layer > svg { display: block; position: absolute; inset: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  .digest-today:has(.scene-layer) { background-image: none }
+  .digest-today .scene-layer :is(.far-plane, .close-plane) {
+    display: block; position: absolute; inset: 0;
+    background: var(--art) center bottom / 100% 100% no-repeat;
+  }
+  .far-plane { transform: translateY(var(--scenery-offset, 0px)) }
+  .close-plane { transform: translateY(calc(var(--scenery-offset, 0px) * .26)) }
+  .digest-today .scene-layer > svg { background: inherit }
+}
+
+.scene-layer .journey-cat {
+  pointer-events: auto; position: absolute; z-index: 1; display: grid; place-items: end center;
+  padding: 0; border: none; background: none; border-radius: 16px; color: var(--sky-text);
+  bottom: 10.6%; right: 3.5%; width: 15%; min-width: 44px; min-height: 44px; touch-action: manipulation;
+}
+[data-country="japan"] .scene-layer .journey-cat { right: 7.2% }
+[data-country="japan"][data-season="winter"] .scene-layer .journey-cat { right: 19% }
+.scene-layer .journey-cat svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 1px 1px #38213638) }
+.journey-cat .cat-heart, .journey-cat .sleep-sign, .journey-cat .sleepy-eyes,
+.journey-cat .cat-smile, .journey-cat .curl { display: none }
+.journey-cat .cat-head { transform: translateY(-2px); transform-origin: 0 6px }
+.journey-cat .cat-tail { transform-origin: 8px 13px }
+.journey-cat .kitten { transform-origin: 0 17px }
+.journey-cat.asleep:not([data-trick]) .cat-head { transform: translate(-4px,4px) rotate(-8deg) }
+.journey-cat.asleep:not([data-trick]) :is(.sleep-sign,.sleepy-eyes,.curl) { display: inline }
+.journey-cat.asleep:not([data-trick]) :is(.cat-eyes,.cat-tail) { display: none }
+.journey-cat[data-trick] :is(.cat-heart,.cat-smile) { display: inline }
+.journey-cat[data-trick] .cat-eyes { display: none }
+@media (prefers-reduced-motion: no-preference) {
+  .digest-today .journey-cat.visit { animation: calico-visit 32s ease-in-out infinite }
+  .digest-today .journey-cat:is(:focus-visible,[data-trick]) { animation: none }
+  .journey-cat .cat-eyes { animation: calico-blink 5s ease-in-out infinite; transform-origin: 0 -1.5px }
+  .journey-cat .cat-tail { animation: calico-tail 3.2s ease-in-out infinite alternate }
+  .journey-cat.asleep .sleep-sign { animation: nap 3s ease-out infinite }
+  .journey-cat[data-trick] .cat-heart { animation: affection 1.55s ease-out both }
+  .journey-cat[data-trick="wave"] .cat-tail { animation: calico-tail .23s ease-in-out 6 alternate }
+  .journey-cat[data-trick="wink"] .cat-head { animation: head-tilt 1.3s ease both }
+  .journey-cat[data-trick="stretch"] .kitten { animation: stretch 1.3s ease both }
+}
+@keyframes calico-visit {
+  0%, 54%, 100% { transform: translateY(0); visibility: visible }
+  59%, 95% { transform: translateY(165%); visibility: hidden }
+}
+@keyframes calico-tail { from { transform: rotate(6deg) } to { transform: rotate(-40deg) } }
+@keyframes calico-blink { 0%, 90%, 97%, 100% { transform: scaleY(1) } 94% { transform: scaleY(.08) } }
+@keyframes nap { from { opacity: 0; transform: translateY(0) } 35% { opacity: 1 } to { opacity: 0; transform: translateY(-10px) } }
+@keyframes affection {
+  from { opacity: 0; transform: translateY(7px) }
+  22%, 52% { opacity: 1; transform: translateY(-2px) }
+  to { opacity: 0; transform: translateY(-18px) }
+}
+@keyframes head-tilt { 35%, 66% { transform: translateY(-3px) rotate(-16deg) } }
+@keyframes stretch { 22% { transform: scale(1.09,.86) } 50%, 67% { transform: scale(.94,1.14) } }

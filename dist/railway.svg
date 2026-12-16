@@ -11,8 +11,8 @@
     .night { display: var(--night, none) }
     .day { display: var(--day, inline) }
     .spring, .summer, .autumn, .winter { display: none }
-    .in-spring:target ~ .spring, .in-summer:target ~ .summer,
-    .in-autumn:target ~ .autumn, .in-winter:target ~ .winter { display: inline }
+    .in-spring:target ~ * .spring, .in-summer:target ~ * .summer,
+    .in-autumn:target ~ * .autumn, .in-winter:target ~ * .winter { display: inline }
     .in-spring:target ~ * {
       --sky: #ffdae4; --horizon: #fff2d6; --cloud: #fffbf9; --sun: #ff846e;
       --peak: #857bcc; --ridge: #bca6df; --shade: #655eaa; --ice: #e9d9f5;
@@ -78,7 +78,32 @@
       --leaf: #284377; --sprout: #a3c4ff; --pine: #15294d;
       --roof: #a3c4ff; --wall: #445885; --pane: #ffd885;
     }
-    .moving:target ~ #train { animation: arrive 3.6s cubic-bezier(.2,.6,.35,1) }
+    .dawn:target ~ * {
+      --sky: #d7d2fa; --horizon: #ffcfac; --cloud: #fff5dd; --sun: #fff19c;
+      --peak: #8d679e; --ridge: #f0a69b; --shade: #685f9b; --snow: #fff2ce; --ice: #ffbb96;
+      --distant: #ddb7bd; --coast: #92799c; --bay: #91a9ce; --wave: #fffad6;
+      --pane: #ffc476; --glass: #4c4571; --shine: #f3b9b0;
+    }
+    .evening:target ~ * {
+      --sky: #ffbd99; --horizon: #ff774b; --sun: #fff7b1; --cloud: #ffe79b;
+      --peak: #7e457e; --ridge: #fa8966; --shade: #4a3a72; --snow: #fff6ba; --ice: #ffab61;
+      --distant: #c25f73; --coast: #673769; --bay: #cf6e74; --wave: #ffcc74;
+      --wall: #e29e86; --side: #9d4d66; --roof: #553154; --pane: #ffe995;
+      --steel: #392843; --rail: #64304c; --glass: #ffb64f; --shine: #fff594;
+    }
+    .dark.blue:target ~ * {
+      --sky: #263d80; --horizon: #e69bad; --cloud: #ad91c7; --sun: #fff4bd;
+      --peak: #263f91; --ridge: #7479c7; --shade: #152f78; --snow: #ffe4e3; --ice: #b5a6ed;
+      --distant: #8f76be; --coast: #4d54a1; --bay: #506dbb; --wave: #ffa689;
+      --pane: #fff193; --glass: #ffd36b;
+    }
+    .dawn:target ~ * .orb { transform: translate(-78px, 36px) }
+    .evening:target ~ * .orb { transform: translate(-25px, 32px) }
+    .blue:target ~ * .orb { transform: translate(-15px, -5px) scale(.72); transform-origin: 344px 18px }
+    .haze, .afterglow { display: none }
+    .dawn:target ~ * .haze, .evening:target ~ * .afterglow { display: inline }
+    .close:target ~ #distance, .far:target ~ #foreground { display: none }
+    .moving:target ~ * #train { animation: arrive 3.6s cubic-bezier(.2,.6,.35,1) }
     .moving:target ~ * .drift { animation: drift 8s ease-in-out infinite alternate }
     .moving:target ~ * .fall { animation: fall 9s linear infinite }
     .moving:target ~ * .later { animation-delay: -4.5s }
@@ -102,6 +127,39 @@
   <g id="summer-night" class="in-summer dark moving"/><g id="summer-night-still" class="in-summer dark"/>
   <g id="autumn-night" class="in-autumn dark moving"/><g id="autumn-night-still" class="in-autumn dark"/>
   <g id="winter-night" class="in-winter dark moving"/><g id="winter-night-still" class="in-winter dark"/>
+  <!-- Split views share the same art and let the street and horizon scroll at different speeds. -->
+  <g id="spring-far" class="in-spring far moving"/><g id="spring-close" class="in-spring close moving"/>
+  <g id="summer-far" class="in-summer far moving"/><g id="summer-close" class="in-summer close moving"/>
+  <g id="autumn-far" class="in-autumn far moving"/><g id="autumn-close" class="in-autumn close moving"/>
+  <g id="winter-far" class="in-winter far moving"/><g id="winter-close" class="in-winter close moving"/>
+  <g id="spring-night-far" class="in-spring dark far moving"/><g id="spring-night-close" class="in-spring dark close moving"/>
+  <g id="summer-night-far" class="in-summer dark far moving"/><g id="summer-night-close" class="in-summer dark close moving"/>
+  <g id="autumn-night-far" class="in-autumn dark far moving"/><g id="autumn-night-close" class="in-autumn dark close moving"/>
+  <g id="winter-night-far" class="in-winter dark far moving"/><g id="winter-night-close" class="in-winter dark close moving"/>
+  <g id="spring-blue" class="in-spring dark blue moving"/><g id="spring-blue-still" class="in-spring dark blue"/>
+  <g id="spring-blue-far" class="in-spring dark blue far moving"/><g id="spring-blue-close" class="in-spring dark blue close moving"/>
+  <g id="summer-blue" class="in-summer dark blue moving"/><g id="summer-blue-still" class="in-summer dark blue"/>
+  <g id="summer-blue-far" class="in-summer dark blue far moving"/><g id="summer-blue-close" class="in-summer dark blue close moving"/>
+  <g id="autumn-blue" class="in-autumn dark blue moving"/><g id="autumn-blue-still" class="in-autumn dark blue"/>
+  <g id="autumn-blue-far" class="in-autumn dark blue far moving"/><g id="autumn-blue-close" class="in-autumn dark blue close moving"/>
+  <g id="winter-blue" class="in-winter dark blue moving"/><g id="winter-blue-still" class="in-winter dark blue"/>
+  <g id="winter-blue-far" class="in-winter dark blue far moving"/><g id="winter-blue-close" class="in-winter dark blue close moving"/>
+  <g id="spring-dawn" class="in-spring dawn moving"/><g id="spring-dawn-still" class="in-spring dawn"/>
+  <g id="spring-dawn-far" class="in-spring dawn far moving"/><g id="spring-dawn-close" class="in-spring dawn close moving"/>
+  <g id="summer-dawn" class="in-summer dawn moving"/><g id="summer-dawn-still" class="in-summer dawn"/>
+  <g id="summer-dawn-far" class="in-summer dawn far moving"/><g id="summer-dawn-close" class="in-summer dawn close moving"/>
+  <g id="autumn-dawn" class="in-autumn dawn moving"/><g id="autumn-dawn-still" class="in-autumn dawn"/>
+  <g id="autumn-dawn-far" class="in-autumn dawn far moving"/><g id="autumn-dawn-close" class="in-autumn dawn close moving"/>
+  <g id="winter-dawn" class="in-winter dawn moving"/><g id="winter-dawn-still" class="in-winter dawn"/>
+  <g id="winter-dawn-far" class="in-winter dawn far moving"/><g id="winter-dawn-close" class="in-winter dawn close moving"/>
+  <g id="spring-sunset" class="in-spring evening moving"/><g id="spring-sunset-still" class="in-spring evening"/>
+  <g id="spring-sunset-far" class="in-spring evening far moving"/><g id="spring-sunset-close" class="in-spring evening close moving"/>
+  <g id="summer-sunset" class="in-summer evening moving"/><g id="summer-sunset-still" class="in-summer evening"/>
+  <g id="summer-sunset-far" class="in-summer evening far moving"/><g id="summer-sunset-close" class="in-summer evening close moving"/>
+  <g id="autumn-sunset" class="in-autumn evening moving"/><g id="autumn-sunset-still" class="in-autumn evening"/>
+  <g id="autumn-sunset-far" class="in-autumn evening far moving"/><g id="autumn-sunset-close" class="in-autumn evening close moving"/>
+  <g id="winter-sunset" class="in-winter evening moving"/><g id="winter-sunset-still" class="in-winter evening"/>
+  <g id="winter-sunset-far" class="in-winter evening far moving"/><g id="winter-sunset-close" class="in-winter evening close moving"/>
   <defs>
     <linearGradient id="sky" x2="0" y2="1">
       <stop stop-color="var(--sky)"/>
@@ -203,6 +261,8 @@
     </g>
   </defs>
 
+  <g id="distance">
+
   <rect y="-44" width="420" height="250" fill="url(#sky)"/>
   <g class="night" fill="#f8f3ff">
     <rect y="-44" width="420" height="250" fill="url(#twilight)"/>
@@ -212,8 +272,14 @@
     <circle cx="217" cy="52" r="1.1"/><circle cx="194" cy="18" r="1"/><circle cx="278" cy="27" r="1.3"/>
     <circle cx="399" cy="8" r="1"/><circle cx="367" cy="16" r=".9"/><circle cx="327" cy="23" r=".8"/>
   </g>
+  <g class="orb">
   <circle cx="344" cy="18" r="31" fill="var(--sun)" opacity=".17"/>
   <circle cx="344" cy="18" r="25" fill="var(--sun)"/>
+  </g>
+  <g class="afterglow" fill="#fff0b0">
+    <path d="M225 43q18-5 28-2l21 1 13 3h-27l-9 2-40 1Zm86-20q30-7 48-5l39 7-51-1-17 2Z" opacity=".65"/>
+    <path d="M222 55h40l-13 2h-36Zm88-25 44-2-5 3-33 1Z"/>
+  </g>
   <g class="summer">
     <g class="drift">
       <path fill="var(--cloud)" d="M296 90q2-12 21-12 0-11 14-13-2-14 17-14 0-24 23-23-5-15 16-19-4-21 14-23 11-17 26-8v115z"/>
@@ -244,6 +310,9 @@
     <path fill="var(--snow)" d="M241 78l31-29-6 14 14-12-12 19-12 5 4-6z"/>
   </g>
   <path fill="var(--distant)" d="M0 143l67-8 45-5 45-15 48 4 39-12 24 1 31-4 16 3 24-4 23 1 58-11v46z"/>
+  <g class="haze" opacity=".6" fill="#ffecdd">
+    <path class="drift" d="M44 127q53-12 76-8 13-6 28-5 24-5 43 0l32 1 47 6-24 2-86-1-52 7Zm231-19 30-4 32-5 36 4 50-5v8l-68 2-27 3Z"/>
+  </g>
   <path fill="var(--coast)" d="M163 131l47-11 14 1 23-5 12 1 28-3 13 4 31-6 29-1 60-14v36z"/>
   <path fill="var(--bay)" d="M0 124h420v48H0z"/>
   <g class="summer">
@@ -274,6 +343,9 @@
     <use href="#fir" transform="translate(92 148) scale(.45)"/>
   </g>
 
+  </g>
+
+  <g id="foreground">
   <!-- Overhead lines and the train. -->
   <g fill="none" stroke="var(--steel)" stroke-width=".85" opacity=".8">
     <path d="M-5 102q117 28 207 10 90 8 198-50l26-14M-5 113q110 22 207 6 90 6 198-49l26-14"/>
@@ -381,5 +453,6 @@
       <path class="fall" stroke-width="2.6" d="M212 51h.1M251 31h.1M289 16h.1M382 58h.1M354 83h.1M221 102h.1M314 126h.1M407 15h.1M131 132h.1M62 136h.1"/>
       <path class="fall later" stroke-width="3.6" d="M228 9h.1M270 69h.1M233 50h.1M333 48h.1M370 10h.1M306 97h.1M394 97h.1M192 102h.1M99 141h.1"/>
     </g>
+  </g>
   </g>
 </svg>

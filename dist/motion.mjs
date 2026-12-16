@@ -28,6 +28,66 @@ export function readMeters(root) {
   return values
 }
 
+// Preserve only the already formatted, visible value. Never animate a privacy change.
+export function readAmounts(root) {
+  if (!allowsMotion.matches) return null
+  return new Map(Array.from(root.querySelectorAll('[data-roll]'), node =>
+    [node.dataset.roll, node.dataset.final ?? node.textContent]))
+}
+
+export function rollAmounts(root, previous) {
+  if (!previous?.size || !allowsMotion.matches) return
+  for (const node of root.querySelectorAll('[data-roll]')) {
+    const from = previous.get(node.dataset.roll)
+    const to = node.textContent
+    if (!from || from === to || !/\d/.test(from) || !/\d/.test(to) || !node.animate) continue
+    const digits = node.lastChild
+    if (digits?.nodeType !== Node.TEXT_NODE) continue
+    const wheel = document.createElement('span')
+    wheel.className = 'rolling-total'
+    const incoming = document.createElement('span')
+    incoming.textContent = digits.data
+    const outgoing = document.createElement('span')
+    outgoing.textContent = from.replace(/^[^0-9]+/, '')
+    outgoing.setAttribute('aria-hidden', 'true')
+    wheel.append(incoming, outgoing)
+    node.dataset.final = to
+    digits.replaceWith(wheel)
+    const shift = y => ({ transform: 'translateY(' + y + '%)', opacity: y ? 0 : 1 })
+    playMotion(outgoing, [shift(0), shift(-95)], 230)
+    const animation = playMotion(incoming, [shift(95), shift(0)], 245)
+    const finish = () => {
+      wheel.replaceWith(digits)
+      delete node.dataset.final
+    }
+    animation.finished.then(finish, finish)
+  }
+}
+
+// The database write has succeeded. A repeat entry should be immediately editable.
+export async function stampSaved(form, landmark, visitor, repeat = false) {
+  if (!allowsMotion.matches || !form.animate) return
+  const sheet = form.closest('dialog')
+  const seal = document.createElement('div')
+  seal.className = 'saved-stamp'
+  seal.setAttribute('aria-hidden', 'true')
+  seal.innerHTML = `<span>${landmark}<svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12l5 5L20 6" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${visitor}`
+  sheet.append(seal)
+  if (!repeat) form.inert = true
+  const effect = playMotion(seal, [
+    { opacity: 0, transform: 'scale(1.55) rotate(-21deg)' },
+    { opacity: 1, transform: 'scale(.87) rotate(-12deg)', offset: .34 },
+    { opacity: 1, transform: 'scale(1) rotate(-12deg)', offset: .57 },
+    { opacity: 1, transform: 'scale(1) rotate(-12deg)', offset: .91 },
+    { opacity: 0, transform: 'scale(.97) rotate(-12deg)' }
+  ], repeat ? 400 : 300)
+  await effect.finished.catch(() => {})
+  seal.remove()
+  if (!repeat && form.isConnected && sheet.open) {
+    await playMotion(sheet, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(14px)' }], 100)?.finished.catch(() => {})
+  }
+}
+
 export function transitionMeters(root, previous) {
   if (!previous?.size || !allowsMotion.matches) return
   for (const meter of root.querySelectorAll('[data-meter]')) {
@@ -36,6 +96,8 @@ export function transitionMeters(root, previous) {
     if (Math.abs(to - from) < .004 || !meter.getClientRects().length) continue
     const scale = meter.dataset.axis === 'y' ? 'scaleY' : 'scaleX'
     playMotion(meter, [{ transform: scale + '(' + from + ')' }, { transform: scale + '(' + to + ')' }], 210)
+    const train = meter.parentElement.querySelector('.budget-rail svg')
+    if (train) playMotion(train, [from, to].map(value => ({ left: value * 100 + '%' })), 210)
   }
 }
 

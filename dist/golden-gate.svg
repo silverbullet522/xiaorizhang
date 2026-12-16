@@ -77,6 +77,30 @@
     .day { display: var(--day, inline) }
     .night { display: var(--night, none) }
     .car { display: none; transform-origin: 0 193px }
+    .dawn:target ~ * {
+      --sky: #cfcfef; --middle: #ffccba; --rim: #ffedb6; --sun: #fff1ac; --cloud: #fff6e8;
+      --far: #c5a3ac; --hills: #9281af; --town: #626099;
+      --water: #adbbe6; --deep: #715e99; --wake: #ffebc7; --path: #ffdfb8;
+      --glass: #51567f; --shine: #efb8a7;
+    }
+    .evening:target ~ * {
+      --sky: #ffa98f; --middle: #ffb34a; --rim: #ff5a49; --sun: #fffac4; --cloud: #ffe994;
+      --far: #ba4562; --hills: #803561; --town: #4d234c;
+      --water: #ff8e4e; --deep: #752d65; --wake: #fff4c0; --path: #fff099;
+      --vermilion: #d62e20; --edge: #ffa334; --iron: #601030; --cable: #86203f;
+      --ink: #391731; --glass: #d45337; --shine: #ffbd58;
+    }
+    .dark.blue:target ~ * {
+      --sky: #233575; --middle: #5455b4; --rim: #fc7a94; --sun: #fff4c5; --cloud: #ba8fc4;
+      --far: #8e4e98; --hills: #523985; --town: #332764;
+      --water: #5f55b5; --deep: #173781; --wake: #9ec3ff; --path: #ffaf97;
+    }
+    .dawn:target ~ * .orb { transform: translate(-26px, 35px) }
+    .evening:target ~ * .orb { transform: translate(-9px, 20px) }
+    .close:target ~ * .passenger { display: none }
+    .haze, .afterglow { display: none }
+    .dawn:target ~ * .haze, .evening:target ~ * .afterglow { display: inline }
+    .close:target ~ #distance, .far:target ~ #foreground { display: none }
     .moving:target ~ * .parked { display: none }
     .moving:target ~ * .car { display: inline; animation: arrive 5.4s cubic-bezier(.24,.48,.23,1) }
     .moving:target ~ * .car .passenger { animation: peek 11s ease-in-out infinite }
@@ -127,6 +151,39 @@
   <g id="summer-night" class="sails dark moving"/><g id="summer-night-still" class="sails dark"/>
   <g id="autumn-night" class="sunset dark moving"/><g id="autumn-night-still" class="sunset dark"/>
   <g id="winter-night" class="lights dark moving"/><g id="winter-night-still" class="lights dark"/>
+  <!-- Split views share the same art and let the street and horizon scroll at different speeds. -->
+  <g id="spring-far" class="bloom far moving"/><g id="spring-close" class="bloom close moving"/>
+  <g id="summer-far" class="sails far moving"/><g id="summer-close" class="sails close moving"/>
+  <g id="autumn-far" class="sunset far moving"/><g id="autumn-close" class="sunset close moving"/>
+  <g id="winter-far" class="lights far moving"/><g id="winter-close" class="lights close moving"/>
+  <g id="spring-night-far" class="bloom dark far moving"/><g id="spring-night-close" class="bloom dark close moving"/>
+  <g id="summer-night-far" class="sails dark far moving"/><g id="summer-night-close" class="sails dark close moving"/>
+  <g id="autumn-night-far" class="sunset dark far moving"/><g id="autumn-night-close" class="sunset dark close moving"/>
+  <g id="winter-night-far" class="lights dark far moving"/><g id="winter-night-close" class="lights dark close moving"/>
+  <g id="spring-blue" class="bloom dark blue moving"/><g id="spring-blue-still" class="bloom dark blue"/>
+  <g id="spring-blue-far" class="bloom dark blue far moving"/><g id="spring-blue-close" class="bloom dark blue close moving"/>
+  <g id="summer-blue" class="sails dark blue moving"/><g id="summer-blue-still" class="sails dark blue"/>
+  <g id="summer-blue-far" class="sails dark blue far moving"/><g id="summer-blue-close" class="sails dark blue close moving"/>
+  <g id="autumn-blue" class="sunset dark blue moving"/><g id="autumn-blue-still" class="sunset dark blue"/>
+  <g id="autumn-blue-far" class="sunset dark blue far moving"/><g id="autumn-blue-close" class="sunset dark blue close moving"/>
+  <g id="winter-blue" class="lights dark blue moving"/><g id="winter-blue-still" class="lights dark blue"/>
+  <g id="winter-blue-far" class="lights dark blue far moving"/><g id="winter-blue-close" class="lights dark blue close moving"/>
+  <g id="spring-dawn" class="bloom dawn moving"/><g id="spring-dawn-still" class="bloom dawn"/>
+  <g id="spring-dawn-far" class="bloom dawn far moving"/><g id="spring-dawn-close" class="bloom dawn close moving"/>
+  <g id="summer-dawn" class="sails dawn moving"/><g id="summer-dawn-still" class="sails dawn"/>
+  <g id="summer-dawn-far" class="sails dawn far moving"/><g id="summer-dawn-close" class="sails dawn close moving"/>
+  <g id="autumn-dawn" class="sunset dawn moving"/><g id="autumn-dawn-still" class="sunset dawn"/>
+  <g id="autumn-dawn-far" class="sunset dawn far moving"/><g id="autumn-dawn-close" class="sunset dawn close moving"/>
+  <g id="winter-dawn" class="lights dawn moving"/><g id="winter-dawn-still" class="lights dawn"/>
+  <g id="winter-dawn-far" class="lights dawn far moving"/><g id="winter-dawn-close" class="lights dawn close moving"/>
+  <g id="spring-sunset" class="bloom evening moving"/><g id="spring-sunset-still" class="bloom evening"/>
+  <g id="spring-sunset-far" class="bloom evening far moving"/><g id="spring-sunset-close" class="bloom evening close moving"/>
+  <g id="summer-sunset" class="sails evening moving"/><g id="summer-sunset-still" class="sails evening"/>
+  <g id="summer-sunset-far" class="sails evening far moving"/><g id="summer-sunset-close" class="sails evening close moving"/>
+  <g id="autumn-sunset" class="sunset evening moving"/><g id="autumn-sunset-still" class="sunset evening"/>
+  <g id="autumn-sunset-far" class="sunset evening far moving"/><g id="autumn-sunset-close" class="sunset evening close moving"/>
+  <g id="winter-sunset" class="lights evening moving"/><g id="winter-sunset-still" class="lights evening"/>
+  <g id="winter-sunset-far" class="lights evening far moving"/><g id="winter-sunset-close" class="lights evening close moving"/>
   <defs>
     <linearGradient id="sky" x2="0" y2="1">
       <stop stop-color="var(--sky)"/><stop offset=".59" stop-color="var(--middle)"/>
@@ -156,6 +213,8 @@
     </g>
   </defs>
 
+  <g id="distance">
+
   <!-- Keep the left sky open for the ledger. -->
   <path fill="url(#sky)" d="M0 0h420v171H0z"/>
   <path fill="url(#clear)" d="M0 0h420v168H0z"/>
@@ -178,7 +237,7 @@
     </g>
     <path class="streak" opacity="0" d="M229 48l42-20-40 21q-4 1-2-1Z"/>
   </g>
-  <g fill="var(--sun)">
+  <g class="orb" fill="var(--sun)">
     <circle cx="286" cy="77" r="69" fill="url(#halo)"/>
     <circle cx="286" cy="77" r="34" opacity=".15"/>
     <circle class="day" cx="286" cy="77" r="29"/>
@@ -225,6 +284,9 @@
     <path d="M216 174h22l-5 2h-17Zm-1 6 23-1-7 2Zm5 3h8l-4 1Zm123 2h37l-12 4h-24l12-2Zm-5 6 31-1-5 3h-20Zm2 5 26-1-15 4Zm-8 6 18-2-1 2Z"/>
   </g>
 
+  <g class="haze" fill="#fff8ef" opacity=".77">
+    <path class="drift" d="M130 147q32-12 43-9 18-8 33-5 23-12 45-7 29-13 69-9 29-5 41-16l70-7 22 18-127 25-68 5-28-2-56 9Z"/>
+  </g>
   <!-- Two planes of cables. The fluted legs and stepped crossbeams share one silhouette. -->
   <defs>
     <g id="tower">
@@ -271,6 +333,14 @@
     <use href="#span" stroke="#fffeda" stroke-width="2.6" stroke-dasharray=".1 12" stroke-dashoffset="6"/>
   </g>
 
+  <g class="haze" fill="#fff6f1">
+    <path class="drift late" opacity=".62" d="M197 145q18-8 47-9l35-2q12-7 27-4 16-6 29-3 55-12 103-13v12l-56 1-59 8-43 6-43-1-29 6Z"/>
+    <path opacity=".47" d="M287 146q43-8 59-7 28-4 75-8v7l-58 2-20 5-32 1-19 3Z"/>
+  </g>
+  <g class="afterglow">
+    <use href="#span" stroke="#ffefa0" stroke-width="1.8" stroke-linecap="round" stroke-dasharray=".1 7" fill="none"/>
+  </g>
+
   <!-- Waterfront and the white sails below the bridge. -->
   <g fill="var(--town)">
     <path d="M0 185v-33h7v5h5v-8h3v-4h5v4h3v11h6v-6h12v7h6v-7h9v-6h6v8h9v7h5v-9h5v3h9v-7h10v8h7v-5h9v4h6v-4h8v7h9v-6h7v3h8v-6h5v8h8l7-38 5 39h5v-17q1-13 6-14 5 1 5 14v24l5 2 7 4-4 3-23 2-57-3-51 12Z"/>
@@ -301,6 +371,9 @@
     </g>
   </g>
 
+  </g>
+
+  <g id="foreground">
   <!-- The street and the cable car share a 1:8 grade. -->
   <defs>
     <g id="side-window" fill="var(--glass)">
@@ -531,5 +604,6 @@
       <use href="#bulb" x="349" y="216"/><use href="#bulb" x="385" y="199"/>
       <use href="#bulb" x="417" y="176"/>
     </g>
+  </g>
   </g>
 </svg>

@@ -14,7 +14,10 @@ export const countries = {
 }
 
 export const seasonMonths = { spring: '3–5月', summer: '6–8月', autumn: '9–11月', winter: '12–2月' }
-export const appearances = { system: '跟随系统', day: '白昼', night: '深夜' }
+export const appearances = {
+  system: '跟随系统', clock: '跟随时间',
+  dawn: '晨曦', day: '白昼', sunset: '日落', blue: '暮蓝', night: '深夜'
+}
 export const seasonKey = 'hiba-season'
 export const countryKey = 'hiba-country'
 export const appearanceKey = 'hiba-appearance'
@@ -42,17 +45,42 @@ export const saveSeason = value => savePreference(seasonKey, seasonMonths, 'auto
 export const saveCountry = value => savePreference(countryKey, countries, 'japan', value)
 export const saveAppearance = value => savePreference(appearanceKey, appearances, 'system', value)
 
+// Local wall-clock boundaries, independent of both Tokyo bookkeeping and OS dark mode.
+const lightChanges = [[5, 'dawn'], [7, 'day'], [16, 'sunset'], [18, 'blue'], [20, 'night']]
+
+export function nextPhaseBoundary(date) {
+  const next = new Date(date)
+  const hour = lightChanges.find(([hour]) => hour > date.getHours())?.[0]
+  next.setHours(hour ?? 24 + lightChanges[0][0], 0, 0, 0)
+  return next
+}
+
+function localPhase(date) {
+  let phase = 'night'
+  for (const [hour, light] of lightChanges) {
+    if (date.getHours() < hour) break
+    phase = light
+  }
+  return phase
+}
+
+export const phaseFor = theme => theme.phase ?? (theme.night ? 'night' : 'day')
+
 export function readTheme(systemDark, date = new Date()) {
   const country = readPreference(countryKey, countries, 'japan')
   const appearance = readPreference(appearanceKey, appearances, 'system')
-  const night = appearance === 'system' ? systemDark : appearance === 'night'
+  const phase = appearance === 'clock' ? localPhase(date) : appearance
+  const night = appearance === 'system' ? systemDark : phase === 'night' || phase === 'blue'
   const mode = readSeason()
   const calendar = currentSeason(date)
   const season = mode === 'auto' ? calendar : mode
-  return { country, appearance, night, mode, calendar, season }
+  const theme = { country, appearance, night, mode, calendar, season }
+  if (appearance !== 'system') theme.phase = phase
+  return theme
 }
 
 export function landscape(theme, season, moving = false) {
   const artwork = countries[theme.country].artwork
-  return `./${artwork}#${season}${theme.night ? '-night' : ''}${moving ? '' : '-still'}`
+  const phase = phaseFor(theme)
+  return `./${artwork}#${season}${phase === 'day' ? '' : '-' + phase}${moving ? '' : '-still'}`
 }

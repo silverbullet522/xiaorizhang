@@ -4,6 +4,62 @@ import { countries, landscape } from './seasons.mjs'
 
 export const percent = ratio => new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 1 }).format(ratio)
 
+// Self-contained artwork can be printed directly on a photo, a ticket or a PNG.
+export const countryCodes = { japan: 'JP', china: 'CN', usa: 'US' }
+const stamps = {
+  japan: `<path fill="#5a73ab" d="M5 41Q17 34 26 16h7Q42 34 55 41v5H5Z"/>
+    <path fill="#fffaf0" d="m20 27 6-11h7l7 12-7-5-3 7-3-7-5 7 1-5Z"/>
+    <path fill="#304975" d="m31 30 5-4 17 15H37zM5 40l9-3 17 7H5Z"/>
+    <rect x="5" y="40" width="50" height="8" fill="#67a4b8"/>
+    <rect x="12" y="36" width="36" height="9" rx="2" fill="#fff5dc" stroke="#233956"/>
+    <path stroke="#d44b38" stroke-width="2" d="M12 43h36"/>
+    <path stroke="#254769" stroke-width="3" stroke-dasharray="4 1" d="M14 39h33"/>`,
+  china: `<path fill="#629099" d="M5 37 17 28l12 11 13-13 13 11v10H5Z"/>
+    <path fill="#ce573a" d="M24 18h12v22H24Z"/>
+    <path fill="#223b53" d="m30 9 2 7q5 4 10 3-2 4-12 4t-12-4q5 1 10-3zm-5 15q-5 4-10 2 2 5 15 5t15-5q-7 1-10-2zm-2 8q-6 4-10 2 3 5 17 5t17-5q-6 2-10-2z"/>
+    <path stroke="#ffe193" stroke-width="3" stroke-dasharray="2 2" d="M25 25h10m-10 8h10"/>
+    <path fill="#40636f" d="M5 38h50v10H5z"/><path fill="#fff0d1" d="M9 40q1 4 8 4h8q6 0 8-4l-5 2H14Z"/>
+    <path stroke="#ffeba6" stroke-linecap="round" d="M36 42h8m-20 4h15"/>`,
+  usa: `<path fill="#5488a5" d="m5 34 12-5 17 10 17-12 4 2v19H5Z"/>
+    <path stroke="#b13524" fill="none" stroke-width="1.5" d="M5 30 15 18q11 25 23-7 10 12 17 12M5 39l50-8M24 29v7m6-8v7m17-17v14"/>
+    <path stroke="#dc4930" stroke-width="3" fill="none" d="M15 16v26m23-33v32m5-30v30"/>
+    <path stroke="#bd3729" stroke-width="2" d="M38 14h5m-5 6h5m-5 6h5"/>
+    <path fill="#fff5d6" d="m25 34-6 9h6zm1 0v9h4zm-8 10q6 6 14 0Z"/>`
+}
+
+const stampSky = { spring: '#ffcccf', summer: '#a1e5ec', autumn: '#ffd582', winter: '#bfd6ee' }
+
+export function postage(theme, period) {
+  const { country, season, night } = theme
+  const paper = '#fffbeb'
+  const label = t(countries[country].place)
+  const labelWidth = label.replace(/[^\x00-\x7f]/g, 'xx').length
+  const date = period.replace('-', '.')
+  const ink = night ? '#ffefca' : '#7e3329'
+  return `<svg class="airmail" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 78" width="544" height="312" aria-hidden="true" font-family="sans-serif" text-anchor="middle">
+    <g transform="translate(6 6) rotate(-6 30 33)">
+      <path d="M1 1H59V65H1Z" fill="${paper}" stroke="${paper}" stroke-width="4" stroke-dasharray="4 2"/>
+      <path fill="${stampSky[season]}" d="M5 5h50v43H5z"/>
+      <circle cx="${country === 'japan' ? 42 : 16}" cy="15" r="7" fill="#fc8051"/>
+      ${stamps[country]}
+      <path fill="none" stroke="#764e4555" d="M5 5h50v43H5z"/>
+      <text x="30" y="60" fill="#333d54" font-weight="bold" font-size="9">${countryCodes[country]} · ${period.slice(-2)}</text>
+    </g>
+    <g transform="translate(99 38) rotate(7)" fill="${ink}" stroke="${ink}" stroke-width="1.3" opacity=".9">
+      <g fill="none">
+        <path d="M-31 6q-8-4-16 0t-16 0m32 5q-8-4-16 0t-16 0m32 5q-8-4-16 0t-16 0"/>
+        <circle r="32"/><circle r="28" stroke-width=".85" stroke-dasharray="2.5 1"/>
+        <path d="M-25-9h50M-25 8h50"/>
+      </g>
+      <g stroke="none" font-weight="bold">
+        <text y="-13" font-size="8.3">${date}</text>
+        <text y="3" font-size="${Math.min(11, 94 / labelWidth).toFixed(1)}">${label}</text>
+        <text y="20" letter-spacing="1.5" font-size="8">HIBA</text>
+      </g>
+    </g>
+  </svg>`
+}
+
 export function cardText(report, categories, hidden) {
   const { annual, range, currency, income, expense, net, savings, peak, frequent, category, quiet, recorded, pending, count } = report
   const amount = value => hidden ? '••••' : money(value, currency)
@@ -33,20 +89,25 @@ async function cover(theme) {
   if (!response.ok) throw new Error('cover')
   const svg = (await response.text()).replace('<svg ', '<svg width="1200" height="714" ')
     .replaceAll(':target', '#' + target)
+  return decodeSvg(svg)
+}
+
+async function decodeSvg(svg) {
   const image = new Image()
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
   try {
     image.src = url
     await image.decode()
     return image
-  } catch (error) {
+  } finally {
     URL.revokeObjectURL(url)
-    throw error
   }
 }
 
 export async function drawPostcard(canvas, report, categories, theme, hidden) {
-  const picture = await cover(theme)
+  const [picture, stamp] = await Promise.all([
+    cover(theme), decodeSvg(postage(theme, report.range.start.slice(0, report.annual ? 4 : 7)))
+  ])
   const { period, summary, details, note, change, rate } = cardText(report, categories, hidden)
   const { annual, currency, bins } = report
   const style = getComputedStyle(document.documentElement)
@@ -88,20 +149,27 @@ export async function drawPostcard(canvas, report, categories, theme, hidden) {
   ctx.fillStyle = paper
   ctx.fillRect(0, 0, 400, 736)
   ctx.drawImage(picture, 0, 0, 400, 238)
-  URL.revokeObjectURL(picture.src)
-  const skyInk = color('sky-text')
-  text(heading, 22, 36, 14, skyInk, 650)
-  text(period, 20, 73, 28, skyInk, 800, 'left', 180)
+  // A fine dot grid and airmail border on the writing side of the card.
   ctx.save()
-  ctx.translate(74, 104)
-  ctx.rotate(-.07)
-  ctx.strokeStyle = skyInk
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  ctx.roundRect(-53, -13, 106, 26, 13)
-  ctx.stroke()
-  text(region, 0, 4, 12, skyInk, 650, 'center', 98)
+  ctx.fillStyle = ink
+  ctx.globalAlpha = .11
+  for (let x = 4; x < 400; x += 8) {
+    for (let y = 244; y < 728; y += 8) ctx.fillRect(x, y, .67, .67)
+  }
+  ctx.globalAlpha = .8
+  ctx.lineWidth = 6
+  for (let x = -4; x <= 400; x += 16) {
+    ctx.strokeStyle = x % 32 === 12 ? color('sunset') : color('bar-out')
+    ctx.beginPath()
+    ctx.moveTo(x, 739)
+    ctx.lineTo(x + 9, 731)
+    ctx.stroke()
+  }
   ctx.restore()
+  const skyInk = color('sky-text')
+  text(heading, 22, 31, 14, skyInk, 650)
+  text(period, 20, 66, 28, skyInk, 800, 'left', 180)
+  ctx.drawImage(stamp, 18, 76, 119, 68.25)
   text(t('储蓄率'), 22, 266, 13, soft)
   text(rate, 21, 301, 31, accent, 760, 'left', 214)
   text(currency, 377, 267, 14, accent, 750, 'right')

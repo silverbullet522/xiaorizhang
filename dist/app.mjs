@@ -1,6 +1,6 @@
 import {
   appearanceKey, appearances, countries, countryKey, landscape, readTheme,
-  saveAppearance, saveCountry, saveSeason, seasonKey, seasonMonths
+  saveAppearance, saveCountry, saveSeason, seasonKey, seasonMonths, phaseFor, nextPhaseBoundary
 } from './seasons.mjs'
 import {
   amountExpressionMinor, amountMinor, dateTime, directions, duplicatePreviews, importRows, monthBounds, offsetDate, planBackupRestore, statementColumns,
@@ -11,23 +11,25 @@ import {
   deleteFeature, postBill, saveCategory, saveCurrency, saveEntries, saveEntry, saveFeature, validateBackup
 } from './storage.mjs'
 import { masked, privacyKey, syncPrivacy, setPrivacy, displayMoney as money } from './privacy.mjs'
-import { sceneLayer, chooseScenery, scenery, sceneryControls, sceneryKey } from './scene.mjs'
+import { sceneLayer, chooseScenery, scenery, sceneryControls, sceneryKey, watchScenery, petCalico, calicoBadge } from './scene.mjs'
 import { journal, reportPeriod } from './journal.mjs'
 import { journalPanel, goalPanel, goalCard, periodArrows, stampCalendar } from './journal-ui.mjs'
+import { albumMarkup, bindAlbum, monthSeason, ticketNumber } from './album.mjs'
+import { trend, breakdown, bindCharts } from './charts.mjs'
 import { drawPostcard, postcardFile } from './postcard.mjs'
 import { clearQuoteCache, loadQuotes, quotesFor } from './rates.mjs'
 import {
   authorizeDrive, configureDrive, driveEvents, driveStatus, initializeDrive, pauseDrive, prepareGoogle, queueDriveSync, syncDriveNow
 } from './drive-sync.mjs'
 import { guessColumns, readFile } from './tables.mjs'
-import { allowsMotion, animateCategory, playMotion, readMeters, transitionMeters } from './motion.mjs'
+import { allowsMotion, animateCategory, playMotion, readAmounts, rollAmounts, readMeters, transitionMeters, stampSaved } from './motion.mjs'
 import { billCycles, billKey, budgetUsage, emptyFeatures, findMerchantRule, firstUnpostedDate, ledgerCsv, nextFutureBillDate } from './features.mjs'
 import { categoryName, directionLabel, formatDate, initializeLanguage, language, languageOptions, saveLanguage, t } from './i18n.mjs'
 import { iconAliases, iconChoices, iconNames } from './icons.mjs'
 import { createCategorySuggester, likelyDuplicate, parseScreenText, screenTextLimit, suggestCategory } from './screen.mjs'
 import {
-  amountMarkup, brand, breakdown, button, categoryArt, currencyOptions, dayLabel, emptyLedger, escape, icoButton, icon,
-  landmark, meterFill, option, periodDisplay, spendingWeek, summaryCards, tabs, transaction, trend
+  amountMarkup, brand, button, categoryArt, currencyOptions, dayLabel, emptyLedger, escape, icoButton, icon,
+  landmark, meterFill, option, periodDisplay, spendingWeek, summaryCards, tabs, transaction, ticketStub, budgetRoute, daySeal
 } from './ui.mjs'
 
 const byId = id => document.getElementById(id)
@@ -118,6 +120,8 @@ function applyTheme() {
   root.dataset.country = theme.country
   root.dataset.season = theme.season
   root.dataset.light = theme.night ? 'night' : 'day'
+  root.dataset.phase = phaseFor(theme)
+  root.style.setProperty('--still-landscape', `url("${landscape(theme, theme.season)}")`)
   root.style.setProperty('--landscape', `url("${landscape(theme, theme.season, allowsMotion.matches)}")`)
   const sky = getComputedStyle(root).getPropertyValue('--sky').trim()
   document.querySelector('meta[name="theme-color"]').content = sky
@@ -127,6 +131,12 @@ function applyTheme() {
   if (control) control.innerHTML = seasonControl()
   const label = byId('season-label')
   if (label) label.textContent = seasonLabel()
+  if (previousCountry !== theme.country) {
+    const stub = main.querySelector('.ticket-stub')
+    if (stub) stub.outerHTML = ticketStub(theme.country, state.range ? '' : ticketNumber(theme.country, state.month))
+    const seal = main.querySelector('.day-seal')
+    if (seal) seal.outerHTML = daySeal(theme.country)
+  }
   const layer = main.querySelector('.scene-layer')
   if (layer) layer.outerHTML = sceneLayer(scenery(), theme)
   for (const image of main.querySelectorAll('.goal-card img, .story-cover img')) image.src = landscape(theme, theme.season)
@@ -141,7 +151,7 @@ function refreshCalendar() {
   const today = tokyoNow(now).slice(0, 10)
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   const tokyoMidnight = Date.parse(`${offsetDate(today, 1)}T00:00:00+09:00`)
-  calendarTimer = setTimeout(refreshCalendar, Math.min(midnight, tokyoMidnight) - now)
+  calendarTimer = setTimeout(refreshCalendar, Math.min(midnight, tokyoMidnight, nextPhaseBoundary(now)) - now)
   applyTheme()
   const date = main.querySelector('.today-total time')
   const insights = main.querySelector('.insights')
@@ -172,7 +182,7 @@ function openSeasons() {
     </div>
     <div class="appearance-options" role="group" aria-label="${t('外观')}">
       ${Object.entries(appearances).map(([key, label]) => `<button type="button" data-action="choose-appearance" data-value="${key}">
-        ${icon(key === 'day' ? 'summer' : key, 17)}${t(label)}</button>`).join('')}
+        ${icon(({ system: 'system', clock: 'calendar', dawn: 'dusk', day: 'summer', sunset: 'dusk', blue: 'night', night: 'night' })[key], 17)}${t(label)}</button>`).join('')}
     </div>
     <div id="season-picker">
       ${choice('auto', `${icon('calendar', 20)}<span>${t('按系统日期自动切换')}</span><small id="calendar-season"></small>`)}
@@ -193,34 +203,49 @@ function openStamps(month) {
   openDialog(t('记账足迹'), stampCalendar(state.entries, month, todayTokyo(), theme))
 }
 
-function openReview(month, annual, hidden = masked) {
+function openAlbum(month, mode, hidden, bookmark) {
+  openDialog(t('旅行手账'), albumMarkup(state, theme, todayTokyo(), month, mode, hidden))
+  bindAlbum(dialog, bookmark)
+}
+
+// A postcard opened from a specific album page keeps that month's season.
+function openReview(month, annual, hidden = masked, source) {
+  const cover = source && !annual ? { ...theme, season: monthSeason(month) } : theme
   const report = journal(state.entries, state.categories, state.currency, reportPeriod(month, annual, todayTokyo()), annual, state.features.merchants)
   const labels = { month: t('月度账单'), year: t('年度账单') }
   openDialog(t('账单明信片'), `<div class="review" data-month="${month}" data-mode="${annual ? 'year' : 'month'}">
     ${tabs('review-mode', labels, annual ? 'year' : 'month')}
     ${periodArrows(month, annual, 'review-shift')}
     ${report.count ? `<canvas role="img" class="postcard" width="1200" height="2208"></canvas>` :
-      `<div class="unused-card"><img src="${landscape(theme, theme.season)}" alt=""><p>${t('此期间暂无收支')}</p></div>`}
+      `<div class="unused-card"><img src="${landscape(cover, cover.season)}" alt=""><p>${t('此期间暂无收支')}</p></div>`}
     ${errorPlaceholder}
     <div class="review-footer">
       <label><input type="checkbox" id="review-hide" ${hidden || masked ? 'checked' : ''} ${masked ? 'disabled' : ''}>${t('隐藏金额和备注')}</label>
       ${button('save-card', t('保存长图'), 'disabled', 'download', 'primary')}
     </div>
   </div>`)
+  if (source) {
+    const title = source.mode === 'tickets' ? '车票收藏册' : '年度相册'
+    const header = dialog.querySelector('.dialog-top')
+    header.insertAdjacentHTML('afterbegin', icoButton('album-back', 'left', t(title)))
+    const review = dialog.querySelector('.review')
+    reviewSources.set(review, source)
+  }
   if (report.count) {
-    byId('review-hide').onchange = () => paintReview(report)
-    paintReview(report)
+    byId('review-hide').onchange = () => paintReview(report, cover)
+    paintReview(report, cover)
   } else byId('review-hide').disabled = true
 }
 
 // Finish encoding before the tap so native sharing still has user activation on iOS.
+const reviewSources = new WeakMap()
 const postcardFiles = new WeakMap()
 dialog.addEventListener('close', () => {
   // Release the full-resolution bitmap and its encoded copy on memory-limited devices.
   if (!dialog.open) dialog.querySelector('.review')?.remove()
 })
 
-async function paintReview(report) {
+async function paintReview(report, cover) {
   const panel = dialog.querySelector('.review')
   const hidden = byId('review-hide').checked || masked
   const control = panel.querySelector('[data-action="save-card"]')
@@ -236,7 +261,7 @@ async function paintReview(report) {
   control.textContent = t('生成中…')
   formError('')
   try {
-    await drawPostcard(canvas, report, state.categories, theme, hidden)
+    await drawPostcard(canvas, report, state.categories, cover, hidden)
     if (!canvas.isConnected) return
     const period = report.range.start.slice(0, report.annual ? 4 : 7)
     const file = await postcardFile(canvas, period)
@@ -311,6 +336,7 @@ function chrome() {
       ${navLink('categories')}${navLink('settings')}`
     mobileNav.dataset.language = language
   }
+  mobileNav.style.setProperty('--active-slot', ['home', 'overview', 'add', 'categories', 'settings'].indexOf(state.view))
   for (const link of mobileNav.querySelectorAll('.nav-link')) {
     if (link.dataset.value === state.view) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
@@ -353,7 +379,7 @@ function dayCards(entries) {
     ].filter(Boolean)
     cards.push(`<article class="day-card">
       <header class="day-head${day === today ? ' today' : ''}">
-        <h3 aria-label="${dayLabel(day)}"><time datetime="${day}">${formatDate(day, 'short')}</time><span>${label}</span></h3>
+        <h3 aria-label="${dayLabel(day)}"><time datetime="${day}">${formatDate(day, 'short')}</time><span>${label}</span>${day === today ? daySeal(theme.country) : ''}</h3>
         <p>${totals.map(text => `<span>${text}</span>`).join('')}</p>
       </header>
       <div class="day-rows">${group.slice(0, remaining).map(entry => transaction(entry, state.categories, state.currency, true,
@@ -385,8 +411,9 @@ function home() {
           <div class="ticket"><div class="month-summary">
             ${pageControls()}
             <dl class="digest-stats${longest > 11 ? ' stacked' : ''}" style="--digits:${longest}">
-              ${amounts.map((value, i) => `<div><dt>${periodLabels[i]}</dt><dd><button type="button" data-action="privacy" class="veil" title="${t(masked ? '显示金额' : '隐藏金额')}">${amountMarkup(value)}</button></dd></div>`).join('')}
+              ${amounts.map((value, i) => `<div><dt>${periodLabels[i]}</dt><dd><button type="button" data-action="privacy" class="veil" data-roll="summary-${i}" title="${t(masked ? '显示金额' : '隐藏金额')}">${amountMarkup(value)}</button></dd></div>`).join('')}
             </dl>
+            ${ticketStub(theme.country, state.range ? '' : ticketNumber(theme.country, state.month))}
           </div></div>
         </section>
         ${pendingBanner(totals.pending)}
@@ -600,7 +627,9 @@ function categoryPage() {
 }
 
 function render() {
-  const previousMeters = main.dataset.view === state.view ? readMeters(main) : null
+  const sameView = main.dataset.view === state.view
+  const previousMeters = sameView ? readMeters(main) : null
+  const previousAmounts = sameView && !masked ? readAmounts(main) : null
   const previousReminder = allowsMotion.matches && state.view === 'home' && main.dataset.view === 'home'
     ? main.querySelector('.due-slot:not([data-leaving])') : null
   const reminderHeight = previousReminder?.getBoundingClientRect().height
@@ -611,6 +640,7 @@ function render() {
   placeLedgerCategoryChildren()
   syncSelection()
   transitionMeters(main, previousMeters)
+  rollAmounts(main, previousAmounts)
   transitionDueReminder(previousReminder, reminderHeight)
 }
 
@@ -1332,6 +1362,7 @@ function budgetRows(budgets, categorized = false) {
     const amount = value => money(value, budget.currency)
     const label = categorized ? importCategoryLabel(budget.categoryId) : budget.currency
     const over = budget.remaining < 0
+    const used = Math.min(budget.spent / budget.minor, 1)
     const status = over ? t('超出 {0}', amount(-budget.remaining)) : t('剩余 {0}', amount(budget.remaining))
     return `<li class="budget-line${over ? ' over-budget' : ''}">
       ${categorized ? `<div class="budget-category">${escape(label)} <small>${budget.currency}</small></div>` : ''}
@@ -1340,8 +1371,9 @@ function budgetRows(budgets, categorized = false) {
         <strong>${status}</strong>
       </div>
       <span class="budget-track" role="progressbar" aria-label="${escape((categorized ? label : t('总预算')) + ' · ' + budget.currency)}"
-        aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(budget.spent / budget.minor, 1) * 100)}" aria-valuetext="${escape(status)}">
-        ${meterFill(`budget:${budget.id}`, Math.min(budget.spent / budget.minor, 1))}</span>
+        aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(used * 100)}" aria-valuetext="${escape(status)}">
+        ${meterFill(`budget:${budget.id}`, used)}
+        ${categorized ? '' : budgetRoute(used)}</span>
       ${budget.pending ? `<small>${t('{0} 笔待换算', budget.pending)}</small>` : ''}
     </li>`
   }).join('')}</ul>`
@@ -1944,7 +1976,14 @@ async function submitEntry(form, control) {
       return
     }
   }
-  if (!repeat && dialog.open && byId('entry-form') === form) dialog.close()
+  const active = () => dialog.open && byId('entry-form') === form
+  const firstToday = !previous && entry.at.startsWith(todayTokyo()) &&
+    !state.entries.some(item => item.at.startsWith(entry.at.slice(0, 10)))
+  const visitor = firstToday && scenery().cat !== 'off' ? calicoBadge() : ''
+  if (!repeat && active()) {
+    await stampSaved(form, landmark(theme.country), visitor)
+    if (active()) dialog.close()
+  }
   if (!previous && !within(entry, period())) {
     state.month = entry.at.slice(0, 7)
     state.range = null
@@ -1955,8 +1994,9 @@ async function submitEntry(form, control) {
     const row = main.querySelector(`.transaction[data-value="${CSS.escape(id)}"]`)
     playMotion(row, [{ opacity: .25, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }], 200)
   }
-  if (repeat && dialog.open && byId('entry-form') === form) {
+  if (repeat && active()) {
     openEntry()
+    stampSaved(byId('entry-form'), landmark(theme.country), visitor, true)
     const key = byId('entry-form').querySelector('.key-save')
     key.classList.add('saved-entry-key')
     key.insertAdjacentHTML('afterbegin', icon('check', 16))
@@ -2040,6 +2080,15 @@ const actions = {
   seasons: openSeasons,
   privacy: togglePrivacy,
   scenery: openScenery,
+  'pet-calico': (_, control) => petCalico(control),
+  album: ({ month, value, hidden }) => openAlbum(month || state.month, value, hidden === '1' || masked),
+  'album-review': ({ month, value, hidden }, control) => openReview(month, value === 'year', hidden === '1' || masked, {
+    month, mode: control.classList.contains('souvenir') ? 'tickets' : 'year', page: value === 'year' ? month.slice(0, 4) : month
+  }),
+  'album-back': () => {
+    const source = reviewSources.get(dialog.querySelector('.review'))
+    if (source) openAlbum(source.month, source.mode, byId('review-hide').checked, source.page)
+  },
   'scene-option': ({ group, value }) => {
     chooseScenery(group, value)
     applyTheme()
@@ -2054,8 +2103,14 @@ const actions = {
     actions['drill-day']({ start: value, end: value })
   },
   review: ({ value }) => openReview(state.month, value === 'year'),
-  'review-mode': ({ value }, control) => openReview(control.closest('.review').dataset.month, value === 'year', byId('review-hide').checked),
-  'review-shift': ({ value }, control) => openReview(value, control.closest('.review').dataset.mode === 'year', byId('review-hide').checked),
+  'review-mode': ({ value }, control) => {
+    const review = control.closest('.review')
+    openReview(review.dataset.month, value === 'year', byId('review-hide').checked, reviewSources.get(review))
+  },
+  'review-shift': ({ value }, control) => {
+    const review = control.closest('.review')
+    openReview(value, review.dataset.mode === 'year', byId('review-hide').checked, reviewSources.get(review))
+  },
   'save-card': saveCard,
   'choose-country': ({ value }) => {
     saveCountry(value)
@@ -2104,6 +2159,11 @@ const actions = {
     control.disabled = true
     try {
       await deleteEntry(value)
+      const row = control.closest('.transaction-swipe')
+      if (row) await playMotion(row, [
+        { height: row.offsetHeight + 'px', opacity: 1 },
+        { height: '0px', opacity: 0, transform: 'translateX(-12px)' }
+      ], 155)?.finished.catch(() => {})
       if (dialog.open && byId('entry-form')?.dataset.id === value) dialog.close()
       await reload()
       toast(t('流水已删除'))
@@ -2606,6 +2666,11 @@ function applyLanguage() {
 
 async function start() {
   initializeLanguage()
+  watchScenery()
+  bindCharts(main)
+  const pinHeader = () => root.classList.toggle('scrolled', window.scrollY > 8)
+  window.addEventListener('scroll', pinHeader, { passive: true })
+  pinHeader()
   refreshCalendar()
   darkMode.addEventListener('change', applyTheme)
   allowsMotion.addEventListener('change', applyTheme)
@@ -2613,8 +2678,8 @@ async function start() {
     if ([seasonKey, countryKey, appearanceKey, sceneryKey, null].includes(event.key)) applyTheme()
     if ((event.key === privacyKey || event.key === null) && syncPrivacy()) {
       const review = dialog.open && dialog.querySelector('.review')
-      if (review) openReview(review.dataset.month, review.dataset.mode === 'year', byId('review-hide').checked)
-      else if (dialog.open && !dialog.querySelector('form') && dialog.querySelector('.goal-card, .feature-row')) dialog.close()
+      if (review) openReview(review.dataset.month, review.dataset.mode === 'year', byId('review-hide').checked, reviewSources.get(review))
+      else if (dialog.open && !dialog.querySelector('form') && dialog.querySelector('.goal-card, .feature-row, .travel-album')) dialog.close()
       render()
     }
   })

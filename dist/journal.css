@@ -28,8 +28,6 @@
   .scene-layer .sway { animation: sway 3s ease-in-out infinite alternate }
   .scene-layer .twinkle { animation: flicker 1.8s ease-in-out infinite alternate }
   .scene-layer .sky-burst { animation: sparks 5.3s ease-out infinite }
-  .scene-layer .blink { animation: blink 6s infinite }
-  .digest-today .visitor.visit { animation: visit 27s ease-in-out infinite }
 }
 @keyframes weather { to { transform: translateY(250px) } }
 @keyframes sway { from { transform: rotate(-7deg) } to { transform: rotate(7deg) } }
@@ -39,12 +37,6 @@
   8% { opacity: 1 }
   39%, 100% { stroke-dashoffset: -27; opacity: 0; transform: translateY(5px) }
 }
-@keyframes blink { 0%, 92%, 97%, 100% { transform: scaleY(1) } 95% { transform: scaleY(.06) } }
-@keyframes visit {
-  0%, 8%, 58%, 100% { transform: translateY(50px) }
-  13%, 52% { transform: translateY(0) }
-}
-
 /* Travel diary */
 .journal-panel {
   display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px;
@@ -63,13 +55,18 @@
   color: var(--sky-text); background: var(--sky); position: relative; border-radius: var(--radius);
   isolation: isolate; overflow: hidden; container-type: inline-size;
 }
-.story-cover { align-self: stretch; min-width: 0 }
-.story-cover img { position: absolute; bottom: 0; width: 100%; height: auto; aspect-ratio: 420/250; z-index: -1 }
-.story-cover > div { min-height: max(60cqi, 225px); padding: 4cqi 5cqi 26cqi; display: grid; justify-items: start; gap: 6px }
+.story-cover { align-self: stretch; min-width: 0; display: grid; grid-template-rows: 1fr auto; box-shadow: var(--edge) }
+.story-cover img { position: absolute; bottom: 52px; width: 100%; height: auto; aspect-ratio: 420/250; z-index: -1 }
+.story-cover > div { min-height: max(60cqi, 225px); padding: 4cqi 5cqi 25cqi; display: grid; justify-items: start; align-content: start; gap: 6px }
 .story-cover span { font-size: 12px; opacity: .8; letter-spacing: .08em }
 .story-cover h2 { font-size: clamp(17px,5cqi,23px); line-height: 1.15; margin-bottom: 6px }
 .story-cover button { background: color-mix(in srgb, var(--surface) 82%, transparent); border: 0; min-height: 37px; padding: 5px 12px; font-size: 13px; color: var(--ink); flex-direction: row-reverse }
 .story-cover button:hover { background: var(--surface) }
+.story-cover footer { display: flex; align-items: center; background: var(--surface); height: 52px; border-top: 1px dashed var(--line-strong) }
+.story-cover footer button { flex: 1; padding-inline: 4px; flex-direction: row; border-radius: 0; gap: 6px; font-weight: 600; color: var(--link); white-space: normal; min-height: 44px }
+.story-cover footer::before { content: ""; order: 1; border-left: 1px solid var(--line); height: 23px }
+.story-cover footer button:last-child { order: 2 }
+.story-cover footer button:hover { background: var(--surface-2) }
 .journal-period { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px }
 .journal-period strong { font-weight: 680; font-size: 16px }
 .journal-period .icon-button { background: var(--surface-2) }
@@ -125,7 +122,7 @@
 @media (max-width: 735px) {
   .journal-panel { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px }
   .story-cover > div { min-height: 148px; gap: 5px; padding: 14px 16px 16px }
-  .story-cover img { right: 0; height: 100%; width: auto; max-width: 82%; mask-image: linear-gradient(90deg,transparent,black 43%) }
+  .story-cover img { right: 0; height: calc(100% - 52px); width: auto; max-width: 82%; mask-image: linear-gradient(90deg,transparent,black 43%) }
   .story-cover span { display: none }
   .goal-card { gap: 9px }
   .stamp-grid { gap: 3px }

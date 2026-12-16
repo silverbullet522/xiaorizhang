@@ -65,6 +65,10 @@ export function journalPanel(state, today, theme) {
       <div><span>${t('小日账')}</span><h2>${t('账单明信片')}</h2>
       ${button('review', t('月度账单'), 'data-value="month"', 'right')}
       ${button('review', t('年度账单'), 'data-value="year"', 'right')}</div>
+      <footer>
+        ${button('album', t('年度相册'), 'data-value="year"', 'album')}
+        ${button('album', t('车票收藏册'), 'data-value="tickets"', 'tickets')}
+      </footer>
     </section></div>`
 }
 

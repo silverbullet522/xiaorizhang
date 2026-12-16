@@ -1,0 +1,117 @@
+/* A two-ink daily profile with a draggable reading line. */
+.flow-report, .share-report { min-width: 0; container-type: inline-size }
+.flow-report .panel-head, .share-report .panel-head { flex-wrap: wrap }
+.flow-report .panel-head > div:first-child { flex: 1 1 180px }
+.flow-report .inline-actions { gap: 0 }
+.flow-income { --series: var(--bar-in); color: var(--series) }
+.flow-expense { --series: var(--bar-out); color: var(--series) }
+/* Keep the two series distinct in the green Jiangnan palettes. */
+[data-country="china"]:is([data-season="spring"], [data-season="summer"]) .flow-income { --series: #c98942 }
+[data-country="china"][data-light="night"]:is([data-season="spring"], [data-season="summer"]) .flow-income { --series: #ffc775 }
+.flow-detail {
+  display: grid; grid-template-columns: auto 1fr 1fr auto; gap: clamp(5px, 2.5cqi, 16px); align-items: center; width: 100%;
+  padding: 11px clamp(8px, 3.2cqi, 19px); text-align: left; background: var(--surface-2); border: 0; border-radius: 14px;
+}
+.flow-detail:disabled { opacity: 1 }
+.flow-detail:disabled svg { visibility: hidden }
+.flow-detail > span { display: grid; align-self: start; min-width: 0; gap: 2px }
+.flow-detail > span:nth-child(2) { padding-left: clamp(7px, 3cqi, 17px); border-left: 1px solid var(--line-strong) }
+.flow-detail small { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted) }
+.flow-detail small:is(.flow-income, .flow-expense)::before {
+  content: ""; display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--series); flex: none;
+}
+.flow-detail small.flow-expense::before { border-radius: 2px }
+.flow-detail strong { font-size: clamp(13px, 4cqi, 17px); line-height: 1.35; font-weight: 670; overflow-wrap: anywhere }
+.flow-detail .flow-date { color: var(--link) }
+.flow-detail svg { color: var(--link) }
+.flow-body {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; margin: 23px 5px 2px 0;
+  font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1;
+}
+.flow-scale { display: flex; flex-direction: column; justify-content: space-between; text-align: right; margin-block: -.5em }
+.flow-plot { position: relative; height: clamp(148px, 39cqi, 207px); border-bottom: 1px solid var(--line-strong) }
+.flow-plot::before, .flow-plot::after { content: ""; position: absolute; inset: 0 0 auto; height: 33.333%; border-block: 1px dashed var(--line) }
+.flow-plot::after { top: 33.333%; border-top: none; z-index: 0 }
+.flow-plot::before, .flow-plot::after { pointer-events: none }
+.flow-plot > svg, .flow-empty, .flow-days { z-index: 1 }
+.flow-plot > svg { position: absolute; width: 100%; height: 100%; overflow: visible }
+.flow-days { position: absolute; inset: 0; display: flex; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none }
+.flow-slot {
+  position: relative; flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: transparent;
+  color: var(--link); cursor: crosshair; outline-offset: 1px;
+}
+.flow-slot[data-action] { cursor: pointer }
+.flow-slot[tabindex="0"]::before { content: ""; position: absolute; left: 50%; inset-block: 0; border-left: 1px dashed currentColor; opacity: .65 }
+.flow-slot i {
+  position: absolute; pointer-events: none; left: 50%; transform: translate(-50%,50%); width: 5px; height: 5px;
+  background: currentColor; border-radius: 50%;
+}
+.flow-slot i.flow-expense { border-radius: 1.5px }
+.flow-slot[tabindex="0"] i { width: 11px; height: 11px; border: 2px solid var(--surface); box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent) }
+.flow-slot[tabindex="0"] i.flow-expense { border-radius: 4px }
+.flow-labels { grid-column: 2; display: flex; justify-content: space-between }
+.flow-labels span:only-child { margin-inline: auto }
+.flow-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px }
+@container (max-width: 310px) {
+  .flow-detail { grid-template-columns: 1fr 1fr auto; gap: 5px 10px }
+  .flow-detail > span:first-child { grid-column: 1 / 3; display: flex; align-items: baseline; gap: 7px }
+  .flow-detail > span:nth-child(2) { padding: 0; border: 0 }
+  .flow-detail svg { grid-column: 3; grid-row: 1 / 3 }
+}
+
+/* The ring uses the same category colors as its legend and surrounds the total with compass ticks. */
+.share-body { display: grid; align-items: center; gap: 14px }
+.share-dial { position: relative; width: min(184px, 70%); margin-inline: auto; container-type: inline-size }
+.share-dial svg { width: 100%; height: auto; aspect-ratio: 1 }
+.share-dial > div {
+  position: absolute; inset: 23%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; text-align: center; pointer-events: none; line-height: 1.25;
+}
+.share-dial span { font-size: clamp(10px, 7cqi, 12px); color: var(--muted) }
+.share-dial strong {
+  max-width: 100%; font-size: clamp(11px, min(11cqi, 85cqi / var(--digits)), 21px); font-weight: 730;
+  letter-spacing: -.028em; overflow-wrap: anywhere;
+}
+.share-arcs > * { stroke: color-mix(in srgb, var(--slice) 86%, var(--surface)); stroke-width: 28; cursor: pointer }
+.share-list { min-width: 0; align-self: center }
+.share-family + .share-family { border-top: 1px solid var(--line) }
+.share-row {
+  display: grid; align-items: center; grid-template-columns: 29px minmax(2.5em, 1fr) fit-content(46%) auto;
+  font-size: 14px; font-weight: 560; width: 100%; min-height: 46px; border-radius: 10px;
+  padding: 6px 3px; gap: 7px; text-align: left; background: transparent; border: 0; line-height: 1.3;
+}
+.share-row .category-icon {
+  width: 29px; height: 29px; border-radius: 10px; background: color-mix(in srgb, var(--slice) 16%, transparent);
+  color: color-mix(in srgb, var(--slice) 80%, var(--ink));
+}
+.share-title { overflow-wrap: anywhere }
+.share-row strong { font-weight: 650; text-align: right; overflow-wrap: anywhere }
+.share-row small { color: var(--muted); font-size: 12px; font-weight: 500; min-width: 6ch; text-align: right; font-variant-numeric: tabular-nums }
+.subshare { color: var(--muted); font-weight: 450; font-size: 13px; min-height: 44px }
+.subshare strong { font-weight: 490 }
+.subshare i {
+  justify-self: center; width: 9px; height: 10px; border: 0 solid var(--line-strong);
+  border-width: 0 0 1px 1px; border-radius: 0 0 0 5px; margin: -5px -6px 0 0;
+}
+.share-empty { display: grid; justify-items: center; align-content: center; gap: 12px; min-height: 178px; font-size: 13px; color: var(--muted) }
+.share-empty svg { color: var(--bar-out) }
+@container (min-width: 429px) {
+  .share-body { grid-template-columns: minmax(136px, 36%) minmax(0, 1fr) }
+  .share-dial { width: min(196px, 100%) }
+}
+@media (min-width: 1021px) {
+  .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .share-list { max-height: 309px; overflow: auto; scrollbar-width: thin }
+}
+@media (hover: hover) {
+  .flow-detail:enabled:hover { background: var(--brand-soft) }
+  .share-row:hover { background: var(--hover) }
+  .share-arcs > :hover { stroke: var(--slice); stroke-width: 34 }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flow-plot > svg { animation: draw-flow .35s ease-out }
+  .share-dial > svg { animation: reveal-dial .38s ease-out }
+  .share-arcs > * { transition: stroke-width .15s ease }
+}
+@keyframes draw-flow { from { clip-path: inset(-8px 100% -8px -8px) } to { clip-path: inset(-8px) } }
+@keyframes reveal-dial { from { transform: rotate(-12deg) scale(.94); opacity: .4 } }

@@ -1,6 +1,6 @@
 import { icon } from './ui.mjs'
 import { t } from './i18n.mjs'
-import { landscape } from './seasons.mjs'
+import { landscape, phaseFor } from './seasons.mjs'
 
 export const sceneryKey = 'hiba-scenery'
 const choices = {
@@ -48,7 +48,7 @@ export function sceneryControls(theme, prefs) {
       <div class="scene-choices">${Object.entries(values).map(([value, title]) =>
         `<button type="button" data-action="scene-option" data-group="${key}" data-value="${value}" aria-pressed="${value === prefs[key]}">
         ${symbols[value] ? icon(symbols[value], 16) : ''}${t(title)}</button>`).join('')}</div></fieldset>`).join('')}
-    <p class="fine">${t('节日按设备日期切换。小猫从旧金山出发，偶尔到日本和江南串门。')}</p>
+    <p class="fine">${t('节日按设备日期切换。试着轻点风景里的三花猫。')}</p>
   </div>`
 }
 
@@ -77,14 +77,99 @@ function ornament(event) {
       <path fill="#fff7be" d="M0-6 2-2 6 0 2 2 0 6-2 2-6 0-2-2Z"/></g></g>`).join('')
 }
 
-const cat = `<path fill="none" stroke="#67382c" stroke-width="5" stroke-linecap="round" d="M8 15q16 7 17-4"/>
-  <path fill="#fffbeb" stroke="#543b43" stroke-width="1.2" d="M-10 17q-3-8 3-11-9-2-5-13l1-9 7 5h8l7-5 1 9Q16 4 7 6q6 3 3 11Z"/>
-  <path fill="#ed853b" d="M-12-6l2-9 6 5-3 5Zm3 15 4 1v6h-5Z"/><path fill="#373045" d="m4-10 6-5 2 9-6 1Z"/>
-  <g class="blink" stroke-linecap="round" stroke="#392736" stroke-width="2.3"><path d="M-6-3v2M6-3v2"/></g>
-  <path fill="#ed7d7c" d="M-2 0h4L0 2Z"/><path d="M-8 6q8 3 16 0" fill="none" stroke="#ca3a36" stroke-width="2.4"/><circle cy="9" r="2" fill="#ffc948"/>`
+const ears = `<path fill="#fff7e4" stroke="#4a3342" stroke-width="1.4" stroke-linejoin="round"
+  d="M-14-4l.7-12q0-2 2-1l7 6q5-1 9 0l7-5q1-1 1.5 1L14-3q3 12-14 12Q-17 9-14-4Z"/>
+  <path fill="#f18a30" d="m-13.5-4 .9-12.7 9 6q-3 8-10 6.7M-12-3l2 1-2 1Z"/>
+  <path fill="#433246" d="M4-10.7 12-16l1.5 13Q8-2 4-10.7Z"/>
+  <path fill="#ffb48c" d="m-11-12 3 3-3 1Zm21 .5-3 3 3 1Z"/>
+  <path stroke="#fba98f" stroke-width="2" stroke-linecap="round" d="M-11 2h2M9 2h2"/>`
+
+const face = `<path fill="#c66058" d="M-2 .5q2-1 4 0L0 3Z"/>
+  <path d="M-3 3q1.2 2 3-.3Q1.8 5 3 3" fill="none" stroke="#513545" stroke-width="1.1" stroke-linecap="round"/>`
+const happy = '<path fill="none" stroke="#3c2838" stroke-width="1.8" stroke-linecap="round" d="M-9 0q2.5-4 5 0M4 0q2.5-4 5 0"/>'
+
+export function calicoBadge() {
+  return `<svg aria-hidden="true" viewBox="-17 -19 34 31" width="32" height="30">${ears}${happy}${face}</svg>`
+}
+
+function rainShelter(country) {
+  const color = { japan: '#387394', usa: '#cb473e', china: '#344961' }[country]
+  return `<g class="shelter" stroke="#4f3940" stroke-width="1.2">
+    <path stroke-width="2.4" d="M-22-20V17M22-20V17"/>
+    <path fill="${color}" d="M-27-19Q-15-20-12-29h24q5 9 15 10v2h-54Z"/>
+    <path fill="none" stroke="#fff1c5" d="M-26-18h52m-39-10h26"/>
+    <path stroke="#d3efff" stroke-linecap="round" d="M-26-15v2m52-2v4"/>
+  </g>`
+}
+
+function calico(prefs, theme) {
+  if (prefs.cat === 'off') return ''
+  const sleeping = phaseFor(theme) === 'night'
+  const scarf = theme.season === 'winter' || prefs.weather === 'snow'
+  const kind = theme.country === 'usa' ? 'resident' : 'visitor'
+  return `<button class="journey-cat ${kind} ${prefs.cat}${sleeping ? ' asleep' : ''}"
+    type="button" data-action="pet-calico" aria-label="${t('摸摸三花猫')}">
+    <svg aria-hidden="true" viewBox="-30 -39 60 60">
+      <ellipse cx="3" cy="17" rx="19" ry="3" fill="#231837" opacity=".34"/>
+      ${prefs.weather === 'rain' ? rainShelter(theme.country) : ''}
+      <g class="kitten">
+        <g class="cat-tail" stroke-linecap="round" fill="none">
+          <path stroke="#513545" stroke-width="6" d="M6 14q17 7 19-6"/>
+          <path stroke="#f6953b" stroke-width="4" d="M6 14q17 7 19-6"/>
+          <path stroke="#513545" stroke-width="4.6" d="M24 11q.7-1 1-3"/>
+        </g>
+        <path d="M-11 16Q-14 3 0 2q14 1 11 14z" stroke="#4a3342" stroke-width="1.4" fill="#fff6dd"/>
+        <path d="M5 6q6 1 6 9H5Z" fill="#f18a30"/>
+        <path d="M-4 14v2m8-2v2" stroke="#75443b" stroke-linecap="round"/>
+        ${scarf ? `<path fill="#e03b2c" stroke="#972138" stroke-width="1" d="M-11 6Q0 9 11 6v4l-5 1 4 6H5l-3-6-13-1Z"/>
+          <path stroke="#fff1cf" d="M-7 8h2m10 7 3-1"/>` :
+          '<path d="M-9 7q9 3 18 0" stroke="#db443b" stroke-width="2.8"/><circle fill="#ffc43e" cy="11" r="2.4"/>'}
+        <g class="cat-head">
+          ${ears}
+          <path class="sleepy-eyes" fill="none" stroke="#3c2838" stroke-width="1.8" stroke-linecap="round" d="M-9-1q2.5 3 5 0M4-1q2.5 3 5 0"/>
+          <g class="cat-eyes" fill="#382436">
+            <ellipse cx="-6.4" cy="-1.5" rx="1.9" ry="2.7"/><ellipse cx="6.4" cy="-1.5" rx="1.9" ry="2.7"/>
+            <path stroke="#fff" stroke-linecap="round" d="M-7-2.5h.1m12.7 0h.1"/>
+          </g>
+          <g class="cat-smile">${happy}</g>
+          ${face}
+        </g>
+        <path class="curl" fill="#f48941" stroke="#513545" stroke-width="1.1" d="M14 13Q9 10-3 13q-5 1-3 4t21 0Z"/>
+      </g>
+      <path class="sleep-sign" stroke="#fff4cb" stroke-linejoin="round" stroke-width="1.6" fill="none" d="M12-10h5l-5 5h5m1-14h7l-7 6h7"/>
+      <path class="cat-heart" fill="#f45664" stroke="#fff3e6" stroke-width="1.4" d="M0-22q-13-8-6-12 3-2 6 2 4-5 7-1 4 5-7 11Z"/>
+    </svg></button>`
+}
+
+const petTimers = new WeakMap()
+
+export function petCalico(control) {
+  const tricks = ['wink', 'wave', 'stretch'].filter(value => value !== control.dataset.trick)
+  control.dataset.trick = tricks[Math.floor(Math.random() * tricks.length)]
+  clearTimeout(petTimers.get(control))
+  petTimers.set(control, setTimeout(() => delete control.dataset.trick, 1550))
+}
+
+export function watchScenery() {
+  const enabled = matchMedia('(max-width: 735px) and (prefers-reduced-motion: no-preference)')
+  let frame
+  let previous
+  function update() {
+    frame = null
+    const offset = enabled.matches ? Math.min(22, Math.max(0, window.scrollY * .105)) : 0
+    if (offset === previous) return
+    previous = offset
+    document.documentElement.style.setProperty('--scenery-offset', offset.toFixed(1) + 'px')
+  }
+  window.addEventListener('scroll', () => {
+    if (!frame && enabled.matches) frame = requestAnimationFrame(update)
+  }, { passive: true })
+  enabled.addEventListener('change', update)
+  update()
+}
 
 export function sceneLayer(prefs, theme) {
-  const { weather, event, cat: mode } = prefs
+  const { weather, event } = prefs
   const rain = weather === 'rain'
   const particles = rain || weather === 'snow' ? [0,1,2].map(layer => {
     const pattern = Array.from({ length: rain ? 64 : 32 }, (_, i) => {
@@ -95,8 +180,13 @@ export function sceneLayer(prefs, theme) {
     return `<g class="fall" style="--speed:${rain ? 1.5-layer*.26 : 12-layer*2}s" stroke="white" stroke-linecap="round" stroke-width="${rain ? .8+layer*.26 : 1.7+layer*.86}" opacity="${rain ? .52 : .87}">
       <path d="${pattern}"/><path transform="translate(0 -250)" d="${pattern}"/></g>`
   }).join('') : ''
-  return `<div class="scene-layer" data-weather="${weather}" aria-hidden="true"><svg viewBox="0 0 420 250" preserveAspectRatio="none">
-    ${particles}${ornament(event)}
-    ${mode !== 'off' && theme.country !== 'usa' ? `<g transform="translate(${theme.country === 'japan' ? 357 : 378} 208)"><g class="visitor ${mode}">${cat}</g></g>` : ''}
-    </svg></div>`
+  const art = landscape(theme, theme.season, true)
+  return `<div class="scene-layer" data-weather="${weather}">
+    <div class="far-plane" style="--art:url('${art}-far')"></div>
+    <div class="close-plane" style="--art:url('${art}-close')"></div>
+    <svg viewBox="0 0 420 250" preserveAspectRatio="none" aria-hidden="true">
+      ${particles}${ornament(event)}
+    </svg>
+    ${calico(prefs, theme)}
+  </div>`
 }

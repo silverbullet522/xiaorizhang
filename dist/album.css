@@ -1,0 +1,110 @@
+/* Bound pages and the souvenir ticket drawer */
+.travel-album {
+  --paper-grid: radial-gradient(circle, color-mix(in srgb, var(--link) 12%, transparent) .7px, transparent .9px) 0 0/9px 9px;
+  container-type: inline-size;
+}
+.travel-album .tabs { display: flex; justify-content: center; gap: 18px }
+.travel-album .tab { font-size: clamp(13px, 4cqi, 15px) }
+.travel-album .journal-period { margin: 6px 0 }
+.album-pager, .album-headline, .album-notes > div, .souvenir-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.album-photos {
+  position: relative; display: flex; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 16px;
+}
+.album-photos::-webkit-scrollbar { display: none }
+@media (prefers-reduced-motion: no-preference) {
+  .album-photos { scroll-behavior: smooth }
+}
+.album-page {
+  scroll-snap-align: center; scroll-snap-stop: always; flex: 0 0 100%; min-width: 0;
+  display: flex; padding: 9px 3px 6px;
+}
+.album-sheet {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: clamp(12px, 4cqi, 18px);
+  background: var(--paper-grid), color-mix(in srgb, var(--surface) 65%, var(--surface-2));
+  border: 1px solid var(--line-strong); border-radius: 12px 17px 17px 12px;
+  box-shadow: inset 5px 0 4px -2px color-mix(in srgb, var(--mountain) 19%, transparent), 1px 3px var(--line);
+}
+.album-photo { position: relative; color: var(--sky-text) }
+.album-photo img, .album-empty img { display: block; width: 100%; height: auto; border-radius: 7px }
+.album-photo::after {
+  content: ""; position: absolute; top: -9px; left: 37%; width: 26%; height: 19px; transform: rotate(3deg);
+  background: repeating-linear-gradient(45deg, #fff2d9b0 0 4px, #fde4b3bd 4px 8px);
+  box-shadow: 0 1px 2px #6e4e3330;
+}
+.album-photo > div { position: absolute; inset: 7% 5% }
+.album-photo h3 {
+  font-family: Georgia, "Songti SC", serif; font-size: clamp(20px, 7cqi, 30px);
+  line-height: 1.2; letter-spacing: -.02em; font-weight: 700;
+}
+.album-photo .airmail { margin-top: 2%; width: 36%; height: auto }
+.album-headline { flex-wrap: wrap; gap: 4px }
+.album-headline strong { color: var(--link); font-size: clamp(16px, 4.8cqi, 20px) }
+.album-headline span, .album-sheet dt { font-size: 12px; color: var(--muted) }
+.album-totals {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+  padding-block: 10px; border-block: 1px dashed var(--line-strong);
+}
+.album-totals > div { display: grid; align-content: space-between }
+.album-sheet dd { font-weight: 650; font-size: clamp(12px, 3.9cqi, 16px); overflow-wrap: anywhere }
+.album-notes { display: grid; gap: 5px; margin-bottom: auto }
+.album-notes dd { max-width: 48%; text-align: right; font-size: 13px }
+.album-totals.album-notes { grid-template-columns: 1fr; margin-bottom: 0 }
+.album-totals.album-notes > div { display: flex }
+.album-totals.album-notes dd { max-width: 65% }
+.album-sheet .button { min-height: 42px; border-color: transparent; color: var(--link); background: var(--brand-soft) }
+.album-pager { margin-top: 4px; position: sticky; bottom: 0; background: var(--surface); padding-block: 4px }
+.album-pager .icon-button { background: var(--surface-2) }
+.album-pager span { color: var(--muted); font-size: 13px; text-align: center }
+.album-pager b { display: inline-block; margin-left: 10px; color: var(--ink); font-variant-numeric: tabular-nums }
+.album-empty { display: grid; gap: 16px; justify-items: center; padding-block: 6px; color: var(--muted); text-align: center }
+.album-empty img { border-radius: 16px }
+.souvenir-book { display: grid; gap: 14px; margin-top: 14px }
+.souvenir[data-tint="spring"] { --ticket-ink: #a53b65 }
+.souvenir[data-tint="summer"] { --ticket-ink: #106971 }
+.souvenir[data-tint="autumn"] { --ticket-ink: #ad4a2b }
+.souvenir[data-tint="winter"] { --ticket-ink: #435f98 }
+.souvenir {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 36%; padding: 0; width: 100%;
+  overflow: hidden; text-align: left; color: var(--ink); border-radius: 14px; border: 1px solid var(--line-strong);
+  background: var(--paper-grid), color-mix(in srgb, var(--surface) 65%, var(--surface-2));
+}
+.souvenir::before, .souvenir::after {
+  content: ""; position: absolute; width: 20px; height: 20px; border-radius: 50%;
+  left: calc(64% - 10px); border: 1px solid var(--line-strong); background: var(--surface);
+}
+.souvenir::before { top: -11px }
+.souvenir::after { bottom: -11px }
+.souvenir-trip { display: grid; min-width: 0; gap: 5px; padding: 0 clamp(12px, 4cqi, 20px) 12px; overflow-wrap: anywhere }
+.souvenir-banner {
+  background: var(--ticket-ink); color: white; font-size: 13px; font-weight: 600;
+  padding: 6px clamp(12px, 4cqi, 20px); margin-inline: clamp(-20px, -4cqi, -12px);
+}
+.souvenir-trip strong {
+  display: flex; align-items: center; gap: 5px; margin-top: 5px;
+  font-size: clamp(14px, 4.6cqi, 19px); line-height: 1.2;
+}
+.souvenir-trip strong svg { color: var(--sunset) }
+.souvenir-log { font-size: 12px; color: var(--ink-2) }
+.souvenir-serial { color: var(--link); font: 650 12px ui-monospace, monospace; letter-spacing: .08em }
+.souvenir-stub {
+  display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--ticket-ink) 16%, var(--surface)); border-left: 1px dashed var(--mountain); padding: 6px;
+}
+.souvenir-stub .airmail { width: min(100%, 132px); height: auto; transform: rotate(3deg) }
+.souvenir-stub span {
+  height: 17px; width: 78%; opacity: .67;
+  background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 3px, currentColor 3px 5px,
+    transparent 5px 6px, currentColor 6px 7px, transparent 7px 10px, currentColor 10px 14px, transparent 14px 16px);
+}
+@media (hover: hover) {
+  button.souvenir:hover { border-color: var(--link) }
+}
+@media (max-height: 760px), (min-width: 736px) {
+  .album-photos { max-width: 385px; margin-inline: auto }
+  .album-sheet { gap: 7px; padding: 12px }
+  .album-totals { padding-block: 6px }
+  .album-pager { margin-top: 0 }
+}
