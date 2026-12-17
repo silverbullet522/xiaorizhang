@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { withQuotes } from '../dist/core.mjs'
 import { emptyReplica, mergeLedgerChanges, mergeReplicas, readReplica, replicaLedger } from '../dist/sync-ledger.mjs'
+
+// Exercise the same backup validation as Drive without opening the browser database.
+globalThis.indexedDB = { open: () => ({}) }
+const { backupDocument, validateBackup } = await import('../dist/storage.mjs')
+delete globalThis.indexedDB
 
 const fresh = () => replicaLedger(emptyReplica())
 const entry = (id, note = id, sourceKey = null) => ({ id, direction: 'expense', note, sourceKey, categoryId: null })
@@ -24,6 +30,35 @@ test('同来源流水只出现一次，删除标记不会在合并旧版本时�
   assert.equal(replicaLedger(merged).entries.length, 1)
   const removed = sync(merged, { ...replicaLedger(merged), entries: [] }, [merged])
   assert.deepEqual(replicaLedger(mergeReplicas([a, b, removed])).entries, [])
+})
+
+test('独立账本和工资模板经过换算、备份及云同步仍保留归属，可将流水移回日常', () => {
+  const ledger = fresh()
+  const at = '2026-03-01T10:00:00'
+  const daily = { ...entry('coffee'), at, createdAt: at + '.000Z', currency: 'JPY', minor: 300,
+    settlementYen: null, sourceRate: null, yen: 300, yuan: null, fx: {} }
+  const bill = { id: 'pay', name: '工资', categoryId: 'salary', direction: 'income', independent: true,
+    start: '2026-03-01', next: '2026-04-01', cycle: 'monthly', currency: 'JPY', minor: 210000 }
+  const salary = withQuotes({ ...daily, id: 'income', direction: bill.direction, independent: true, categoryId: 'salary',
+    note: bill.name, minor: bill.minor, sourceKey: 'recurring:pay:2026-03-01' }, { CNY: { date: '2026-02-27', rate: 0.05 } })
+  ledger.features.bills.push(bill)
+  ledger.entries = [daily, salary]
+  const backup = JSON.parse(JSON.stringify(backupDocument(ledger)))
+  assert.deepEqual(validateBackup(backup), ledger)
+  assert.equal(salary.yuan, 1050000)
+  assert.equal(salary.independent, true)
+  const replica = sync(emptyReplica(), ledger)
+  const remote = readReplica(JSON.parse(JSON.stringify({ format: 'hiba-drive-sync', version: 1, replica })))
+  const other = sync(emptyReplica(), fresh(), [remote])
+  const merged = validateBackup(backupDocument(replicaLedger(other)))
+  assert.deepEqual(merged.features.bills, [bill])
+  assert.deepEqual(merged.entries, [daily, salary])
+  delete merged.entries[1].independent
+  const updated = sync(other, merged, [remote])
+  assert.deepEqual(replicaLedger(updated).entries, merged.entries)
+  assert.equal(replicaLedger(updated).features.bills[0].independent, true)
+  backup.entries[1].independent = 'true'
+  assert.throws(() => validateBackup(backup), /无法恢复/)
 })
 
 test('清除同步账本丢弃清除前的数据，并保留之后录入的新流水', () => {

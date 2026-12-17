@@ -99,10 +99,12 @@ export function journal(entries, categories, currency, range, annual = false, me
   }
 }
 
-export function spendingInsights({ entries, categories, currency, month, features, range: custom }, today) {
+export function spendingInsights({ entries, categories, currency, month, features, range: custom, independent }, today) {
   if (custom) return journal(entries, categories, currency, custom, false, features.merchants)
   const range = reportPeriod(month, false, today)
   const report = journal(entries, categories, currency, range, false, features.merchants)
+  // Rent and repayments are often one-off amounts, not a daily spending pace.
+  if (independent) return { ...report, forecast: null, over: null }
   const budget = features.budgets.find(b => b.categoryId === null && b.currency === currency)
   const dropping = []
   if (report.count && range.start <= range.end) {

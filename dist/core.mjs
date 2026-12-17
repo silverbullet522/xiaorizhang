@@ -27,7 +27,7 @@ const seeds = [
   ['family', '家庭', 'expense', 'users', '孩子:baby 长辈:glasses 亲友:heart'],
   ['pet', '宠物', 'expense', 'paw-print', '宠物食品:bone 宠物用品:dog 宠物医疗:syringe'],
   ['car', '汽车', 'expense', 'car', '加油充电:fuel 停车:circle-parking 保养维修:cog 车险:shield-check'],
-  ['misc', '其他支出', 'expense', 'shapes', '保险:shield 税费:receipt 手续费:percent 杂项:circle-ellipsis'],
+  ['misc', '其他支出', 'expense', 'shapes', '保险:shield 税费:receipt 手续费:percent 杂项:circle-ellipsis 信用卡还款:credit-card'],
   ['salary', '工资', 'income', 'wallet', '基本工资:banknote 奖金:award 加班:clock 补贴:hand-coins'],
   ['extra', '其他收入', 'income', 'coins', '副业:store 礼金:gift 红包:mail 退款:undo-2 报销:receipt-text 二手转卖:recycle'],
   ['invest', '理财', 'income', 'chart-line', '利息:piggy-bank 分红:chart-pie 投资收益:trending-up']
@@ -200,7 +200,7 @@ function amountPair(debitValue, creditValue, currency) {
 function typeCode(value) {
   const token = String(value ?? '').normalize('NFKC').trim().toLowerCase()
   if (['支出', '出金', 'expense', 'debit', 'out', '支付', '支払い'].includes(token)) return 'expense'
-  if (['收入', '入金', 'income', 'credit', 'in', '进账'].includes(token)) return 'income'
+  if (['收入', '収入', '入金', 'income', 'credit', 'in', '进账'].includes(token)) return 'income'
   if (['转账', '轉帳', '振替', 'transfer'].includes(token)) return 'transfer'
   return null
 }
@@ -208,6 +208,13 @@ function typeCode(value) {
 export function importRows(table, options) {
   const { headers, rows, fileKey, excel1904 = null } = table
   const statement = statementColumns(headers)
+  const categories = options.categories ?? []
+  const names = new Map(categories.map(item => [item.id, (options.categoryName?.(item) ?? item.name).normalize('NFKC').trim()]))
+  const labels = categories.map(item => {
+    const name = names.get(item.id)
+    const parent = names.get(item.parentId)
+    return { item, name, path: parent ? `${parent} / ${name}` : name }
+  })
   return rows.map(({ number, cells }) => {
     const invalid = message => ({ number, error: message })
     const cell = key => cells[(statement ?? options)[key]]
@@ -224,6 +231,7 @@ export function importRows(table, options) {
     let note = String(cell('note') ?? '').trim().slice(0, 500)
     let sourceKey = fileKey ? `file:${fileKey}:${number}` : null
     let categoryId = null
+    let independent = false
     if (statement) {
       amount = amountPair(cell('debit'), cell('credit'), 'JPY')
       if (!amount) return invalid('出金、入金应有一个有效金额')
@@ -258,13 +266,18 @@ export function importRows(table, options) {
         if (minor && direction) amount = { minor: Math.abs(minor), direction }
       }
       if (!amount) return invalid('金额或收支方向无效')
+      if (!emptyCell(cell('book'))) {
+        const book = String(cell('book')).normalize('NFKC').trim().toLowerCase()
+        independent = ['独立收支', '獨立收支', '別枠収支', 'separate'].includes(book)
+        if (!independent && !['日常收支', '日常収支', 'daily'].includes(book)) return invalid('账本应为日常收支或独立收支')
+      }
       const category = String(cell('category') ?? '').normalize('NFKC').trim()
-      const matching = (options.categories ?? []).filter(item => item.direction === amount.direction &&
-        (item.name === category || options.categoryName?.(item)?.normalize('NFKC').trim() === category))
-      if (matching.length === 1) categoryId = matching[0].id
+      const matching = labels.filter(({ item, name, path }) => item.direction === amount.direction &&
+        (item.name === category || name === category || path === category))
+      if (matching.length === 1) categoryId = matching[0].item.id
     }
     return { number, entry: withQuotes({
-      at, currency, ...amount, note, categoryId, settlementYen, sourceRate, sourceKey,
+      at, currency, ...amount, ...(independent ? { independent } : {}), note, categoryId, settlementYen, sourceRate, sourceKey,
       yen: null, yuan: null, fx: {}
     }) }
   })
@@ -345,6 +358,19 @@ export function planBackupRestore(current, backup) {
 }
 
 export const restorePlanSignature = plan => JSON.stringify([plan.changes, [...plan.replaceIds].sort()])
+
+// Keep one store for backups, sync and duplicate detection. Only an explicit
+// opt-in separates a record, so old entries keep their original totals.
+export function bookEntries(entries, independent = false) {
+  return entries.filter(entry => (entry.independent === true) === independent)
+}
+
+export function moveToBook(entry, independent) {
+  const copy = { ...entry }
+  if (independent) copy.independent = true
+  else delete copy.independent
+  return copy
+}
 
 export function summarize(entries, currency) {
   const key = currency === 'CNY' ? 'yuan' : 'yen'

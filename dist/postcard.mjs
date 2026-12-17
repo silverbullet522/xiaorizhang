@@ -116,7 +116,8 @@ export async function drawPostcard(canvas, report, categories, theme, hidden) {
   const ink = color('ink')
   const soft = color('muted')
   const accent = color('link')
-  const heading = t(annual ? '年度账单' : '月度账单')
+  const title = t(annual ? '年度账单' : '月度账单')
+  const heading = report.independent ? t('独立收支 · {0}', title) : title
   const region = t(countries[theme.country].place)
   const count = t('{0} 笔收支', report.count)
   canvas.width = 1200

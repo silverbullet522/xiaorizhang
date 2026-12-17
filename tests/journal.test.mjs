@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { bookEntries, moveToBook, summarize, within, monthBounds } from '../dist/core.mjs'
 import { journal, reportPeriod, shiftMonth, spendingInsights, footprints } from '../dist/journal.mjs'
 import { readFeatures, emptyFeatures, validFeature } from '../dist/features.mjs'
 import { goalCard, journalPanel, stampCalendar } from '../dist/journal-ui.mjs'
@@ -24,6 +25,53 @@ const today = '2024-03-10'
 const theme = { country: 'china', season: 'autumn', night: true }
 const state = entries => ({ entries, categories, month, currency: 'JPY', features: emptyFeatures() })
 const goal = { id: 'wish', name: '旅行', currency: 'JPY', minor: 8000, saved: 2750 }
+
+test('同月日常消费与独立房租、信用卡还款、工资分开汇总，切换币种和日期保持一致', () => {
+  const records = [
+    entry(today, 850),
+    entry(today, 75000, { independent: true, categoryId: 'home-0', note: '房租' }),
+    entry(today, 25000, { independent: true, categoryId: 'misc-4', note: '信用卡还款' }),
+    entry('2024-03-05', 300000, { independent: true, direction: 'income', categoryId: 'salary', note: '工资' }),
+    entry('2024-02-01', 15000, { independent: true }),
+    entry('2024-02-01', 425),
+    entry(today, 2000, { direction: 'transfer', independent: true })
+  ]
+  const daily = bookEntries(records)
+  const separate = bookEntries(records, true)
+  const thisMonth = item => within(item, monthBounds(month))
+  const totals = (rows, currency) => {
+    const { expense, income, net } = summarize(rows.filter(thisMonth), currency)
+    return [expense, income, net]
+  }
+  assert.deepEqual(totals(daily, 'JPY'), [850, 0, -850])
+  assert.deepEqual(totals(separate, 'JPY'), [100000, 300000, 200000])
+  assert.deepEqual(totals(separate, 'CNY'), [500000, 1500000, 1000000])
+  assert.match(spendingWeek(daily, today, 'JPY'), /支出 ¥850/)
+  assert.doesNotMatch(spendingWeek(daily, today, 'JPY'), /100,000/)
+  assert.equal(footprints(daily, month, today).recorded, 1)
+  assert.equal(footprints(separate, month, today).recorded, 2)
+  const dailyReport = spendingInsights(state(daily), today)
+  assert.equal(dailyReport.change, 1)
+  const special = { ...state(separate), independent: true }
+  special.features.budgets.push({ categoryId: null, currency: 'JPY', minor: 500 })
+  const report = spendingInsights(special, today)
+  assert.equal(report.count, 3)
+  assert.equal(report.forecast, null)
+  assert.equal(report.over, null)
+  assert.equal(journal(separate, categories, 'JPY', reportPeriod(month, true, today), true).expense, 115000)
+  assert.equal(journal(daily, categories, 'JPY', reportPeriod(month, true, today), true).expense, 1275)
+})
+
+test('移动流水保留原始信息和汇率，独立账的待换算记录不会影响日常统计', () => {
+  const original = entry(today, 300, { sourceKey: 'recurring:rent:' + today, yuan: null, fx: {}, note: '房租' })
+  const moved = moveToBook(original, true)
+  const rows = [entry(today, 100), moved]
+  assert.equal(summarize(bookEntries(rows), 'CNY').pending, 0)
+  assert.equal(summarize(bookEntries(rows, true), 'CNY').pending, 1)
+  assert.deepEqual(moveToBook(moved, false), original)
+  assert.equal(moved.independent, true)
+  assert.equal(original.independent, undefined)
+})
 
 function preferences(t) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')

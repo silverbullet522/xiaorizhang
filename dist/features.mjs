@@ -43,13 +43,16 @@ export function validFeature(list, item, categories) {
     return (categoryId === null || direction === 'expense') && ['JPY', 'CNY'].includes(currency) ? { id, categoryId, minor, currency } : null
   }
   if (list === 'bills') {
-    const { start, next, cycle, anchor, sourceEntryId } = item
+    const { start, next, cycle, anchor, sourceEntryId, direction: billDirection = 'expense', independent } = item
     if (!text(name, 120) || !name.trim() || !Object.hasOwn(currencies, currency) || !isDay(start) ||
         (next !== null && (!isDay(next) || next < start)) || !billCycles.includes(cycle) ||
-        (categoryId !== null && direction !== 'expense') ||
+        !['expense', 'income'].includes(billDirection) || (categoryId !== null && direction !== billDirection) ||
+        (independent !== undefined && typeof independent !== 'boolean') ||
         (anchor !== undefined && (!isDay(anchor) || anchor > start)) ||
         (sourceEntryId !== undefined && !validId(sourceEntryId))) return null
+    // Keep the original representation for daily expenses to avoid rewriting old schedules on sync.
     return { id, name: name.trim(), categoryId, currency, minor, start, next, cycle,
+      ...(billDirection === 'income' ? { direction: billDirection } : {}), ...(independent ? { independent } : {}),
       ...(anchor ? { anchor } : {}), ...(sourceEntryId ? { sourceEntryId } : {}) }
   }
   return null
@@ -100,7 +103,7 @@ export function firstUnpostedDate(bill, keys) {
 }
 
 export function budgetUsage(entries, categories, budgets, month) {
-  const inMonth = entries.filter(entry => entry.direction === 'expense' && entry.at.startsWith(month + '-'))
+  const inMonth = entries.filter(entry => entry.independent !== true && entry.direction === 'expense' && entry.at.startsWith(month + '-'))
   const parents = new Map(categories.map(item => [item.id, item.parentId]))
   return budgets.map(budget => {
     const key = budget.currency === 'CNY' ? 'yuan' : 'yen'
@@ -120,10 +123,11 @@ const csvCell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"'
 const csvText = value => /^[\s\p{Cf}]*[=+\-@]/u.test(value.normalize('NFKC')) ? "'" + value : value
 const decimal = (minor, currency) => minor == null ? '' : currency === 'JPY' ? String(minor) : (minor / 100).toFixed(2)
 
-export function ledgerCsv(entries, headers, categoryLabel, directionLabel) {
+export function ledgerCsv(entries, headers, categoryLabel, directionLabel, accountLabel) {
   const rows = entries.map(entry => [
     entry.at.replace('T', ' '), directionLabel(entry.direction), entry.currency, decimal(entry.minor, entry.currency),
-    csvText(categoryLabel(entry.categoryId)), csvText(entry.note), decimal(entry.yen, 'JPY'), decimal(entry.yuan, 'CNY')
+    csvText(categoryLabel(entry.categoryId)), csvText(entry.note), decimal(entry.yen, 'JPY'), decimal(entry.yuan, 'CNY'),
+    ...(accountLabel ? [csvText(accountLabel(entry))] : [])
   ])
   return '\uFEFF' + [headers, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
 }

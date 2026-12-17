@@ -291,7 +291,8 @@ export function postBill(id, due, entry) {
       const prior = entries.index('sourceKey').getAll(IDBKeyRange.bound(billKey(id, ''), billKey(id, '\uffff')))
       prior.onsuccess = () => {
         const posted = new Set(prior.result.map(item => item.sourceKey))
-        if (!bill || !due || due > tokyoNow().slice(0, 10) || firstUnpostedDate(bill, posted) !== due) {
+        if (!bill || (bill.direction ?? 'expense') !== entry.direction ||
+            !due || due > tokyoNow().slice(0, 10) || firstUnpostedDate(bill, posted) !== due) {
           done(false)
           return
         }
@@ -461,13 +462,14 @@ export function validateBackup(input) {
   const ids = new Set()
   const sources = new Set()
   const entries = input.entries.map(item => {
-    const { id, createdAt, at, direction, currency, minor, yen, yuan, categoryId, note, settlementYen, sourceRate, sourceKey, fx } = item ?? {}
+    const { id, createdAt, at, direction, currency, minor, yen, yuan, categoryId, note, settlementYen, sourceRate, sourceKey, fx, independent } = item ?? {}
     if (!safeId(id) || ids.has(id) || typeof createdAt !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(createdAt) ||
         typeof at !== 'string' || dateTime(at) !== at || !Object.hasOwn(directions, direction) || !Object.hasOwn(currencies, currency) ||
         !Number.isSafeInteger(minor) || minor <= 0 || minor > 1e12 || !minorOrNull(yen) || !minorOrNull(yuan) || !minorOrNull(settlementYen) ||
         !(sourceRate === null || Number.isFinite(sourceRate) && sourceRate > 0) ||
         !(sourceKey === null || shortText(sourceKey, 1024) && !sources.has(sourceKey)) ||
         !(categoryId === null || categoryMap.get(categoryId)?.direction === direction) ||
+        (independent !== undefined && typeof independent !== 'boolean') ||
         typeof note !== 'string' || note.length > 500 || !fx || typeof fx !== 'object' || Array.isArray(fx)) fail()
     const approvedQuotes = {}
     for (const [code, quote] of Object.entries(fx)) {
@@ -477,7 +479,8 @@ export function validateBackup(input) {
     }
     ids.add(id)
     if (sourceKey) sources.add(sourceKey)
-    return { id, createdAt, at, direction, currency, minor, yen, yuan, categoryId, note, settlementYen, sourceRate, sourceKey, fx: approvedQuotes }
+    return { id, createdAt, at, direction, currency, minor, yen, yuan, categoryId, note, settlementYen, sourceRate, sourceKey,
+      fx: approvedQuotes, ...(independent ? { independent } : {}) }
   })
   const features = readFeatures(input.features, categoryDirections(categories))
   return { entries, categories, currency: input.currency, deletedPresets: [...deletedPresets], features }

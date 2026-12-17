@@ -132,7 +132,7 @@ export function budgetRoute(fraction) {
 }
 
 // Keep the week next to today's amount independent of the period being browsed.
-export function spendingWeek(entries, today, currency, layer = '') {
+export function spendingWeek(entries, today, currency, layer = '', independent = false) {
   const start = offsetDate(today, -6)
   const range = { start, end: today }
   const expenses = entries.filter(entry => entry.direction === 'expense' && within(entry, range))
@@ -146,7 +146,7 @@ export function spendingWeek(entries, today, currency, layer = '') {
   const label = [t('近7天支出'), ...series.map(point => point.label)].join(' · ')
   const amount = money(series.at(-1).amount, currency)
   return `<div class="digest-today">${layer}
-    <div class="today-total"><h2>${t('今日支出')}<time datetime="${today}">${formatDate(today, 'short')} · ${formatDate(today, 'weekday')}</time></h2>
+    <div class="today-total"><h2>${t(independent ? '今日独立支出' : '今日支出')}<time datetime="${today}">${formatDate(today, 'short')} · ${formatDate(today, 'weekday')}</time></h2>
       <button type="button" class="veil" data-action="privacy" aria-label="${masked ? t('显示金额') : amount + ' · ' + t('隐藏金额')}">
         <strong data-roll="today" style="--digits:${amount.length}">${masked ? amount : amountMarkup(amount)}</strong>${icon(masked ? 'blind' : 'eye', 16)}
       </button></div>
@@ -235,7 +235,11 @@ const blankBook = `<svg class="blank-book" aria-hidden="true" width="146" height
   </g>
 </svg>`
 
-export function emptyLedger(isFiltered) {
+export function emptyLedger(isFiltered, independent = false) {
+  if (independent && !isFiltered) return `<div class="empty">${blankBook}
+    <strong>${t('还没有独立收支')}</strong>
+    <p>${t('房租、信用卡还款、工资等可以在这里单独记录。')}</p>
+    ${button('add', t('记一笔'), '', 'plus', 'primary')}</div>`
   return `<div class="empty">${isFiltered ? icon('search', 32) : blankBook}
     <strong>${isFiltered ? t('没有符合条件的流水') : t('还没有流水')}</strong>
     <p>${isFiltered ? t('可调整日期、分类或搜索词。') : t('手动记一笔，或导入已有账单。')}</p>

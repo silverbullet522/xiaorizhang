@@ -3,8 +3,8 @@ import {
   saveAppearance, saveCountry, saveSeason, seasonKey, seasonMonths, phaseFor, nextPhaseBoundary
 } from './seasons.mjs'
 import {
-  amountExpressionMinor, amountMinor, dateTime, directions, duplicatePreviews, importRows, monthBounds, offsetDate, planBackupRestore, statementColumns,
-  restorePlanSignature, summarize, tokyoNow, withQuotes, within
+  amountExpressionMinor, amountMinor, bookEntries, dateTime, directions, duplicatePreviews, importRows, monthBounds, moveToBook,
+  offsetDate, planBackupRestore, restorePlanSignature, statementColumns, summarize, tokyoNow, withQuotes, within
 } from './core.mjs'
 import {
   addEntries, backupDocument, clearLedger, completeRates, deleteCategory, deleteEntries, deleteEntriesInRange, deleteEntry, readLedger, restoreLedger,
@@ -41,7 +41,7 @@ const frame = byId('frame')
 const dialog = byId('dialog')
 const state = {
   entries: [], categories: [], features: emptyFeatures(), currency: 'JPY', view: 'home', month: tokyoNow().slice(0, 7),
-  range: null, ledgerDay: null, ledgerDirection: 'all', ledgerCategory: null, ledgerLimit: 60,
+  independent: false, range: null, ledgerDay: null, ledgerDirection: 'all', ledgerCategory: null, ledgerLimit: 60,
   statsDirection: 'expense', categoryDirection: 'expense', trendPage: 0,
   selecting: false, selected: new Set(), ledgerQuery: '', searchAll: false, ledgerSearchOpen: false, ledgerCategoriesOpen: false, budgetExpanded: false
 }
@@ -73,6 +73,13 @@ function toast(message, success = false) {
   noticeTimer = setTimeout(() => { notice.textContent = '' }, 3200)
 }
 
+function bookToast(message, independent, entry) {
+  toast(message, true)
+  const month = entry && !within(entry, period()) ? entry.at.slice(0, 7) : ''
+  byId('notice').insertAdjacentHTML('beforeend',
+    `<button type="button" data-action="view-book" data-month="${month}" data-value="${independent ? 'separate' : 'daily'}">${t('查看')}</button>`)
+}
+
 function formError(message) {
   const error = dialog.querySelector('.form-error')
   if (error) error.textContent = message
@@ -80,6 +87,9 @@ function formError(message) {
 }
 
 function period() { return state.range ?? monthBounds(state.month) }
+const currentEntries = () => bookEntries(state.entries, state.independent)
+const bookLabel = independent => t(independent ? '独立收支' : '日常收支')
+const bookTitle = title => state.independent ? t('独立收支 · {0}', title) : title
 const byName = (a, b) => categoryName(a).localeCompare(categoryName(b), language)
 const parentOrder = ['food', 'travel', 'shopping', 'home', 'living', 'comm', 'fun', 'health', 'beauty', 'learn',
   'social', 'family', 'pet', 'car', 'misc', 'salary', 'extra', 'invest']
@@ -214,20 +224,21 @@ function openScenery() {
 }
 
 function openStamps(month) {
-  openDialog(t('记账足迹'), stampCalendar(state.entries, month, todayTokyo(), theme))
+  openDialog(bookTitle(t('记账足迹')), stampCalendar(currentEntries(), month, todayTokyo(), theme))
 }
 
 function openAlbum(month, mode, hidden, bookmark) {
-  openDialog(t('旅行手账'), albumMarkup(state, theme, todayTokyo(), month, mode, hidden))
+  openDialog(bookTitle(t('旅行手账')), albumMarkup({ ...state, entries: currentEntries() }, theme, todayTokyo(), month, mode, hidden))
   bindAlbum(dialog, bookmark)
 }
 
 // A postcard opened from a specific album page keeps that month's season.
 function openReview(month, annual, hidden = masked, source) {
   const cover = source && !annual ? { ...theme, season: monthSeason(month) } : theme
-  const report = journal(state.entries, state.categories, state.currency, reportPeriod(month, annual, todayTokyo()), annual, state.features.merchants)
+  const report = journal(currentEntries(), state.categories, state.currency, reportPeriod(month, annual, todayTokyo()), annual, state.features.merchants)
+  report.independent = state.independent
   const labels = { month: t('月度账单'), year: t('年度账单') }
-  openDialog(t('账单明信片'), `<div class="review" data-month="${month}" data-mode="${annual ? 'year' : 'month'}">
+  openDialog(bookTitle(t('账单明信片')), `<div class="review" data-month="${month}" data-mode="${annual ? 'year' : 'month'}">
     ${tabs('review-mode', labels, annual ? 'year' : 'month')}
     ${periodArrows(month, annual, 'review-shift')}
     ${report.count ? `<canvas role="img" class="postcard" width="1200" height="2208"></canvas>` :
@@ -278,7 +289,7 @@ async function paintReview(report, cover) {
     await drawPostcard(canvas, report, state.categories, cover, hidden)
     if (!canvas.isConnected) return
     const period = report.range.start.slice(0, report.annual ? 4 : 7)
-    const file = await postcardFile(canvas, period)
+    const file = await postcardFile(canvas, report.independent ? period + '-separate' : period)
     if (!canvas.isConnected) return
     postcardFiles.set(canvas, file)
     control.disabled = false
@@ -359,12 +370,41 @@ function chrome() {
   if (offline) offline.textContent = offlineDescription()
 }
 
+function bookSwitcher() {
+  return `<div class="book-switch" role="group" aria-label="${t('收支归属')}">
+    ${[false, true].map(separate => `<button type="button" data-action="switch-book" data-value="${separate ? 'separate' : 'daily'}"
+      aria-pressed="${state.independent === separate}">${icon(separate ? 'wallet' : 'notebook', 17)}${bookLabel(separate)}</button>`).join('')}
+  </div>`
+}
+
+function bookChoice(independent) {
+  return `<fieldset class="book-choice"><legend class="sr-only">${t('收支归属')}</legend>
+    ${[false, true].map(separate => `<label><input class="sr-only" type="radio" name="book" value="${separate ? 'separate' : 'daily'}"
+      ${independent === separate ? 'checked' : ''}><span>${bookLabel(separate)}</span></label>`).join('')}
+  </fieldset>`
+}
+
 function pageControls() {
   if (state.view === 'settings') return ''
   if (state.view === 'categories') return `<div class="filter-actions">
     ${tabs('category-direction', { expense: t('支出'), income: t('收入') }, state.categoryDirection)}
     ${button('category-new', t('新增一级分类'), '', 'plus', 'primary')}</div>`
-  return `<div class="filter-actions">${periodDisplay(state.range, state.month)}${tabs('currency', { JPY: 'JPY', CNY: 'CNY' }, state.currency)}</div>`
+  return `<div class="filter-actions">${periodDisplay(state.range, state.month)}${tabs('currency', { JPY: 'JPY', CNY: 'CNY' }, state.currency)}</div>${bookSwitcher()}`
+}
+
+const separateShortcuts = [
+  { id: 'home-0', label: '房租', icon: 'key-round', direction: 'expense' },
+  { id: 'misc-4', label: '信用卡还款', icon: 'credit-card', direction: 'expense' },
+  { id: 'salary', label: '工资', icon: 'wallet', direction: 'income' }
+]
+
+function independentPanel() {
+  return `<section class="panel separate-panel" aria-label="${t('快速记账')}">
+    <div class="separate-heading"><span>${t('不计入日常收支和预算')}</span>
+      ${button('manage-feature', t('固定账单'), 'data-value="bills"', 'calendar', 'subtle')}</div>
+    <div class="separate-shortcuts">${separateShortcuts.map(item =>
+      `<button type="button" data-action="separate-add" data-value="${item.id}">${icon(item.icon, 17)}${t(item.label)}</button>`).join('')}</div>
+  </section>`
 }
 
 const pendingBanner = count => count
@@ -401,7 +441,7 @@ function dayCards(entries) {
     </article>`)
     remaining -= group.length
   }
-  return entries.length ? cards.join('') : `<section class="day-card empty-card">${emptyLedger(Boolean(state.entries.length))}</section>`
+  return entries.length ? cards.join('') : `<section class="day-card empty-card">${emptyLedger(Boolean(currentEntries().length), state.independent)}</section>`
 }
 
 function homeDigest(layer) {
@@ -409,17 +449,19 @@ function homeDigest(layer) {
   const today = tokyoNow().slice(0, 10)
   const month = formatDate(state.month, 'monthOnly')
   const thisMonth = state.month === today.slice(0, 7)
-  const periodLabels = state.range ? [t('区间支出'), t('区间收入'), t('区间净收支')]
+  const periodLabels = state.independent ? [t('独立支出'), t('独立收入'), t('独立净额')]
+    : state.range ? [t('区间支出'), t('区间收入'), t('区间净收支')]
     : thisMonth ? [t('本月支出'), t('本月收入'), t('本月净收支')]
       : [t('{0}支出', month), t('{0}收入', month), t('{0}净收支', month)]
-  const entries = state.entries.filter(entry => within(entry, active))
+  const records = currentEntries()
+  const entries = records.filter(entry => within(entry, active))
   const totals = summarize(entries, state.currency)
   const amounts = [totals.expense, totals.income, totals.net].map(value => money(value, state.currency))
   const longest = Math.max(...amounts.map(value => value.length))
   const reminder = billsPanel()
   return `<div class="book-digest">
         <section class="digest" aria-label="${t('收支摘要')}">
-          ${spendingWeek(state.entries, today, state.currency, layer)}
+          ${spendingWeek(records, today, state.currency, layer, state.independent)}
           <div class="ticket"><div class="month-summary">
             ${pageControls()}
             <dl class="digest-stats${longest > 11 ? ' stacked' : ''}" style="--digits:${longest}">
@@ -429,38 +471,40 @@ function homeDigest(layer) {
           </div></div>
         </section>
         ${pendingBanner(totals.pending)}
-        ${reminder ? `<div class="due-slot">${reminder}</div>` : ''}${budgetPanel()}
-        ${goalPanel(state.features.goals, theme)}
+        ${reminder ? `<div class="due-slot">${reminder}</div>` : ''}${state.independent ? independentPanel() : budgetPanel()}
+        ${state.independent ? '' : goalPanel(state.features.goals, theme)}
         <div class="ledger-local">${icon('shield', 15)}<span id="ledger-status">${ledgerStatusText()}</span></div>
       </div>`
 }
 
 function home() {
+  return `<div class="book-layout">${homeDigest(sceneLayer(scenery(), theme))}${homeActivity()}</div>`
+}
+
+function homeActivity() {
   const filtered = ledgerEntries()
-  return `<div class="book-layout">
-      ${homeDigest(sceneLayer(scenery(), theme))}
-      <section class="book-activity" aria-labelledby="ledger-title">
-        <div class="activity-head"><h2 id="ledger-title" tabindex="-1">${t('流水')}</h2>
+  return `<section class="book-activity" aria-labelledby="ledger-title">
+        <div class="activity-head"><h2 id="ledger-title" tabindex="-1">${t(state.independent ? '独立流水' : '流水')}</h2>
           <span id="ledger-count">${t('{0} 笔', filtered.length)}</span>
           <button class="plain" id="ledger-select" type="button" data-action="select-mode"${filtered.length || state.selecting ? '' : ' hidden'}>${icon('select', 17)}<span>${state.selecting ? t('完成') : t('选择')}</span></button>
           ${icoButton('ledger-search-toggle', 'search', state.ledgerSearchOpen ? t('关闭搜索') : t('搜索流水'),
             `id="ledger-search-toggle" aria-controls="ledger-search-field" aria-expanded="${state.ledgerSearchOpen}"`)}</div>
         ${ledgerTools()}
         <div id="ledger-results">${ledgerResults(filtered)}</div>
-      </section>
-    </div>`
+      </section>`
 }
 
 function overview() {
   const range = period()
-  const entries = state.entries.filter(entry => within(entry, range))
+  const records = currentEntries()
+  const entries = records.filter(entry => within(entry, range))
   const totals = summarize(entries, state.currency)
   const counts = { expense: entries.filter(entry => entry.direction === 'expense').length, income: entries.filter(entry => entry.direction === 'income').length }
   return `${summaryCards(totals, state.currency, counts)}${pendingBanner(totals.pending)}
-    ${journalPanel(state, todayTokyo(), theme)}
+    ${journalPanel({ ...state, entries: records }, todayTokyo(), theme)}
     <div class="dashboard-grid">${trend(totals, range, state.currency, state.trendPage)}${breakdown(entries, state.categories, state.statsDirection, state.currency)}</div>
     <section class="panel"><div class="panel-head"><h2>${t('近期流水')}</h2><button class="plain" type="button" data-action="navigate" data-value="home" data-focus="ledger">${t('查看全部')}</button></div>
-    <div class="ledger">${entries.length ? entries.slice(0, 5).map(item => transaction(item, state.categories, state.currency)).join('') : emptyLedger(Boolean(state.entries.length))}</div></section>`
+    <div class="ledger">${entries.length ? entries.slice(0, 5).map(item => transaction(item, state.categories, state.currency)).join('') : emptyLedger(Boolean(records.length), state.independent)}</div></section>`
 }
 
 const searchText = value => String(value ?? '').normalize('NFKC').toLowerCase()
@@ -470,7 +514,7 @@ function ledgerEntries() {
   const terms = searchText(state.ledgerQuery).split(/\s+/).filter(Boolean)
   const range = state.ledgerDay ?? (terms.length && state.searchAll ? null : period())
   const lookup = new Map(state.categories.map(item => [item.id, item]))
-  return state.entries.filter(entry => {
+  return currentEntries().filter(entry => {
     if (range && !within(entry, range)) return false
     if (state.ledgerDirection !== 'all' && entry.direction !== state.ledgerDirection) return false
     const category = lookup.get(entry.categoryId)
@@ -683,7 +727,7 @@ function reserveLedgerSpace(scrollY = window.scrollY) {
 
 // Keep the live illustration, header and filter controls mounted. At each
 // level only the siblings after the permanent scene are data-dependent.
-function updateHomeLedger(anchors) {
+function updateHomeLedger(anchors, resetActivity = false) {
   const next = document.createElement('template')
   next.innerHTML = homeDigest('<div class="scene-layer"></div>')
   for (const selector of ['.scene-layer', '.digest-today', '.digest']) {
@@ -692,7 +736,11 @@ function updateHomeLedger(anchors) {
     while (current.nextElementSibling) current.nextElementSibling.remove()
     current.after(...Array.from(replacement.parentElement.children).slice(1))
   }
-  refreshLedgerResults(true, anchors)
+  if (resetActivity) {
+    resetEntrySwipe()
+    main.querySelector('.book-activity').outerHTML = homeActivity()
+    syncSelection()
+  } else refreshLedgerResults(true, anchors)
 }
 
 const deletionPositions = new WeakMap()
@@ -769,6 +817,7 @@ function selectionBar() {
   bar.innerHTML = `<button type="button" class="plain" data-action="select-mode">${t('取消')}</button>
     <span class="select-count" aria-live="polite">${t('已选 {0} 笔', count)}</span>
     <button type="button" class="plain" data-action="select-all" ${rows.length ? '' : 'disabled'}>${all ? t('全不选') : t('全选')}</button>
+    <button type="button" class="button" data-action="move-selected" ${count ? '' : 'disabled'}>${icon('wallet', 16)}${t(state.independent ? '移至日常收支' : '移至独立收支')}</button>
     <button type="button" class="button" data-action="bulk-category" ${count ? '' : 'disabled'}>${t('{0}改分类', icon('tag', 16))}</button>
     <button type="button" class="button danger" data-action="delete-selected" ${count ? '' : 'disabled'}>${t('{0}删除', icon('trash', 16))}</button>`
 }
@@ -776,6 +825,23 @@ function selectionBar() {
 function stopSelecting() {
   state.selecting = false
   state.selected.clear()
+}
+
+async function moveSelected(control) {
+  const targets = currentEntries().filter(entry => state.selected.has(entry.id))
+  if (!targets.length) return
+  const destination = !state.independent
+  const position = captureEntryPosition()
+  control.disabled = true
+  try {
+    await saveEntries(targets.map(entry => moveToBook(entry, destination)))
+    const ledger = await readLedger()
+    Object.assign(state, ledger)
+    stopSelecting()
+    if (state.view === 'home' && state.independent !== destination) updateAfterEntry(position)
+    else render()
+    bookToast(t('已将 {0} 笔移至{1}', targets.length, bookLabel(destination)), destination, targets[0])
+  } finally { control.disabled = false }
 }
 
 function showSwipedRow(row = null) {
@@ -963,6 +1029,20 @@ function resetLedgerFilters() {
   state.searchAll = false
   state.ledgerSearchOpen = false
   state.ledgerCategoriesOpen = false
+}
+
+function switchBook(value, visit = false) {
+  const independent = value === 'separate'
+  if (!visit && independent === state.independent) return
+  byId('notice').textContent = ''
+  stopSelecting()
+  resetLedgerFilters()
+  state.independent = independent
+  if (visit && state.view !== 'home') return go('home')
+  if (state.view === 'home') updateHomeLedger(null, true)
+  else render()
+  document.querySelector('[data-action="switch-book"][aria-pressed="true"]')?.focus({ preventScroll: true })
+  if (visit) window.scrollTo(0, 0)
 }
 
 function go(view, focusLedger = false) {
@@ -1176,7 +1256,7 @@ const directionsFor = current => Object.keys(directions).filter(key => key !== '
   .map(key => [key, directionLabel(key)])
 const dayText = day => !dateTime(day) ? t('选择日期') : day === tokyoNow().slice(0, 10) ? t('今天') : formatDate(day, 'numeric')
 
-function openEntry(id, screen, scheduled) {
+function openEntry(id, screen, scheduled, preset = {}) {
   const bill = scheduled?.bill
   const entry = state.entries.find(item => item.id === id)
   if (id && !entry) return
@@ -1189,9 +1269,10 @@ function openEntry(id, screen, scheduled) {
   const currency = entry?.currency ?? bill?.currency ?? (screen ? screen.currency ?? '' : 'JPY')
   const original = entry ?? bill
   const amount = original ? amountText(original.minor, currency) : screen?.amount ?? ''
-  const direction = entry?.direction ?? screen?.direction ?? 'expense'
+  const direction = original?.direction ?? screen?.direction ?? preset.direction ?? 'expense'
+  const independent = original ? original.independent === true : preset.independent ?? state.independent
   const choices = (screen ? option('', t('请选择币种'), currency) : '') + currencyOptions(currency)
-  const directionChoices = directionsFor(direction).filter(([key]) => !bill || key === 'expense').map(([key, label]) => `<label class="entry-direction">
+  const directionChoices = directionsFor(direction).filter(([key]) => !bill || key === direction).map(([key, label]) => `<label class="entry-direction">
     <input class="sr-only" type="radio" name="direction" value="${key}"${direction === key ? ' checked' : ''}>
     <span>${label}</span></label>`).join('')
   const title = bill ? t('确认固定账单') : entry ? t('编辑流水') : screen ? t('核对屏幕账单') : t('记一笔')
@@ -1232,18 +1313,27 @@ function openEntry(id, screen, scheduled) {
     </section></div>
     <div class="entry-footer">
     <div class="entry-note">
-      <label><span class="sr-only">${t('备注')}</span><textarea name="note" maxlength="500" rows="1" placeholder="${t('填写备注')}">${escape(entry?.note ?? screen?.note ?? bill?.name ?? '')}</textarea></label>
+      <label><span class="sr-only">${t('备注')}</span><textarea name="note" maxlength="500" rows="1" placeholder="${t('填写备注')}">${escape(entry?.note ?? screen?.note ?? bill?.name ?? preset.note ?? '')}</textarea></label>
       ${entry ? icoButton('delete-entry', 'trash', t('删除流水'), `data-value="${entry.id}"`) : ''}
     </div>
-    ${bill ? '' : `<div class="entry-footer-actions"><label class="switch-line"><input type="checkbox" name="rememberMerchant">${t('记住此商户的分类')}</label>
-      ${entry?.direction === 'expense' ? button('bill-from-entry', t('设为固定账单'), `data-value="${escape(entry.id)}"`, 'calendar', 'subtle') : ''}</div>`}
+    <div class="entry-footer-actions">
+      ${bookChoice(independent)}
+      ${bill ? '' : `<label class="switch-line"><input type="checkbox" name="rememberMerchant">${t('记住此商户的分类')}</label>`}
+      ${entry && direction !== 'transfer' ? button('bill-from-entry', t('设为固定账单'), `data-value="${escape(entry.id)}"`, 'calendar', 'subtle') : ''}
+    </div>
     ${errorPlaceholder}</div>
     ${keypad(entry || screen || bill)}</form>`, quick ? 'quick-entry' : 'entry')
   const form = byId('entry-form')
   entryPositions.set(form, position)
-  selectCategories(form, entry?.categoryId ?? screen?.categoryId ?? bill?.categoryId)
+  selectCategories(form, entry?.categoryId ?? screen?.categoryId ?? bill?.categoryId ?? preset.categoryId)
   updateEntryCurrency(form)
   refreshEntryQuote(form, true)
+  if (preset.categoryId) {
+    // Only scroll the category grid, leaving the amount and ledger in place.
+    const grid = form.querySelector('.entry-categories')
+    const tile = grid.querySelector('.category-children [aria-pressed="true"]')
+    if (tile) grid.scrollTop = Math.max(0, tile.getBoundingClientRect().bottom - grid.getBoundingClientRect().bottom + 6)
+  }
 }
 
 function keypad(single) {
@@ -1303,6 +1393,7 @@ function entryDraft(form, minor = amountExpressionMinor(form.elements.amount.val
   const preserve = sameAmount && sameDay
   return withQuotes({
     at, currency, minor, direction: data.direction.value,
+    ...(data.book.value === 'separate' ? { independent: true } : {}),
     categoryId: data.direction.value === 'transfer' ? null : data.category.value || null,
     note: data.note.value.trim(),
     settlementYen: sameAmount ? previous.settlementYen : null,
@@ -1505,16 +1596,19 @@ function dueBills() {
 }
 
 const billControl = ({ bill, due }) => `data-value="${escape(bill.id)}" data-due="${due}"`
+const billAmount = bill => (bill.direction === 'income' ? '+' : '−') + money(bill.minor, bill.currency)
 
 function billsPanel() {
   const due = dueBills()
   if (!due.length) return ''
   const single = due.length === 1 ? due[0] : null
   const summary = t('{0} 笔待确认', due.length)
-  const amount = single ? money(single.bill.minor, single.bill.currency) +
+  const amount = single ? billAmount(single.bill) +
     (single.bill.currency === state.currency ? '' : ` ${single.bill.currency}`) : ''
+  const title = single && (single.bill.independent === true) !== state.independent
+    ? bookLabel(single.bill.independent) + ' · ' + t('固定账单') : t('固定账单')
   return `<button class="due-reminder" type="button" data-action="${single ? 'review-bill' : 'review-due-bills'}" ${single ? billControl(single) : ''}>
-    ${icon('calendar', 17)}<span>${t('固定账单')}</span><small>${summary}${amount ? ' · ' + amount : ''}</small>${icon('right', 15)}
+    ${icon('calendar', 17)}<span>${title}</span><small>${summary}${amount ? ' · ' + amount : ''}</small>${icon('right', 15)}
   </button>`
 }
 
@@ -1548,7 +1642,7 @@ function openDueBills() {
   openDialog(t('待确认的固定账单'), `<div class="form-grid"><div>${due.map(occurrence => {
     const { bill, due } = occurrence
     return `<button type="button" class="feature-row" data-action="review-bill" ${billControl(occurrence)}>
-      <span><strong>${escape(bill.name)}</strong><small>${dayLabel(due)} · ${money(bill.minor, bill.currency)} ${bill.currency}</small></span>
+      <span><strong>${escape(bill.name)}</strong><small>${bookLabel(bill.independent)} · ${dayLabel(due)} · ${billAmount(bill)} ${bill.currency}</small></span>
       ${icon('right', 15)}</button>`
   }).join('')}</div>
   <div class="form-footer">${button('manage-feature', t('管理'), 'data-value="bills"')}</div></div>`)
@@ -1561,7 +1655,7 @@ function manageFeature(list) {
     const category = item.categoryId ? importCategoryLabel(item.categoryId) : ''
     const title = list === 'total' ? item.currency : list === 'budgets' ? category : item.name || item.aliases[0]
     const sub = list === 'merchants' ? [...item.aliases, category].filter(Boolean).join(' · ')
-      : [money(item.minor, item.currency) + ' ' + item.currency,
+      : [list === 'bills' ? bookLabel(item.independent) : '', (list === 'bills' ? billAmount(item) : money(item.minor, item.currency)) + ' ' + item.currency,
         list === 'bills' ? [t(cycleLabels[item.cycle]), item.next ? t('下次日期 {0}', dayLabel(item.next)) : '', category].filter(Boolean).join(' · ') : ''].filter(Boolean).join(' · ')
     return `<button type="button" class="feature-row" data-action="edit-feature" data-list="${list}" data-value="${escape(item.id)}">
       <span><strong>${escape(title)}</strong><small>${escape(sub)}</small></span>${icon('right', 15)}</button>`
@@ -1579,19 +1673,19 @@ function merchantCategoryOptions(selected) {
   return option('', t('未分类'), selected) + groups
 }
 
-function featureCategoryLabel(value, optional) {
-  const selected = state.categories.find(item => item.id === value && item.direction === 'expense')
+function featureCategoryLabel(value, optional, direction) {
+  const selected = state.categories.find(item => item.id === value && item.direction === direction)
   const label = selected ? importCategoryLabel(selected.id) : t(optional ? '未分类' : '选择分类')
   return `${selected ? categoryArt(selected.icon, 17, selected.name) : icon('tag', 17)}
     <span id="feature-category-value" class="ledger-category-label">${escape(label)}</span>${icon('down', 14)}`
 }
 
-function featureCategoryPicker(value, optional) {
-  return `<div class="feature-category form-field" data-optional="${optional}">
+function featureCategoryPicker(value, optional, direction = 'expense') {
+  return `<div class="feature-category form-field" data-optional="${optional}" data-direction="${direction}">
     <span id="feature-category-label">${t('分类')}</span>
     <input type="hidden" name="category" value="${escape(value)}">
     <button type="button" class="ledger-category-toggle feature-category-toggle" data-action="feature-categories-toggle"
-      aria-labelledby="feature-category-label feature-category-value" aria-controls="feature-category-picker" aria-expanded="false">${featureCategoryLabel(value, optional)}</button>
+      aria-labelledby="feature-category-label feature-category-value" aria-controls="feature-category-picker" aria-expanded="false">${featureCategoryLabel(value, optional, direction)}</button>
     <section id="feature-category-picker" class="ledger-category-picker" aria-labelledby="feature-picker-title" hidden>
       <div class="ledger-picker-head"><h3 id="feature-picker-title">${t('选择分类')}</h3>
         ${button('feature-categories-close', t('完成'), '', '', 'subtle')}</div>
@@ -1605,7 +1699,7 @@ function setFeatureCategoriesOpen(picker, open) {
   const options = picker.querySelector('.ledger-category-options')
   const value = picker.querySelector('[name="category"]').value
   const optional = picker.dataset.optional === 'true'
-  trigger.innerHTML = featureCategoryLabel(value, optional)
+  trigger.innerHTML = featureCategoryLabel(value, optional, picker.dataset.direction)
   trigger.setAttribute('aria-expanded', String(open))
   panel.hidden = !open
   if (!open) {
@@ -1615,7 +1709,7 @@ function setFeatureCategoriesOpen(picker, open) {
   }
   const scroll = options.scrollTop
   options.innerHTML = (optional ? `<div class="category-strip">${categoryTile({ id: '', name: t('未分类'), icon: 'tag' }, !value, 'feature-category-pick')}</div>` : '') +
-    categoryChoiceGroups(['expense'], value, 'feature-category-pick', 'feature-filter-children')
+    categoryChoiceGroups([picker.dataset.direction], value, 'feature-category-pick', 'feature-filter-children')
   const children = options.querySelector('.category-children')
   if (children) placeCategoryChildren(children.parentElement)
   options.scrollTop = scroll
@@ -1628,10 +1722,12 @@ function featureForm(list, id, source) {
   if (list === 'goals') return goalForm(item)
   const merchant = list === 'merchants'
   const bill = list === 'bills'
+  const direction = item?.direction ?? source?.direction ?? 'expense'
+  const independent = item || source ? (item ?? source).independent === true : state.independent
   const currency = item?.currency ?? source?.currency ?? state.currency
   const categoryId = item?.categoryId ?? source?.categoryId ?? ''
   const category = list === 'total' ? '' : merchant ? selectField(t('分类'), 'category', merchantCategoryOptions(categoryId))
-    : featureCategoryPicker(categoryId, bill)
+    : featureCategoryPicker(categoryId, bill, direction)
   const sourceDay = source?.at.slice(0, 10) ?? ''
   const suggestedStart = sourceDay ? nextFutureBillDate(sourceDay, todayTokyo(), 'monthly') ?? '' : ''
   const name = item?.name ?? (source ? (source.note.trim() || importCategoryLabel(source.categoryId)).slice(0, 120) : '')
@@ -1644,18 +1740,20 @@ function featureForm(list, id, source) {
     ${field(t(bill ? '金额' : '每月预算金额'), `<input name="amount" inputmode="decimal" maxlength="24" value="${item || source ? amountText((item ?? source).minor, currency) : ''}" required>`)}</div>`
   openDialog(t(featureTitles[list]), `<form id="feature-form" class="form-grid" data-list="${list}" data-id="${escape(id ?? '')}"
     data-source="${escape(source?.id)}" data-source-day="${sourceDay}" data-suggested-start="${suggestedStart}">
-    ${merchant || bill ? nameField : ''}
+    ${bill ? `<div class="form-pair">${nameField}${selectField(t('收支类型'), 'direction',
+      directionsFor(direction).map(([key, label]) => option(key, label, direction)).join(''))}</div>` : merchant ? nameField : ''}
     ${merchant ? field(t('商户别名（每行一个）'), `<textarea name="aliases" maxlength="12000" required>${escape(item?.aliases.join('\n') ?? '')}</textarea>`) : amountFields}
     ${bill ? `<div class="form-pair">${selectField(t('周期'), 'cycle', billCycles.map(cycle => option(cycle, t(cycleLabels[cycle]), item?.cycle ?? 'monthly')).join(''))}
-      ${field(t('首次扣款日'), `<input name="start" type="date" min="${minStart}" max="9999-12-31" value="${start}" required>`)}</div>` : ''}
+      ${field(t('首次入账日'), `<input name="start" type="date" min="${minStart}" max="9999-12-31" value="${start}" required>`)}</div>` : ''}
     ${category}
+    ${bill ? `<div class="bill-book">${bookChoice(independent)}<p class="fine">${t('按账本分开统计，独立收支不占用日常预算。')}</p></div>` : ''}
     ${errorPlaceholder}<div class="form-footer">
       ${item ? button('remove-feature', t('删除'), '', 'trash', 'danger leading') : ''}
       ${button('manage-feature', t('返回'), `data-value="${list}"`)}${submitButton(t('保存'))}</div></form>`)
 }
 
 function billFromEntry(id) {
-  const entry = state.entries.find(item => item.id === id && item.direction === 'expense')
+  const entry = state.entries.find(item => item.id === id && item.direction !== 'transfer')
   if (!entry) return
   const existing = state.features.bills.find(bill => bill.sourceEntryId === entry.id || entry.sourceKey?.startsWith(billKey(bill.id, '')))
   featureForm('bills', existing?.id, existing ? null : entry)
@@ -1688,10 +1786,12 @@ async function submitFeature(form) {
     }
     if (list === 'bills') {
       item.name = data.name.value.trim()
+      if (data.direction.value === 'income') item.direction = 'income'
+      if (data.book.value === 'separate') item.independent = true
       item.start = data.start.value
       item.cycle = data.cycle.value
       const { source, sourceDay, suggestedStart } = form.dataset
-      if (sourceDay && item.start <= sourceDay) { formError(t('首次扣款日须晚于原流水日期。')); return }
+      if (sourceDay && item.start <= sourceDay) { formError(t('首次入账日须晚于原流水日期。')); return }
       item.sourceEntryId = previous?.sourceEntryId ?? (source || undefined)
       if (item.start === previous?.start) item.anchor = previous.anchor
       else if (sourceDay && item.start === suggestedStart) item.anchor = sourceDay
@@ -1834,8 +1934,8 @@ async function shareOrDownload(file, title, message) {
 
 async function exportCsv(range) {
   const entries = state.entries.filter(entry => within(entry, range))
-  const headers = ['日期', '收支类型', '币种', '原币金额', '分类', '备注', '折算日元', '折算人民币'].map(label => t(label))
-  const csv = ledgerCsv(entries, headers, importCategoryLabel, directionLabel)
+  const headers = ['日期', '收支类型', '币种', '原币金额', '分类', '备注', '折算日元', '折算人民币', '账本'].map(label => t(label))
+  const csv = ledgerCsv(entries, headers, importCategoryLabel, directionLabel, entry => bookLabel(entry.independent))
   const file = new File([csv], `ledger-${range.start}_${range.end}.csv`, { type: 'text/csv;charset=utf-8' })
   return shareOrDownload(file, t('流水 CSV'), t('CSV 文件已生成'))
 }
@@ -1856,6 +1956,7 @@ function openDataRange(operation) {
     ${selectField(t('快捷选择月份'), 'month', option('', t('选择整月')) + choices)}
     ${dateRangeFields(range)}
     <p class="fine">${t('按东京日期计算，包含起止两天。{0}', deleting || csv ? '' : t('备份包含所选流水与分类。恢复时按备份中有流水的日期替换。'))}</p>
+    <p class="fine">${t('包含日常收支和独立收支。')}</p>
     <p id="data-range-count" class="fine" aria-live="polite"></p>
     ${errorPlaceholder}<div class="form-footer">${cancelButton()}${submitButton(t(deleting ? '下一步' : csv ? '导出 CSV' : '导出备份'))}</div>
   </form>`)
@@ -1905,6 +2006,7 @@ async function submitClearLedger(form) {
   bulk = null
   state.month = tokyoNow().slice(0, 7)
   state.range = null
+  state.independent = false
   state.categoryDirection = 'expense'
   state.statsDirection = 'expense'
   resetLedgerFilters()
@@ -1930,6 +2032,7 @@ function importMapping() {
     <div id="map-pair" class="form-pair" ${opts.mode === 'pair' ? '' : 'hidden'}>${column(t('出金金额'), 'debit')}${column(t('入金金额'), 'credit')}</div>
     <div class="form-pair">${column(t('币种（选填）'), 'currency')}${selectField(t('未指定币种时使用'), 'fixedCurrency', currencyOptions(opts.fixedCurrency))}</div>
     <div class="form-pair">${column(t('分类（选填）'), 'category')}${column(t('备注（选填）'), 'note')}</div>
+    ${column(t('账本（选填）'), 'book')}
     <p class="fine">${t('日期支持年/月/日或 Excel 日期。单一金额列未指定收支方向时，负数视为支出，正数视为收入。')}</p>
     <div class="form-footer">${submitButton(t('预览导入'))}</div>
     </form>`
@@ -1979,7 +2082,7 @@ function importPreview() {
     <div>${rows.slice(0, importState.limit).map(({ number, entry, duplicate, match, error }) => {
       if (!entry) return `<div class="import-row"><span>${t('第 {0} 行', number)}</span><span class="form-error">${escape(t(error))}</span></div>`
       const { direction, categoryId, note } = duplicate ? entry : importEntryDraft(number, entry)
-      const meta = t('第 {0} 行 · {1} · {2} {3}', number, entry.at.replace('T', ' '), money(entry.minor, entry.currency), entry.currency)
+      const meta = t('第 {0} 行 · {1} · {2} {3}', number, entry.at.replace('T', ' '), money(entry.minor, entry.currency), entry.currency) + ' · ' + bookLabel(entry.independent)
       return `<div class="import-row"><div><strong>${escape(note || directionLabel(direction))}</strong><small>${meta}</small>
         ${duplicate ? '' : `<small class="import-category"${direction === 'transfer' ? ' hidden' : ''}>${escape(importCategoryLabel(categoryId))}</small>`}</div>
         ${duplicate ? importMatchDetails(match) : `<select class="control" aria-label="${t('第 {0} 行收支类型', number)}" data-import-row="${number}">
@@ -2019,7 +2122,7 @@ function chooseSheet(name) {
 
 function mappingSubmit(form) {
   const value = new FormData(form)
-  const keys = ['date', 'amount', 'direction', 'debit', 'credit', 'currency', 'category', 'note']
+  const keys = ['date', 'amount', 'direction', 'debit', 'credit', 'currency', 'category', 'note', 'book']
   const options = { mode: value.get('mode'), fixedCurrency: value.get('fixedCurrency'), categories: state.categories, categoryName }
   for (const key of keys) options[key] = Number(value.get(key))
   const required = options.mode === 'pair' ? ['date', 'debit', 'credit'] : ['date', 'amount']
@@ -2056,6 +2159,7 @@ async function confirmImport() {
       // Open a date range spanning the imported batch if it covers more than one month.
       const oldest = entries.reduce((first, entry) => entry.at < first ? entry.at : first, mostRecent)
       state.month = importMonth
+      state.independent = entries.every(entry => entry.independent)
       state.range = oldest.slice(0, 7) === importMonth ? null : { start: oldest.slice(0, 10), end: mostRecent.slice(0, 10) }
       resetLedgerFilters()
       go('home', true)
@@ -2103,7 +2207,8 @@ async function submitEntry(form, control) {
   const position = active() ? entryPositions.get(form) : null
   if (!repeat && active()) dialog.close()
   Object.assign(state, ledger)
-  if (!previous && !within(entry, period())) {
+  const otherBook = (entry.independent === true) !== state.independent
+  if (!previous && !otherBook && !within(entry, period())) {
     state.month = entry.at.slice(0, 7)
     state.range = null
     clearDrill()
@@ -2118,7 +2223,7 @@ async function submitEntry(form, control) {
     playMotion(row, [{ opacity: .25, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }], 200)
   }
   if (repeat && active()) {
-    openEntry()
+    openEntry(null, null, null, { independent: entry.independent === true })
     stampSaved(byId('entry-form'), landmark(theme.country), visitor, true)
     const key = byId('entry-form').querySelector('.key-save')
     key.classList.add('saved-entry-key')
@@ -2127,7 +2232,9 @@ async function submitEntry(form, control) {
     playMotion(mark, [{ opacity: .2, transform: 'scale(.68)' }, { opacity: 1, transform: 'scale(1)' }], 180)
     setTimeout(() => { mark.remove(); key.classList.remove('saved-entry-key') }, 700)
   }
-  toast(previous ? t('流水已更新') : t('流水已保存'), true)
+  if (otherBook) {
+    bookToast(t(entry.independent ? '已记入独立收支' : '已记入日常收支'), entry.independent === true, entry)
+  } else toast(previous ? t('流水已更新') : t('流水已保存'), true)
   await refreshRates()
 }
 
@@ -2255,6 +2362,21 @@ const actions = {
     go(value, focus === 'ledger')
   },
   add: () => openEntry(),
+  'switch-book': ({ value }) => switchBook(value),
+  'view-book': ({ value, month }) => {
+    if (month) { state.month = month; state.range = null }
+    switchBook(value, true)
+  },
+  'move-selected': (_, control) => moveSelected(control),
+  'separate-add': ({ value }) => {
+    const item = separateShortcuts.find(shortcut => shortcut.id === value)
+    if (!item) return
+    // A preset may have been removed or renamed. Keep the note useful either way.
+    const category = state.categories.find(c => c.direction === item.direction &&
+      (c.id === item.id || c.presetId === item.id) && c.name === item.label)
+    openEntry(null, null, null, { independent: true, direction: item.direction,
+      categoryId: category?.id, note: category ? '' : t(item.label) })
+  },
   edit: ({ value }) => openEntry(value),
   'entry-key': ({ value }) => pressEntryKey(byId('entry-form'), value),
   'entry-category': ({ value }, control) => {
@@ -2502,6 +2624,7 @@ const actions = {
       await reload()
       if (active && !dialog.open) {
         resetLedgerFilters()
+        state.independent = request.backup.entries.every(entry => entry.independent)
         state.month = latestDate.slice(0, 7)
         state.range = null
         go('home')
@@ -2575,6 +2698,10 @@ dialog.addEventListener('change', event => {
     return
   }
   const form = control.form
+  if (form?.id === 'feature-form' && form.dataset.list === 'bills' && control.name === 'direction') {
+    form.querySelector('.feature-category').outerHTML = featureCategoryPicker('', true, control.value)
+    return
+  }
   if (form?.id === 'feature-form' && control.name === 'cycle' && form.dataset.sourceDay) {
     if (form.elements.start.value === form.dataset.suggestedStart) {
       const next = nextFutureBillDate(form.dataset.sourceDay, todayTokyo(), control.value) ?? ''
@@ -2670,7 +2797,7 @@ function previewBackup(backup, changed = false) {
         <tbody>${plan.changes.map(item => `<tr><th scope="row">${dayLabel(item.date)}</th>
           <td>${t(labels[item.action])}</td><td>${item.previous}</td><td>${item.incoming}</td></tr>`).join('')}</tbody>
       </table></div>
-    <p class="fine">${t('只替换预览中标为「替换」的日期。')}</p>
+    <p class="fine">${t('只替换预览中标为「替换」的日期。')} ${t('包含日常收支和独立收支。')}</p>
     ${errorPlaceholder}<div class="form-footer">${cancelButton()}
       ${button('confirm-restore', t('按日期恢复'), plan.entries.length ? '' : 'disabled', '', 'danger')}</div></div>`)
 }

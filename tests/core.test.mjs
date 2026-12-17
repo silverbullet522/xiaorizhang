@@ -161,3 +161,52 @@ test('通用表格尊重收支列，报告异常行，并排除转账金额', ()
   assert.equal(invalid.error, '日期格式无效')
   assert.equal(summarize([valid.entry], 'JPY').net, 0)
 })
+
+test('四种语言导出的 CSV 均可自动识别日常收支和独立收支', async () => {
+  const { guessColumns } = await import('../dist/tables.mjs')
+  const { ledgerCsv } = await import('../dist/features.mjs')
+  const { messages } = await import('../dist/translations.mjs')
+  const columns = ['日期', '收支类型', '币种', '原币金额', '分类', '备注', '折算日元', '折算人民币', '账本']
+  const entries = [
+    { at: '2026-11-03T08:45:00', direction: 'expense', currency: 'CNY', minor: 3260, note: '早餐' },
+    { at: '2026-11-20T12:30:00', direction: 'income', currency: 'JPY', minor: 220000, note: '工资', independent: true }
+  ]
+  for (const language of [null, 0, 1, 2]) {
+    const label = key => language === null ? key : messages[key][language]
+    const csv = ledgerCsv(entries, columns.map(label), () => '', direction => label(direction === 'expense' ? '支出' : '收入'),
+      entry => label(entry.independent ? '独立收支' : '日常收支'))
+    const [headers, ...data] = csvRows(csv.slice(1))
+    const rows = data.map((cells, i) => ({ cells, number: i + 2 }))
+    const options = guessColumns(headers)
+    assert.equal(options.category, 4)
+    const imported = importRows({ headers, rows }, options)
+    assert.equal(imported.length, entries.length)
+    for (const [i, { entry }] of imported.entries()) {
+      for (const key of ['at', 'direction', 'currency', 'minor', 'note', 'independent']) assert.equal(entry[key], entries[i][key])
+    }
+  }
+})
+
+test('第三方表格的账本列默认忽略，手动映射时仅接受已知归属，空值按日常处理', async () => {
+  const { guessColumns } = await import('../dist/tables.mjs')
+  const headers = ['账本', '日期', '金额']
+  const rows = ['个人银行卡', '独立收支', ''].map((book, i) => ({ cells: [book, '2026-11-03', '-100'], number: i + 2 }))
+  const options = guessColumns(headers)
+  assert.equal(options.book, -1)
+  const defaults = importRows({ headers, rows }, options)
+  assert.ok(defaults.every(({ entry }) => entry && !entry.independent))
+  const [unknown, separate, empty] = importRows({ headers, rows }, { ...options, book: 0 })
+  assert.equal(unknown.error, '账本应为日常收支或独立收支')
+  assert.equal(separate.entry.independent, true)
+  assert.equal(empty.entry.independent, undefined)
+})
+
+test('独立收支 CSV 回导保留房租和信用卡还款的二级分类', () => {
+  const rows = ['住房 / 房租', '其他支出 / 信用卡还款'].map((name, i) =>
+    ({ cells: ['2026-11-03', '-1000', name, '独立收支'], number: i + 2 }))
+  const result = importRows({ headers: [], rows }, {
+    categories: defaults, date: 0, amount: 1, category: 2, book: 3, fixedCurrency: 'JPY'
+  })
+  assert.deepEqual(result.map(row => row.entry.categoryId), ['home-0', 'misc-4'])
+  assert.ok(result.every(row => row.entry.independent))
+})

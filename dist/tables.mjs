@@ -76,15 +76,22 @@ export function guessColumns(headers) {
   const find = (...keys) => findHeader(names, keys)
   const debit = find('支出', '出金', 'debit', 'expense', '出金金额', '支出金额')
   const credit = find('收入', '入金', 'credit', 'income', '入金金额', '收入金额')
+  const amount = find('金额', '交易金额', 'amount', '金額')
+  // Other spreadsheets use “Ledger” for arbitrary account names. Only infer
+  // our two books when the original and converted columns identify our CSV.
+  const original = find('原币金额', '原幣金額', '元の通貨の金額', 'originalamount')
+  const exported = original >= 0 && find('折算日元', '折算日圓', '円換算額', 'convertedjpy') >= 0 &&
+    find('折算人民币', '折算人民幣', '人民元換算額', 'convertedcny') >= 0
   return {
     mode: debit >= 0 && credit >= 0 ? 'pair' : 'signed',
-    date: find('日期', '记账日期', '交易时间', '交易日期', '日期时间', '时间', 'date', 'datetime', 'timestamp', '取引日'),
-    amount: find('金额', '交易金额', 'amount', '金額'),
+    date: find('日期', '记账日期', '交易时间', '交易日期', '日期时间', '时间', 'date', 'datetime', 'timestamp', '取引日', '日付'),
+    amount: amount >= 0 ? amount : original,
     debit, credit,
-    direction: find('收支', '类型', '收支类型', '方向', 'direction', 'type'),
-    currency: find('币种', '货币', '通貨', 'currency', 'currencycode'),
-    category: find('分类', '类别', 'カテゴリ', 'category'),
-    note: find('备注', '摘要', '商户', 'memo', 'note', 'description', '取引先'),
+    direction: find('收支', '类型', '收支类型', '收支類型', '収支の種類', '方向', 'direction', 'type', 'transactiontype'),
+    currency: find('币种', '幣別', '货币', '通貨', 'currency', 'currencycode'),
+    category: find('分类', '分類', '类别', 'カテゴリ', 'category', 'categories'),
+    note: find('备注', '備註', '摘要', '商户', 'memo', 'note', 'description', '取引先', 'メモ'),
+    book: exported ? find('账本', '帳本', '家計簿', 'ledger') : -1,
     fixedCurrency: 'JPY'
   }
 }

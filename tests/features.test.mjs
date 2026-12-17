@@ -48,7 +48,7 @@ test('固定账单在短月顺延到月末，下一月恢复原日期并跳过�
   assert.equal(nextBillDate({ cycle: 'weekly' }, '2024-02-28'), '2024-03-06')
 })
 
-test('总预算包含当月全部支出和未分类流水，分类预算仍只计算相关类别', () => {
+test('总预算和分类预算只计算日常支出，独立收支不占用额度也不增加待换算笔数', () => {
   const budgets = [
     { id: 'total', categoryId: null, currency: 'JPY', minor: 2500 },
     { id: 'food', categoryId: 'food', currency: 'JPY', minor: 2000 }
@@ -58,11 +58,31 @@ test('总预算包含当月全部支出和未分类流水，分类预算仍只�
     expense('2026-03-04T10:00:00', 1700, 8500, null),
     expense('2026-03-05T10:00:00', null, 2500, null),
     expense('2026-02-28T23:59:59', 4000, 20000, null),
+    { ...expense('2026-03-06T09:00:00', 70000, null), independent: true },
+    { ...expense('2026-03-06T09:30:00', null, 25000), independent: true },
     { ...expense('2026-03-06T10:00:00', 800, 4000, null), direction: 'income' }
   ]
   const result = budgetUsage(entries, categories, budgets, '2026-03')
   assert.deepEqual(result.map(item => [item.spent, item.remaining, item.pending]), [[2700, -200, 1], [1000, 1000, 0]])
+  const [cny] = budgetUsage(entries, categories, [{ ...budgets[1], currency: 'CNY' }], '2026-03')
+  assert.deepEqual([cny.spent, cny.pending], [5000, 0])
   assert.deepEqual(validFeature('budgets', budgets[0], new Map()), budgets[0])
+})
+
+test('固定收入和支出分别校验分类，旧账单仍默认为日常支出', () => {
+  const directions = new Map([['salary', 'income'], ['home-0', 'expense']])
+  const rent = { id: 'rent', name: '房租', categoryId: 'home-0', currency: 'JPY', minor: 70000,
+    start: '2026-03-01', next: '2026-04-01', cycle: 'monthly' }
+  const salary = { ...rent, id: 'pay', name: '工资', categoryId: 'salary', direction: 'income', independent: true }
+  const valid = item => validFeature('bills', item, directions)
+  assert.deepEqual(valid({ ...rent, direction: 'expense', independent: false }), rent)
+  assert.deepEqual(valid({ ...rent, independent: true }), { ...rent, independent: true })
+  assert.deepEqual(valid(salary), salary)
+  assert.equal(valid({ ...salary, categoryId: null }).direction, 'income')
+  assert.equal(valid({ ...salary, categoryId: 'home-0' }), null)
+  assert.equal(valid({ ...rent, categoryId: 'salary' }), null)
+  assert.equal(valid({ ...rent, categoryId: null, direction: 'transfer' }), null)
+  assert.equal(valid({ ...rent, independent: 'false' }), null)
 })
 
 test('从旧流水创建固定账单时跨过已过去的期次并保留原扣款日', () => {
@@ -84,4 +104,8 @@ test('CSV 保留原币金额、单元格引号与换行，并中和主动公式'
   assert.equal(csv.charCodeAt(0), 0xFEFF)
   assert.deepEqual(csvRows(csv.slice(1))[1],
     ['2026-11-19 08:30:00', '支出', 'CNY', '10.24', '餐饮 / 外卖', "'" + entry.note, '230', '10.24'])
+  const headers = ['日期', '收支类型', '币种', '原币金额', '分类', '备注', '折算日元', '折算人民币', '账本']
+  const combined = ledgerCsv([entry, { ...entry, independent: true }], headers, () => '餐饮 / 外卖', () => '支出',
+    item => item.independent ? '独立收支' : '日常收支')
+  assert.deepEqual(csvRows(combined.slice(1)).map(row => row[8]), ['账本', '日常收支', '独立收支'])
 })

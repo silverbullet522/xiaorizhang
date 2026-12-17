@@ -379,9 +379,36 @@ a.button { text-decoration: none }
 .tab[data-action="currency"] { font-size: 12px; font-weight: 650; min-width: 44px; min-height: 30px; padding: 0 8px; border-radius: 8px; letter-spacing: .035em }
 .tab[data-action="currency"][aria-pressed="true"] { background: var(--thumb); box-shadow: 0 1px 5px rgb(30 54 83 / .13); color: var(--link) }
 .tab[data-action="currency"]::after { inset: -6px 0; background: none; transform: none }
+.book-switch, .book-choice {
+  display: flex; align-items: center; gap: 3px; padding: 3px; background: var(--surface-2); border: 0; border-radius: 12px;
+}
+.book-switch button, .book-choice span {
+  display: flex; align-items: center; justify-content: center; gap: 7px; flex: 1; min-height: 34px;
+  border: 0; background: transparent; border-radius: 9px; font-size: 14px; font-weight: 550; color: var(--muted);
+}
+.book-switch button[aria-pressed="true"], .book-choice input:checked + span {
+  color: var(--link); font-weight: 680; background: var(--thumb); box-shadow: 0 1px 5px rgb(30 54 83 / .12);
+}
+.book-switch button[aria-pressed="true"] svg { fill: color-mix(in srgb, currentColor 12%, transparent) }
+.month-summary .book-switch { margin: 9px 0 0 }
+.month-summary .filter-actions { border-bottom: 1px dashed var(--line-strong) }
+#page-tools .book-switch { max-width: 430px; margin: 6px auto 0 }
+@media (min-width: 880px) {
+  #page-tools:has(.book-switch) {
+    display: grid; grid-template-columns: minmax(0, 1fr) 34% minmax(0, 1fr); align-items: center; gap: 12px;
+  }
+  #page-tools:has(.book-switch) .filter-actions { display: contents }
+  #page-tools .book-switch { grid-area: 1 / 2; width: 100%; margin: 0 auto }
+  #page-tools .tabs:has([data-action="currency"]) { grid-area: 1 / 3; justify-self: end }
+}
+.book-choice { min-width: 0; margin: 4px 0; border-radius: 10px }
+.book-choice label { cursor: pointer; flex: 1; position: relative }
+.book-choice label::after { content: ""; position: absolute; inset: -6px 0 }
+.book-choice span { min-height: 30px; padding-inline: 9px; font-size: 13px; white-space: nowrap; border-radius: 7px }
+.book-choice input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 1px }
+.bill-book .fine { margin-top: 6px }
 .digest-stats {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding-top: 3.6cqi;
-  border-top: 1px dashed var(--line-strong);
 }
 .digest-stats div { display: grid; grid-template-rows: 1fr auto; gap: 3px; min-width: 0 }
 .digest-stats dt { color: var(--muted); font-weight: 500; font-size: clamp(12px, 3cqi, 14px); line-height: 1.35 }
@@ -722,6 +749,18 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--brand) }
 .import-row select { max-width: 96px; min-height: 36px; font-size: 16px }
 
 /* Budgets and recurring bills */
+.panel.separate-panel { padding: 6px 14px 14px }
+.separate-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 13px }
+.separate-heading .button { padding-inline: 0; color: var(--link); font-size: 13px; border: 0 }
+.separate-shortcuts { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 7px }
+.separate-shortcuts button {
+  display: flex; gap: 5px; align-items: center; justify-content: center; min-height: 42px; padding: 4px; border: none;
+  font-size: 13px; color: var(--ink); font-weight: 600; background: var(--surface-2); border-radius: 12px;
+}
+.separate-shortcuts svg { flex: none; color: var(--link) }
+.separate-shortcuts button:last-child svg { color: var(--pos) }
+.separate-shortcuts button:active { background: var(--brand-soft) }
+.separate-shortcuts button:hover { color: var(--link) }
 .due-reminder {
   min-width: 0; min-height: 44px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center;
   gap: 7px; width: 100%; padding: 10px 14px; color: var(--ink); text-align: left; font-size: 14px; font-weight: 620;
@@ -908,7 +947,11 @@ html[lang="en"] .entry-cat > span:last-child { white-space: normal; overflow-wra
 .entry-note textarea::placeholder { color: var(--faint) }
 .entry-note textarea:focus { outline: 0; box-shadow: inset 0 0 0 1px var(--line-strong) }
 .entry-note .icon-button { color: var(--danger) }
-.entry-footer-actions .switch-line { font-size: 13px }
+.entry-footer-actions .switch-line { font-size: 13px; line-height: 1.3 }
+.entry-footer-actions .switch-line input { flex: none }
+@media (max-width: 510px) {
+  .entry-footer-actions .switch-line { max-width: calc(100% - 168px); font-size: 12px; gap: 5px }
+}
 .switch-line input[type=checkbox] { margin: 0; accent-color: var(--link) }
 .entry-footer-actions .button { border: 0; padding-inline: 0; color: var(--link); font-size: 13px }
 .entry-keypad {
@@ -937,6 +980,10 @@ html[lang="en"] .entry-cat > span:last-child { white-space: normal; overflow-wra
   background: var(--ink); color: var(--bg); font-size: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .16);
 }
 #notice:empty { display: none }
+#notice button {
+  padding: 3px 0 3px 9px; border: none; border-left: 1px solid currentColor; background: none;
+  pointer-events: auto; color: inherit; font-weight: 650; white-space: nowrap;
+}
 #notice.has-feedback:not(:empty) { display: flex; align-items: center; gap: 8px }
 #quick-paste {
   position: fixed; z-index: 4; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -955,7 +1002,7 @@ html[lang="en"] .entry-cat > span:last-child { white-space: normal; overflow-wra
 .quick-paste-close::before { content: ""; position: absolute; left: 0; height: 18px; border-left: 1px dashed currentColor; opacity: .4 }
 #select-bar {
   position: fixed; z-index: 4; left: 50%; bottom: 24px; transform: translateX(-50%);
-  width: min(560px, calc(100vw - 48px)); display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 18px;
+  width: min(740px, calc(100vw - 48px)); display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 18px;
   border-radius: 16px; background: var(--surface); box-shadow: var(--pop);
 }
 #select-bar[hidden] { display: none }
@@ -1131,15 +1178,18 @@ body.selecting #main { padding-bottom: 110px }
   html[lang="ja"] .ledger-filter .ledger-category-toggle { gap: 5px; font-size: 13px }
   #notice, #quick-paste { bottom: calc(88px + env(safe-area-inset-bottom)) }
   body.selecting #mobile-nav { visibility: hidden }
-  body.selecting #main { padding-bottom: calc(96px + env(safe-area-inset-bottom)) }
+  body.selecting #main { padding-bottom: calc(114px + env(safe-area-inset-bottom)) }
   #select-bar {
     left: 0; right: 0; bottom: 0; transform: none; width: auto; gap: 12px; border-radius: 0; box-shadow: none;
     padding: 6px max(12px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     border-top: 1px solid var(--line); background: var(--nav-bg); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
   }
   #select-bar .plain { min-height: 44px }
-  #select-bar { gap: 10px }
-  #select-bar .button { min-height: 40px; padding: 0 10px }
+  #select-bar { display: grid; grid-template-columns: 1.45fr 1fr .9fr; gap: 2px 8px }
+  #select-bar .plain:first-child { justify-self: start }
+  #select-bar [data-action="select-all"] { justify-self: end; grid-column: 3 }
+  #select-bar .select-count { position: absolute; inset-inline: 22%; top: 6px; line-height: 44px }
+  #select-bar .button { min-height: 40px; padding: 0 6px; font-size: 13px }
 }
 @media (max-width: 510px) {
   #theme-options, #season-picker { gap: 10px }
@@ -1156,10 +1206,8 @@ body.selecting #main { padding-bottom: 110px }
   :is(html[lang="ja"], html[lang="en"]) .season-name { display: grid; gap: 2px; justify-items: center; line-height: 1.3 }
   :is(html[lang="ja"], html[lang="en"]) .season-name svg { display: none }
   :is(html[lang="ja"], html[lang="en"]) #season-picker .season-name small { margin: 0 }
-  :is(html[lang="ja"], html[lang="en"]) #select-bar { flex-wrap: wrap; gap: 4px 10px; padding-top: 0 }
-  :is(html[lang="ja"], html[lang="en"]) #select-bar .select-count { flex-basis: 50% }
-  :is(html[lang="ja"], html[lang="en"]) #select-bar .button { flex: 1 }
-  :is(html[lang="ja"], html[lang="en"]) body.selecting #main { padding-bottom: calc(110px + env(safe-area-inset-bottom)) }
+  #select-bar .button { white-space: normal; line-height: 1.25 }
+  :is(html[lang="ja"], html[lang="en"]) #select-bar .button svg { display: none }
 }
 @media (max-width: 735px) and (max-height: 780px) {
 
@@ -1194,7 +1242,8 @@ body.selecting #main { padding-bottom: 110px }
   .digest-today h2 { font-size: 13px }
   .book-activity { --inset: 15px }
   #select-bar { gap: 6px; padding-inline: 8px }
-  #select-bar .button { padding-inline: 7px }
+  #select-bar .button { padding-inline: 3px }
+  #select-bar .button svg { display: none }
   #select-bar .select-count { font-size: 13px }
   .entry-toolbar { padding-inline: 12px }
   .entry-toolbar:has(.icon-button) { padding-inline: 12px 54px }
