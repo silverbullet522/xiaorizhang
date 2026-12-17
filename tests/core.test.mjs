@@ -201,12 +201,25 @@ test('第三方表格的账本列默认忽略，手动映射时仅接受已知�
   assert.equal(empty.entry.independent, undefined)
 })
 
-test('独立收支 CSV 回导保留房租和信用卡还款的二级分类', () => {
-  const rows = ['住房 / 房租', '其他支出 / 信用卡还款'].map((name, i) =>
+test('信用卡还款为一级支出，九种卡片各自可选，其他支出的编号不变', () => {
+  const parent = defaults.find(item => item.name === '信用卡还款')
+  assert.equal(parent.id, 'misc-4')
+  assert.equal(parent.parentId, null)
+  assert.equal(parent.direction, 'expense')
+  assert.deepEqual(defaults.filter(item => item.parentId === 'misc').map(item => item.id),
+    ['misc-0', 'misc-1', 'misc-2', 'misc-3'])
+  assert.deepEqual(defaults.filter(item => item.parentId === parent.id).map(item => item.name),
+    ['PayPay卡', '乐天卡', '煤炉卡', '三井住友卡', 'JCB卡', 'EPOS卡', '永旺卡', 'd卡', 'au PAY卡'])
+})
+
+test('独立收支 CSV 回导同时兼容旧版还款路径和新版卡种', () => {
+  const rows = ['住房 / 房租', '其他支出 / 信用卡还款', '其他支出 / 信用卡還款', 'その他の支出 / カード返済',
+    'Other expenses / Card payment', '信用卡还款', '信用卡还款 / PayPay卡', '乐天卡', '信用卡还款 / 煤炉卡'].map((name, i) =>
     ({ cells: ['2026-11-03', '-1000', name, '独立收支'], number: i + 2 }))
   const result = importRows({ headers: [], rows }, {
     categories: defaults, date: 0, amount: 1, category: 2, book: 3, fixedCurrency: 'JPY'
   })
-  assert.deepEqual(result.map(row => row.entry.categoryId), ['home-0', 'misc-4'])
+  assert.deepEqual(result.map(row => row.entry.categoryId),
+    ['home-0', 'misc-4', 'misc-4', 'misc-4', 'misc-4', 'misc-4', 'misc-4-0', 'misc-4-1', 'misc-4-2'])
   assert.ok(result.every(row => row.entry.independent))
 })

@@ -66,15 +66,19 @@ test('月末有结余时也能提示发薪前第一笔覆盖不了的账单，�
   assert.equal(beforePayday(calculate([], [payday, { ...card, currency: 'CNY' }]), today), null)
 })
 
-test('隐藏时首页、明细和报表均不显示金额、计划名称、占比和缺口状态', () => {
-  const plan = calculate([salary, rent], [card])
+test('分卡计划保留自定义账单名和卡种，隐私模式隐藏卡种、金额、占比和缺口状态', () => {
+  const plan = calculate([salary, rent], [{ ...card, categoryId: 'misc-4-0' }])
+  const details = payDetails(plan, today, 'JPY')
+  assert.match(details, /信用卡 &lt;A&gt;/)
+  assert.match(details, /PayPay卡 · 信用卡 &lt;A&gt;/)
+  assert.match(details, /card-face/)
   globalThis.localStorage = { setItem() {}, removeItem() {} }
   try {
     setPrivacy(true)
     const html = [paycheckHero(plan, 'JPY', today, '12月', ''), ticket(plan), paycheckReport(plan, 'JPY'),
       payDetails(plan, today, 'JPY')].join('')
     assert.match(html, /••••/)
-    assert.doesNotMatch(html, /¥|125,000|&lt;A&gt;|占工资|预计工资缺口|pay-short|pay-allocation|pay-note/)
+    assert.doesNotMatch(html, /¥|125,000|&lt;A&gt;|PayPay卡|card-face|占工资|预计工资缺口|pay-short|pay-allocation|pay-note/)
   } finally {
     setPrivacy(false)
     delete globalThis.localStorage

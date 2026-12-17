@@ -3,7 +3,7 @@ import {
   saveAppearance, saveCountry, saveSeason, seasonKey, seasonMonths, phaseFor, nextPhaseBoundary
 } from './seasons.mjs'
 import {
-  amountExpressionMinor, amountMinor, bookEntries, dateTime, directions, duplicatePreviews, importRows, monthBounds, moveToBook,
+  amountExpressionMinor, amountMinor, bookEntries, cardCategoryId, dateTime, defaults, directions, duplicatePreviews, importRows, monthBounds, moveToBook,
   offsetDate, planBackupRestore, restorePlanSignature, statementColumns, summarize, tokyoNow, withQuotes, within
 } from './core.mjs'
 import {
@@ -94,11 +94,17 @@ const bookLabel = independent => t(independent ? '独立收支' : '日常收支'
 const bookTitle = title => state.independent ? t('独立收支 · {0}', title) : title
 const byName = (a, b) => categoryName(a).localeCompare(categoryName(b), language)
 const parentOrder = ['food', 'travel', 'shopping', 'home', 'living', 'comm', 'fun', 'health', 'beauty', 'learn',
-  'social', 'family', 'pet', 'car', 'misc', 'salary', 'extra', 'invest']
-const priority = item => parentOrder.includes(item.id) ? parentOrder.indexOf(item.id) : parentOrder.length
+  'social', 'family', 'pet', 'car', cardCategoryId, 'misc', 'salary', 'extra', 'invest']
+const cardOrder = defaults.filter(item => item.parentId === cardCategoryId).map(item => item.id)
+const orderOf = (order, item) => {
+  const index = order.indexOf(item.presetId ?? item.id)
+  return index < 0 ? order.length : index
+}
+const priority = item => state.independent && (item.presetId ?? item.id) === cardCategoryId ? -1 : orderOf(parentOrder, item)
 const topCategories = direction => state.categories.filter(item => item.direction === direction && item.parentId === null)
   .sort((a, b) => priority(a) - priority(b) || byName(a, b))
-const children = id => id ? state.categories.filter(item => item.parentId === id).sort(byName) : []
+const children = id => id ? state.categories.filter(item => item.parentId === id)
+  .sort((a, b) => orderOf(cardOrder, a) - orderOf(cardOrder, b) || byName(a, b)) : []
 const categoryTile = (item, active, action, disclosure = '') => `<button type="button" class="entry-cat" aria-pressed="${active}"${disclosure} data-action="${action}" data-value="${escape(item.id)}">
     ${categoryArt(item.icon, 27, item.name)}<span>${escape(categoryName(item))}</span></button>`
 
@@ -400,7 +406,7 @@ function pageControls() {
 const separateShortcuts = [
   { id: 'salary', kind: 'salary', label: '工资', icon: 'wallet', direction: 'income' },
   { id: 'home-0', kind: 'rent', label: '房租', icon: 'key-round', direction: 'expense' },
-  { id: 'misc-4', kind: 'card', label: '信用卡还款', icon: 'credit-card', direction: 'expense' }
+  { id: cardCategoryId, kind: 'card', label: '信用卡还款', icon: 'credit-card', direction: 'expense' }
 ]
 
 const currentPaycheck = () => paycheck(state, period(), todayTokyo(), quotesFor)
@@ -444,9 +450,9 @@ function newPlan() {
 }
 
 function shortcutDraft(item) {
-  // Don't silently assign a preset the user has renamed or removed.
+  // A promoted card category may have been renamed to avoid an existing parent.
   const category = state.categories.find(c => c.direction === item.direction &&
-    (c.id === item.id || c.presetId === item.id) && c.name === item.label)
+    (c.id === item.id || c.presetId === item.id) && (c.name === item.label || item.id === cardCategoryId))
   return { independent: true, direction: item.direction, categoryId: category?.id, note: category ? '' : t(item.label),
     day: planDay(), currency: state.currency }
 }
@@ -1045,7 +1051,7 @@ function renderBulkCategory() {
   const selected = state.categories.find(item => item.id === categoryId)
   const rootId = selected?.parentId ?? selected?.id ?? (categoryId === null ? '' : undefined)
   const pill = (item, active) => `<button type="button" class="entry-cat" aria-pressed="${active}" data-action="bulk-pick" data-value="${item.id}">
-    ${categoryArt(item.icon)}<span>${escape(categoryName(item))}</span></button>`
+    ${categoryArt(item.icon, 22, item.name)}<span>${escape(categoryName(item))}</span></button>`
   const roots = [...topCategories(direction), { id: '', name: t('未分类'), icon: 'tag' }]
   const root = selected && state.categories.find(item => item.id === rootId)
   const unchanged = counts[direction === 'expense' ? 'income' : 'expense'] + bulk.others
@@ -1401,7 +1407,7 @@ function openEntry(id, screen, scheduled, preset = {}) {
   if (preset.categoryId) {
     // Only scroll the category grid, leaving the amount and ledger in place.
     const grid = form.querySelector('.entry-categories')
-    const tile = grid.querySelector('.category-children [aria-pressed="true"]')
+    const tile = grid.querySelector('.category-children [aria-pressed="true"]') ?? grid.querySelector('.category-children .entry-cat')
     if (tile) grid.scrollTop = Math.max(0, tile.getBoundingClientRect().bottom - grid.getBoundingClientRect().bottom + 6)
   }
 }
@@ -1793,6 +1799,16 @@ function setFeatureCategoriesOpen(picker, open) {
   options.scrollTop = scroll
 }
 
+function cardPlanPicker(rootId) {
+  const cards = children(rootId)
+  if (!cards.length) return featureCategoryPicker(rootId, true)
+  return `<fieldset class="feature-category card-plan"><legend>${t('选择信用卡')}</legend>
+    <div class="category-strip">${[...cards, { id: rootId, name: t('不指定'), icon: 'credit-card' }].map(card =>
+      `<label class="entry-cat"><input class="sr-only" type="radio" name="category" value="${escape(card.id)}"${card.id === rootId ? ' checked' : ''}>
+        ${categoryArt(card.icon, 27, card.name)}<span>${escape(categoryName(card))}</span></label>`).join('')}
+    </div></fieldset>`
+}
+
 function featureForm(list, id, source, plan) {
   if (!Object.hasOwn(featureTitles, list)) return
   const item = featureItems(list).find(rule => rule.id === id)
@@ -1805,6 +1821,7 @@ function featureForm(list, id, source, plan) {
   const currency = item?.currency ?? source?.currency ?? state.currency
   const categoryId = item?.categoryId ?? source?.categoryId ?? plan?.categoryId ?? ''
   const category = list === 'total' ? '' : merchant ? selectField(t('分类'), 'category', merchantCategoryOptions(categoryId))
+    : plan?.kind === 'card' && categoryId ? cardPlanPicker(categoryId)
     : featureCategoryPicker(categoryId, bill, direction)
   const sourceDay = source?.at.slice(0, 10) ?? ''
   const suggestedStart = sourceDay ? nextFutureBillDate(sourceDay, todayTokyo(), 'monthly') ?? '' : ''
@@ -2471,7 +2488,7 @@ const actions = {
   'add-plan': newPlan,
   'plan-type': ({ value }) => {
     const item = separateShortcuts.find(shortcut => shortcut.id === value)
-    featureForm('bills', null, null, item ? { ...shortcutDraft(item), name: t(item.label) } : {})
+    featureForm('bills', null, null, item ? { ...shortcutDraft(item), name: t(item.label), kind: item.kind } : {})
   },
   'separate-add': ({ value }) => separateAdd(value),
   'separate-new': ({ value }) => separateAdd(value, true),
@@ -2800,6 +2817,15 @@ dialog.addEventListener('change', event => {
     return
   }
   const form = control.form
+  if (control.name === 'category' && control.closest('.card-plan')) {
+    const name = form.elements.name
+    const selected = state.categories.find(item => item.id === control.value)
+    // Keep custom bill names when switching cards.
+    if (name.value === name.defaultValue) {
+      name.value = name.defaultValue = selected?.parentId ? categoryName(selected) : t('信用卡还款')
+    }
+    return
+  }
   if (form?.id === 'feature-form' && form.dataset.list === 'bills' && control.name === 'direction') {
     form.querySelector('.feature-category').outerHTML = featureCategoryPicker('', true, control.value)
     return

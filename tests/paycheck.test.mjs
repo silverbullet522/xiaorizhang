@@ -15,6 +15,23 @@ const bill = (id, start, minor, categoryId, extra = {}) => ({
 })
 const state = (entries, bills = [], currency = 'JPY') => ({ entries, features: { bills }, categories: defaults, currency })
 
+test('旧版还款、分卡还款、卡片计划和自定义卡都只扣一次，日常刷卡不混入', () => {
+  const input = state([
+    entry(today, 100000, 'salary', income), entry(today, 1000, 'misc-4'), entry(today, 2000, 'misc-4-0'),
+    entry(today, 3000, 'misc-4-1'), entry(today, 4000, 'mine'), entry(today, 5000, 'misc-4-2', { independent: false })
+  ], [bill('mercard', '2024-03-27', 6000, 'misc-4-2')])
+  input.categories = [...defaults, { id: 'mine', parentId: 'misc-4', name: '自定义卡' }]
+  const plan = paycheck(input, march, today)
+  assert.equal(plan.card, 16000)
+  assert.equal(plan.otherExpense, 0)
+  assert.equal(plan.paid, 10000)
+  assert.equal(plan.salaryBalance, 84000)
+  input.categories = input.categories.map(item => item.id === 'misc-4' ? { ...item, id: 'restored', presetId: item.id }
+    : item.parentId === 'misc-4' ? { ...item, parentId: 'restored' } : item)
+  input.entries[1].categoryId = 'restored'
+  assert.equal(paycheck(input, march, today).card, 16000)
+})
+
 test('工资结余预扣计划支出，当前净额只计截至今天已入账的独立收支', () => {
   const input = state([
     entry('2024-03-28', 120000, 'misc-4'), entry(today, 20000, 'extra-3', income),

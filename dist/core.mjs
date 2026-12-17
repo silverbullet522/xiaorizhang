@@ -10,6 +10,11 @@ export function tokyoNow(now = new Date()) {
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`
 }
 
+// Keep the id of the former fifth child of misc for entries, budgets and bills.
+// Never reuse this slot if adding future children to misc.
+export const cardCategoryId = 'misc-4'
+const cardNames = ['PayPay卡', '乐天卡', '煤炉卡', '三井住友卡', 'JCB卡', 'EPOS卡', '永旺卡', 'd卡', 'au PAY卡']
+
 // Child ids come from their position, so new children are only ever appended to keep saved entries pointing at the same category.
 // Each child is "name:icon"; icons are Lucide names from icons.mjs.
 const seeds = [
@@ -27,7 +32,8 @@ const seeds = [
   ['family', '家庭', 'expense', 'users', '孩子:baby 长辈:glasses 亲友:heart'],
   ['pet', '宠物', 'expense', 'paw-print', '宠物食品:bone 宠物用品:dog 宠物医疗:syringe'],
   ['car', '汽车', 'expense', 'car', '加油充电:fuel 停车:circle-parking 保养维修:cog 车险:shield-check'],
-  ['misc', '其他支出', 'expense', 'shapes', '保险:shield 税费:receipt 手续费:percent 杂项:circle-ellipsis 信用卡还款:credit-card'],
+  ['misc', '其他支出', 'expense', 'shapes', '保险:shield 税费:receipt 手续费:percent 杂项:circle-ellipsis'],
+  [cardCategoryId, '信用卡还款', 'expense', 'credit-card', cardNames.map(name => name + ':credit-card')],
   ['salary', '工资', 'income', 'wallet', '基本工资:banknote 奖金:award 加班:clock 补贴:hand-coins'],
   ['extra', '其他收入', 'income', 'coins', '副业:store 礼金:gift 红包:mail 退款:undo-2 报销:receipt-text 二手转卖:recycle'],
   ['invest', '理财', 'income', 'chart-line', '利息:piggy-bank 分红:chart-pie 投资收益:trending-up']
@@ -35,9 +41,10 @@ const seeds = [
 
 export const defaults = seeds.flatMap(([id, name, direction, icon, children]) => [
   { id, name, direction, icon, parentId: null },
-  ...children.split(' ').map((child, index) => {
+  ...(Array.isArray(children) ? children : children.split(' ')).map((child, index) => {
     const [childName, childIcon] = child.split(':')
-    return { id: `${id}-${index}`, name: childName, direction, icon: childIcon, parentId: id }
+    const slot = id === 'misc' && index >= 4 ? index + 1 : index
+    return { id: `${id}-${slot}`, name: childName, direction, icon: childIcon, parentId: id }
   })
 ])
 
@@ -215,6 +222,12 @@ export function importRows(table, options) {
     const parent = names.get(item.parentId)
     return { item, name, path: parent ? `${parent} / ${name}` : name }
   })
+  // Older CSV exports used the full two-level path. Only use the legacy
+  // spelling when it does not resolve to an existing user category.
+  const card = categories.find(item => (item.presetId ?? item.id) === cardCategoryId && item.direction === 'expense')
+  const misc = categories.find(item => (item.presetId ?? item.id) === 'misc')
+  const oldCardPaths = new Set(['其他支出 / 信用卡还款', '其他支出 / 信用卡還款', 'その他の支出 / カード返済', 'Other expenses / Card payment'])
+  if (misc && card) oldCardPaths.add(`${names.get(misc.id)} / ${names.get(card.id)}`)
   return rows.map(({ number, cells }) => {
     const invalid = message => ({ number, error: message })
     const cell = key => cells[(statement ?? options)[key]]
@@ -275,6 +288,7 @@ export function importRows(table, options) {
       const matching = labels.filter(({ item, name, path }) => item.direction === amount.direction &&
         (item.name === category || name === category || path === category))
       if (matching.length === 1) categoryId = matching[0].item.id
+      else if (!matching.length && card && amount.direction === 'expense' && oldCardPaths.has(category)) categoryId = card.id
     }
     return { number, entry: withQuotes({
       at, currency, ...amount, ...(independent ? { independent } : {}), note, categoryId, settlementYen, sourceRate, sourceKey,

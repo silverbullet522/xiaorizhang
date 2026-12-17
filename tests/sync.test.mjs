@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { withQuotes } from '../dist/core.mjs'
-import { emptyReplica, mergeLedgerChanges, mergeReplicas, readReplica, replicaLedger } from '../dist/sync-ledger.mjs'
+import { emptyReplica, mergeLedgerChanges, mergeReplicas, readReplica, replicaLedger, withPresets } from '../dist/sync-ledger.mjs'
 
 // Exercise the same backup validation as Drive without opening the browser database.
 globalThis.indexedDB = { open: () => ({}) }
@@ -11,6 +11,62 @@ delete globalThis.indexedDB
 const fresh = () => replicaLedger(emptyReplica())
 const entry = (id, note = id, sourceKey = null) => ({ id, direction: 'expense', note, sourceKey, categoryId: null })
 const sync = (base, ledger, remote = [], options = {}) => mergeLedgerChanges(base, ledger, remote, { time: 100, id: 'local', ...options })
+
+const oldCategories = () => fresh().categories.filter(item => item.parentId !== 'misc-4')
+  .map(item => item.id === 'misc-4' ? { ...item, parentId: 'misc' } : item)
+
+test('旧版还款分类原位升级，重复打开和恢复备份保留流水、计划、预算和自定义图标', () => {
+  const categories = oldCategories()
+  const card = categories.find(item => item.id === 'misc-4')
+  card.icon = 'wallet'
+  card.name = '信用卡扣款'
+  const ledger = { ...fresh(), categories }
+  const at = '2026-12-01T00:00:00'
+  ledger.entries.push({ ...entry('paid'), at, createdAt: at + '.000Z', categoryId: card.id, currency: 'JPY', minor: 300,
+    settlementYen: null, sourceRate: null, yen: 300, yuan: null, fx: {}, independent: true })
+  ledger.features.budgets.push({ id: 'budget', categoryId: card.id, currency: 'JPY', minor: 9000 })
+  ledger.features.bills.push({ id: 'plan', name: '卡费', categoryId: card.id, independent: true,
+    start: '2026-12-01', next: '2027-01-01', cycle: 'monthly', currency: 'JPY', minor: 5000 })
+  const upgraded = withPresets(categories, [])
+  assert.equal(card.parentId, 'misc')
+  assert.deepEqual(upgraded.find(item => item.id === card.id), { ...card, parentId: null })
+  assert.deepEqual(upgraded.filter(item => item.parentId === card.id).slice(0, 3).map(item => item.name), ['PayPay卡', '乐天卡', '煤炉卡'])
+  assert.ok(withPresets(upgraded, []).every((item, i) => item === upgraded[i]))
+  assert.deepEqual(validateBackup(backupDocument(ledger)), { ...ledger, categories: upgraded })
+})
+
+test('旧版预设别名和重名一级分类共存，删除后的预设不会恢复', () => {
+  const categories = oldCategories().map(item => item.id === 'misc-4' ? { ...item, id: 'mycard', presetId: item.id } : item)
+  const card = categories.find(item => item.id === 'mycard')
+  card.name = '卡'.repeat(24)
+  const taken = [card.name, '卡'.repeat(19) + '（原分类）'].map((name, i) => ({
+    id: 'custom' + i, name, parentId: null, direction: 'expense', icon: 'wallet'
+  }))
+  categories.push(...taken)
+  const upgraded = validateBackup(backupDocument({ ...fresh(), categories, deletedPresets: ['misc-4-0'] }))
+  const root = upgraded.categories.find(item => item.id === card.id)
+  assert.equal(root.parentId, null)
+  assert.equal(root.name, '卡'.repeat(18) + '（原分类2）')
+  assert.deepEqual(upgraded.categories.filter(item => item.id.startsWith('custom')), taken)
+  assert.equal(upgraded.categories.find(item => item.id === 'misc-4-1').parentId, card.id)
+  assert.ok(!upgraded.categories.some(item => ['misc-4', 'misc-4-0'].includes(item.id)))
+  assert.deepEqual(validateBackup(backupDocument(upgraded)), upgraded)
+  const deleted = withPresets(oldCategories().filter(item => item.id !== 'misc-4'), ['misc-4'])
+  assert.ok(!deleted.some(item => item.id === 'misc-4' || item.parentId === 'misc-4'))
+})
+
+test('旧设备的分类设置与新设备的分卡还款合并后保留卡种，不回写覆盖远端用户修改', () => {
+  const old = { ...fresh(), categories: oldCategories() }
+  const base = { ...emptyReplica(), setup: { stamp: [10, 'old'], value: old } }
+  const remote = { ...base, setup: { stamp: [11, 'old'], value: { ...old, currency: 'CNY' } } }
+  const payment = { ...entry('card-payment'), independent: true, categoryId: 'misc-4-0' }
+  const result = sync(base, { ...fresh(), entries: [payment] }, [remote])
+  const merged = replicaLedger(result)
+  assert.equal(merged.currency, 'CNY')
+  assert.deepEqual(merged.entries, [payment])
+  assert.deepEqual(merged.categories, fresh().categories)
+  assert.deepEqual(old.categories, oldCategories())
+})
 
 test('独立设备的新增和修改可以合并，空设备不会覆盖云端分类设置', () => {
   const a = sync(emptyReplica(), { ...fresh(), currency: 'CNY', entries: [entry('a')] })

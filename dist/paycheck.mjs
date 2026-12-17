@@ -1,22 +1,23 @@
-import { defaults, offsetDate, withQuotes } from './core.mjs'
+import { cardCategoryId, defaults, offsetDate, withQuotes } from './core.mjs'
 import { billKey, firstUnpostedDate, nextBillDate } from './features.mjs'
 
-const salaryIds = new Set(defaults.filter(item => item.id === 'salary' || item.parentId === 'salary').map(item => item.id))
+const presetParents = new Map(defaults.map(item => [item.id, item.parentId]))
 
 function kindOf(record, categories) {
   const category = categories.get(record.categoryId)
   const id = category?.presetId ?? record.categoryId
+  const parent = categories.get(category?.parentId)?.presetId ?? category?.parentId ?? presetParents.get(id)
   // A deleted preset can leave just the shortcut's translated note. Never
   // override an explicit category or infer a salary from a partial match.
   const label = id ? '' : (record.note ?? record.name ?? '').normalize('NFKC').trim().toLowerCase()
   if (record.direction === 'income') {
-    const parent = categories.get(category?.parentId)
-    const salary = salaryIds.has(id) || (parent?.presetId ?? category?.parentId) === 'salary' ||
+    const salary = id === 'salary' || parent === 'salary' ||
       ['工资', '工資', '工资收入', '工資收入', '薪资', '薪資', '給与', '給料', 'salary'].includes(label)
     return salary ? 'salary' : 'otherIncome'
   }
   if (id === 'home-0' || ['房租', '家賃', 'rent'].includes(label)) return 'rent'
-  if (id === 'misc-4' || ['信用卡还款', '信用卡還款', 'カード返済', 'card payment', 'credit card payment'].includes(label)) return 'card'
+  if (id === cardCategoryId || parent === cardCategoryId ||
+      ['信用卡还款', '信用卡還款', 'カード返済', 'card payment', 'credit card payment'].includes(label)) return 'card'
   return 'otherExpense'
 }
 

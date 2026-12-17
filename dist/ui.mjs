@@ -52,8 +52,30 @@ const paths = {
 
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 export const icon = (name, size = 19) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths[name] ?? categoryIconPaths(name)}</svg>`
-export const categoryArt = (name, size = 22, label) => `<span class="category-icon" data-tone="${categoryIconTone(name, label)}">
-  <svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${categoryIconPaths(name)}</svg></span>`
+// Use the stored label for the artwork so the same card is recognizable in every language.
+const cardFaces = new Map([
+  ['PayPay卡', ['P', '#e3364e', 'red']], ['乐天卡', ['R', '#9e1740', 'red']],
+  ['煤炉卡', ['M', '#2175bc', 'blue']], ['三井住友卡', ['SM', '#08715c', 'green']],
+  ['JCB卡', ['J', '#244b99', 'blue']], ['EPOS卡', ['E', '#595674', 'purple']],
+  ['永旺卡', ['A', '#962c93', 'purple']], ['d卡', ['d', '#bd2845', 'red']], ['au PAY卡', ['au', '#c9580a', 'orange']]
+])
+
+export function categoryArt(name, size = 22, label) {
+  const card = name === 'credit-card' && cardFaces.get(label)
+  if (card) {
+    const [letters, color, tone] = card
+    return `<span class="category-icon card-face" data-tone="${tone}">
+      <svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 32 32">
+        <rect x="1" y="5.5" width="30" height="21" rx="4" fill="${color}"/>
+        <path d="M7 26.5Q19 23 31 10v12.5a4 4 0 0 1-4 4Z" fill="white" opacity=".14"/>
+        <rect x="4.5" y="10" width="6.8" height="5" rx="1.3" fill="#ffe7a8"/>
+        <path d="M5 20h2m2.5 0h2m2.5 0h2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+        <text x="27.5" y="16.5" text-anchor="end" font-size="${letters.length === 1 ? 10 : 8}" font-weight="800" fill="white">${letters}</text>
+      </svg></span>`
+  }
+  return `<span class="category-icon" data-tone="${categoryIconTone(name, label)}">
+    <svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${categoryIconPaths(name)}</svg></span>`
+}
 const landmarks = {
   japan: `
     <path d="M2 29C9 25 15 17 18 11c1-2 2-2 4-2h5c2 0 3 1 4 3 4 8 9 13 15 17Q36 33 24 31T2 29Z" fill="var(--mountain)"/>

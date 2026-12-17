@@ -1,5 +1,5 @@
 const prefix = 'hiba-shell-'
-const version = prefix + '59'
+const version = prefix + '60'
 const root = new URL('./', self.location.href)
 const home = root.href
 const index = new URL('index.html', root).href

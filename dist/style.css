@@ -788,9 +788,10 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--brand) }
 .pay-row button:first-child:active { opacity: .65 }
 .pay-row svg { flex: none; color: var(--muted) }
 .pay-row button:first-child svg:first-child { color: var(--link) }
-.pay-row span { flex: 1; min-width: 0 }
+.pay-row span:not(.category-icon) { flex: 1; min-width: 0 }
+.pay-row .category-icon { width: 21px; height: 24px }
 .pay-row b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.pay-row small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted) }
+.pay-row small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); text-wrap: balance }
 .pay-row strong { font-size: 15px; max-width: 50%; overflow-wrap: anywhere }
 .pay-row .icon-button { margin-right: -6px }
 .panel.separate-panel { padding: 6px 14px 14px }
@@ -831,6 +832,11 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--brand) }
 .category-budget-body { display: grid; gap: 4px; padding-bottom: 3px }
 .category-budget-body .budget-action { justify-self: end }
 .feature-category-toggle { width: 100%; max-width: none }
+.card-plan { border: 0; padding: 0; margin: 0; min-width: 0 }
+.card-plan legend { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px }
+.card-plan label { cursor: pointer }
+.card-plan .entry-cat:has(input:focus-visible) { outline: 2px solid var(--focus) }
+.card-plan .entry-cat:has(input:checked) { color: var(--link); background: var(--brand-soft); font-weight: 700 }
 .entry-footer-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px }
 .feature-row {
   display: flex; width: 100%; min-height: 44px; gap: 8px; align-items: center; padding: 9px 0;
@@ -963,6 +969,9 @@ html[lang="en"] .entry-cat > span:last-child { white-space: normal; overflow-wra
   width: 36px; height: 34px; border-radius: 12px; background: color-mix(in srgb, currentColor 10%, var(--surface));
 }
 .entry-cat .category-icon svg { width: 23px; height: 23px }
+.entry-cat .card-face svg { width: 28px; height: 28px }
+.entry-cat .card-face + span { white-space: normal; overflow-wrap: anywhere; text-align: center }
+.entry-cat[aria-pressed="true"] .card-face { outline: 1.5px solid var(--link); outline-offset: -1px }
 :is(.entry-cat, .transaction) .category-icon svg { fill: color-mix(in srgb, currentColor 8%, transparent) }
 .icon-choice[aria-checked="false"] .category-icon { color: var(--icon-inactive) }
 .entry-cat[aria-pressed="true"] { color: var(--link); background: var(--brand-soft); font-weight: 700 }

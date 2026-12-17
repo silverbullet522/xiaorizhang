@@ -43,7 +43,8 @@ export const directionLabel = direction => t(directions[direction])
 
 export function categoryName(category) {
   if (!category) return ''
-  const { id, name } = category
+  const { name } = category
+  const id = category.presetId ?? category.id
   return id && presetNames.get(id) === name ? t(name) : name
 }
 

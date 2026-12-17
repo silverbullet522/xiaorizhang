@@ -1,4 +1,4 @@
-import { defaults } from './core.mjs'
+import { cardCategoryId, defaults } from './core.mjs'
 import { emptyFeatures } from './features.mjs'
 
 const initialSetup = { categories: defaults, currency: 'JPY', deletedPresets: [], features: emptyFeatures() }
@@ -15,6 +15,64 @@ function canonical(value) {
 }
 
 export const equalData = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
+
+const presetIds = new Set(defaults.map(item => item.id))
+const cardPresets = defaults.filter(item => item.id === cardCategoryId || item.parentId === cardCategoryId)
+const presetId = item => item.presetId ?? item.id
+const categoryKey = item => JSON.stringify([item.direction, item.parentId, item.name])
+
+// Keep the original category ID so entries, budgets and recurring bills keep
+// pointing at it. Never rename an existing top-level category on a collision.
+function promoteCard(categories) {
+  const card = categories.find(item => presetId(item) === cardCategoryId && item.direction === 'expense')
+  if (!card?.parentId) return
+  const parent = categories.find(item => item.id === card.parentId)
+  if (!parent || parent.parentId !== null || parent.direction !== 'expense' || presetId(parent) !== 'misc') return
+  const taken = new Set(categories.filter(item => item.parentId === null && item.direction === 'expense').map(item => item.name))
+  let name = card.name
+  for (let n = 1; taken.has(name); n++) {
+    const suffix = n === 1 ? '（原分类）' : `（原分类${n}）`
+    name = card.name.slice(0, 24 - suffix.length).replace(/[\uD800-\uDBFF]$/, '') + suffix
+  }
+  categories[categories.indexOf(card)] = { ...card, parentId: null, name }
+}
+
+// Use exactly the same preset identities on local open and when reading a
+// replica. Otherwise an older setup can orphan a newer device's card entries
+// before they're validated. Unchanged objects retain their identity for IDB.
+export function withPresets(existing, deleted, presets = defaults) {
+  const categories = [...existing]
+  const removed = new Set(deleted)
+  promoteCard(categories)
+  const byId = new Map(categories.map(item => [item.id, item]))
+  for (const item of categories) {
+    if (item.presetId && !byId.has(item.presetId)) byId.set(item.presetId, item)
+  }
+  const byName = new Map(categories.map(item => [categoryKey(item), item]))
+  const parentFor = new Map()
+  for (const item of presets) {
+    if (removed.has(item.id)) continue
+    const parent = parentFor.get(item.parentId)
+    if (item.parentId !== null && !parent) continue
+    const preset = { ...item, parentId: parent?.id ?? null }
+    let match = byId.get(item.id) ?? byName.get(categoryKey(preset))
+    if (!match) {
+      categories.push(preset)
+      byName.set(categoryKey(preset), preset)
+      match = preset
+    } else if (!presetIds.has(match.id) && !match.presetId) {
+      // Remember a same-name replacement so renaming it does not bring the preset back.
+      const alias = { ...match, presetId: item.id }
+      categories[categories.indexOf(match)] = alias
+      match = alias
+    }
+    if (item.parentId === null && match.parentId === null && match.direction === item.direction &&
+        presetId(match) === item.id) parentFor.set(item.id, match)
+  }
+  return categories
+}
+
+export const withCardPresets = (categories, deleted) => withPresets(categories, deleted, cardPresets)
 
 function ledgerSetup({ categories, currency, deletedPresets, features }) {
   const byId = (a, b) => idOrder(a.id, b.id)
@@ -44,7 +102,8 @@ export function mergeReplicas(replicas) {
 }
 
 export function replicaLedger(replica) {
-  const setup = ledgerSetup(replica.setup?.value ?? initialSetup)
+  const source = replica.setup?.value ?? initialSetup
+  const setup = ledgerSetup({ ...source, categories: withCardPresets(source.categories, source.deletedPresets) })
   const directions = new Map(setup.categories.map(category => [category.id, category.direction]))
   const entries = replica.entries.flatMap(([, { value }]) => !value ? [] : [
     value.categoryId && directions.get(value.categoryId) !== value.direction ? { ...value, categoryId: null } : value

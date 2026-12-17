@@ -1,7 +1,7 @@
-import { createImportMatcher, currencies, dateTime, defaults, directions, planBackupRestore, presetRenames, restorePlanSignature, tokyoNow, withQuotes, within } from './core.mjs'
+import { cardCategoryId, createImportMatcher, currencies, dateTime, defaults, directions, planBackupRestore, presetRenames, restorePlanSignature, tokyoNow, withQuotes, within } from './core.mjs'
 import { iconNames } from './icons.mjs'
 import { billKey, canPostBill, findMerchantRule, merchantKey, nextBillDate, pendingFeatureRestore, readFeatures, validFeature } from './features.mjs'
-import { sameLedger } from './sync-ledger.mjs'
+import { sameLedger, withCardPresets, withPresets } from './sync-ledger.mjs'
 
 export const ledgerChanges = new EventTarget()
 const ledgerStores = ['entries', 'categories', 'settings']
@@ -48,7 +48,6 @@ function syncPresets(store, settings) {
     // Requests in one transaction finish in order.
     const existing = request.result
     const from = version.result ?? 1
-    const deletedPresets = new Set(deleted.result ?? [])
     const key = item => JSON.stringify([item.direction, item.parentId, item.name])
     if (from < presetVersion) {
       for (const item of existing) {
@@ -59,30 +58,9 @@ function syncPresets(store, settings) {
       }
       settings.put(presetVersion, 'presets')
     }
-    const byId = new Map(existing.map(item => [item.id, item]))
-    for (const item of existing) {
-      if (item.presetId && !byId.has(item.presetId)) byId.set(item.presetId, item)
-    }
-    const byName = new Map(existing.map(item => [key(item), item]))
-    const parentFor = new Map()
-    for (const item of defaults) {
-      if (deletedPresets.has(item.id)) continue
-      const parent = parentFor.get(item.parentId)
-      if (item.parentId !== null && !parent) continue
-      const preset = { ...item, parentId: parent?.id ?? null }
-      const match = byId.get(item.id) ?? byName.get(key(preset))
-      if (!match) {
-        store.add(preset)
-        byName.set(key(preset), preset)
-      } else if (!presetsById.has(match.id) && !match.presetId) {
-        // Remember a same-name replacement so renaming it does not bring the preset back.
-        match.presetId = item.id
-        store.put(match)
-      }
-      const category = match ?? preset
-      if (item.parentId === null && category.parentId === null && category.direction === item.direction &&
-          (category.id === item.id || category.presetId === item.id)) parentFor.set(item.id, category)
-    }
+    withPresets(existing, deleted.result).forEach((item, index) => {
+      if (item !== existing[index]) store.put(item)
+    })
   }
 }
 
@@ -456,7 +434,11 @@ export function validateBackup(input) {
     if (item.parentId !== null) {
       if (!parent || parent.parentId !== null || parent.direction !== item.direction) fail()
     }
-    if (item.presetId && (categoryMap.has(item.presetId) || presetsById.get(item.presetId).parentId !== (parent?.presetId ?? parent?.id ?? null))) fail()
+    if (item.presetId) {
+      const parentId = parent?.presetId ?? parent?.id ?? null
+      const legacyCard = item.presetId === cardCategoryId && parentId === 'misc'
+      if (categoryMap.has(item.presetId) || (!legacyCard && presetsById.get(item.presetId).parentId !== parentId)) fail()
+    }
   }
   const ids = new Set()
   const sources = new Set()
@@ -482,7 +464,7 @@ export function validateBackup(input) {
       fx: approvedQuotes, ...(independent ? { independent } : {}) }
   })
   const features = readFeatures(input.features, categoryDirections(categories))
-  return { entries, categories, currency: input.currency, deletedPresets: [...deletedPresets], features }
+  return { entries, categories: withCardPresets(categories, deletedPresets), currency: input.currency, deletedPresets: [...deletedPresets], features }
 }
 
 function categoryRestorer(store, current, backup, deletedPresets) {

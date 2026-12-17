@@ -1,7 +1,7 @@
 import { categoryName, formatDate, t } from './i18n.mjs'
 import { displayMoney as money, masked } from './privacy.mjs'
 import { beforePayday } from './paycheck.mjs'
-import { amountMarkup, button, escape, icon, icoButton } from './ui.mjs'
+import { amountMarkup, button, categoryArt, escape, icon, icoButton } from './ui.mjs'
 
 const difference = (total, settled) => total == null || settled == null ? null : total - settled
 const kinds = { salary: '工资', rent: '房租', card: '信用卡还款', otherExpense: '其他支出', otherIncome: '其他收入' }
@@ -97,14 +97,18 @@ export function payRow(item, today, currency) {
   const record = bill ?? entry
   const income = record.direction === 'income'
   const id = escape(record.id)
-  const name = masked ? t(kinds[kind]) : record.name || record.note || categoryName(item.category) || t(kinds[kind])
+  const card = !masked && kind === 'card' && item.category?.parentId ? item.category : null
+  const cardName = categoryName(card)
+  const title = masked ? t(kinds[kind]) : record.name || record.note || categoryName(item.category) || t(kinds[kind])
+  const name = card && !title.includes(cardName) ? cardName + ' · ' + title : title
+  const glyph = card ? categoryArt(card.icon, 21, card.name) : icon(glyphs[kind], 18)
   const action = entry ? 'edit' : first ? 'review-bill' : 'prior-bill'
   const label = entry ? (planned ? t(income ? '待到账' : '待付') : t(income ? '已到账' : '已付'))
     : !first ? t('先核对前一期') : t(day > today ? '提前入账' : '核对入账')
   const amount = money(record.minor, record.currency) + (currency === record.currency ? '' : ' ' + record.currency)
   return `<div class="pay-row">
     <button type="button" data-action="${action}" data-list="bills" data-value="${id}" data-due="${day}">
-      ${icon(glyphs[kind], 18)}<span><b>${escape(name)}</b><small>${formatDate(day, 'short')} · ${label}</small></span>
+      ${glyph}<span><b>${escape(name)}</b><small>${formatDate(day, 'short')} · ${label}</small></span>
       <strong class="${income ? 'benefit' : ''}">${income ? '+' : '−'}${amount}</strong>${icon('right', 13)}
     </button>
     ${bill && first ? icoButton('edit-feature', 'pencil', t('编辑{0}', escape(name)), `data-list="bills" data-value="${id}"`) : ''}
