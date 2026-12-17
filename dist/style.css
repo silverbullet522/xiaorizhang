@@ -748,19 +748,67 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--brand) }
 .import-row .import-category { margin-top: 2px; color: var(--ink-2); overflow-wrap: anywhere }
 .import-row select { max-width: 96px; min-height: 36px; font-size: 16px }
 
-/* Budgets and recurring bills */
+/* Salary coverage and payment plans */
+.pay-link {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 0; border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 83%, transparent); color: var(--link); font-size: 12px; font-weight: 640;
+}
+.pay-stats div:first-child dd { color: var(--pos) }
+.pay-stats div:nth-child(2) dd { color: var(--ink) }
+.pay-split { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px }
+.pay-allocation { margin-top: 13px; padding-top: 11px; border-top: 1px dashed var(--line-strong); color: var(--ink-2); font-size: 13px }
+.pay-allocation .pay-split > span { font-weight: 620 }
+.pay-short { padding: 2px 8px; border-radius: 8px; background: var(--surface); color: var(--danger) }
+.pay-note b, .pay-allocation .short, .pay-report .short { color: var(--danger) }
+.pay-track { display: flex; gap: 0; overflow: hidden; height: 8px; margin: 9px 0; background: var(--surface-3); border-radius: 5px }
+.pay-track i + i { box-shadow: -2px 0 var(--surface) }
+.pay-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 12px }
+.pay-legend span { display: inline-flex; align-items: center; gap: 5px }
+.pay-legend i { width: 8px; height: 8px; border-radius: 3px }
+.pay-allocation .rent { background: var(--category-blue) }
+.pay-allocation .card { background: var(--category-orange) }
+.pay-allocation .otherExpense { background: var(--category-purple) }
+.pay-note { margin: 10px 0 0; font-size: 12px; color: var(--ink-2); line-height: 1.65; text-wrap: pretty }
+.pay-note b { display: block; margin-top: 2px }
+.pay-report.panel {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; margin-bottom: 14px;
+  padding: 12px 14px; border: 0; color: var(--link); font-size: 13px;
+}
+.pay-report strong { margin-right: auto; font-size: 17px; color: var(--ink); overflow-wrap: anywhere }
+.pay-details { container-type: inline-size }
+.pay-details > .pay-stats + .pay-stats { margin-top: 12px; border-top: 1px dashed var(--line-strong) }
+.pay-details > .fine { margin: 12px 0 }
+.pay-details > h3, .pay-details > .pay-split, .pay-details .form-footer { margin-top: 18px }
+.pay-details h3 { font-size: 16px }
+.pay-row { display: flex; align-items: center; min-width: 0; border-top: 1px solid var(--line) }
+.pay-row button:first-child {
+  display: flex; align-items: center; flex: 1; min-width: 0; gap: 8px; text-align: left; color: var(--ink);
+  border: 0; background: transparent; padding: 10px 0; font-size: 14px;
+}
+.pay-row button:first-child:active { opacity: .65 }
+.pay-row svg { flex: none; color: var(--muted) }
+.pay-row button:first-child svg:first-child { color: var(--link) }
+.pay-row span { flex: 1; min-width: 0 }
+.pay-row b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.pay-row small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted) }
+.pay-row strong { font-size: 15px; max-width: 50%; overflow-wrap: anywhere }
+.pay-row .icon-button { margin-right: -6px }
 .panel.separate-panel { padding: 6px 14px 14px }
+.separate-panel .pay-row { margin-bottom: 5px }
 .separate-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 13px }
+.separate-heading .plain { display: flex; align-items: center; gap: 5px; font-size: 13px; min-height: 42px; text-align: left; white-space: normal }
+.separate-heading svg { flex-shrink: 0 }
 .separate-heading .button { padding-inline: 0; color: var(--link); font-size: 13px; border: 0 }
-.separate-shortcuts { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 7px }
+.separate-shortcuts { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 7px }
 .separate-shortcuts button {
   display: flex; gap: 5px; align-items: center; justify-content: center; min-height: 42px; padding: 4px; border: none;
   font-size: 13px; color: var(--ink); font-weight: 600; background: var(--surface-2); border-radius: 12px;
 }
 .separate-shortcuts svg { flex: none; color: var(--link) }
-.separate-shortcuts button:last-child svg { color: var(--pos) }
+.separate-shortcuts button:first-child svg { color: var(--pos) }
 .separate-shortcuts button:active { background: var(--brand-soft) }
 .separate-shortcuts button:hover { color: var(--link) }
+/* Budgets and recurring bills */
 .due-reminder {
   min-width: 0; min-height: 44px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center;
   gap: 7px; width: 100%; padding: 10px 14px; color: var(--ink); text-align: left; font-size: 14px; font-weight: 620;

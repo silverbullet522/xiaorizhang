@@ -13,6 +13,8 @@ import {
 import { masked, privacyKey, syncPrivacy, setPrivacy, displayMoney as money } from './privacy.mjs'
 import { sceneLayer, chooseScenery, scenery, sceneryControls, sceneryKey, watchScenery, petCalico, calicoBadge, sceneMoves, mountLandscape } from './scene.mjs'
 import { journal, reportPeriod } from './journal.mjs'
+import { paycheck } from './paycheck.mjs'
+import { payDetails, paycheckHero, paycheckReport, paycheckTicket, payRow } from './paycheck-ui.mjs'
 import { journalPanel, goalPanel, goalCard, periodArrows, stampCalendar } from './journal-ui.mjs'
 import { albumMarkup, bindAlbum, monthSeason, ticketNumber } from './album.mjs'
 import { trend, breakdown, bindCharts } from './charts.mjs'
@@ -26,7 +28,7 @@ import {
   allowsMotion, animateCategory, animateDeletion, deletionPosition, deletionScroll, entryPosition, entryScroll,
   playMotion, readAmounts, rollAmounts, readMeters, remainingDeletionHeight, transitionMeters, stampSaved
 } from './motion.mjs'
-import { billCycles, billKey, budgetUsage, emptyFeatures, findMerchantRule, firstUnpostedDate, ledgerCsv, nextFutureBillDate } from './features.mjs'
+import { billCycles, billKey, budgetUsage, emptyFeatures, findMerchantRule, firstUnpostedDate, ledgerCsv, nextFutureBillDate, pendingFeatureRestore } from './features.mjs'
 import { categoryName, directionLabel, formatDate, initializeLanguage, language, languageOptions, saveLanguage, t } from './i18n.mjs'
 import { iconAliases, iconChoices, iconNames } from './icons.mjs'
 import { createCategorySuggester, likelyDuplicate, parseScreenText, screenTextLimit, suggestCategory } from './screen.mjs'
@@ -178,7 +180,10 @@ function refreshCalendar() {
   applyTheme()
   const date = main.querySelector('.today-total time')
   const insights = main.querySelector('.insights')
-  if ((date && date.dateTime !== today) || (insights && insights.dataset.today !== today)) render()
+  if ((date && date.dateTime !== today) || (insights && insights.dataset.today !== today)) {
+    render()
+    refreshRates().catch(handleError)
+  }
 }
 
 function updateThemeOptions() {
@@ -393,18 +398,70 @@ function pageControls() {
 }
 
 const separateShortcuts = [
-  { id: 'home-0', label: '房租', icon: 'key-round', direction: 'expense' },
-  { id: 'misc-4', label: '信用卡还款', icon: 'credit-card', direction: 'expense' },
-  { id: 'salary', label: '工资', icon: 'wallet', direction: 'income' }
+  { id: 'salary', kind: 'salary', label: '工资', icon: 'wallet', direction: 'income' },
+  { id: 'home-0', kind: 'rent', label: '房租', icon: 'key-round', direction: 'expense' },
+  { id: 'misc-4', kind: 'card', label: '信用卡还款', icon: 'credit-card', direction: 'expense' }
 ]
 
-function independentPanel() {
+const currentPaycheck = () => paycheck(state, period(), todayTokyo(), quotesFor)
+function planDay() {
+  const today = todayTokyo()
+  const { start, end } = period()
+  return today >= start && today <= end ? today : start
+}
+function payPeriod() {
+  if (!state.range) return formatDate(state.month, 'month')
+  const { start, end } = state.range
+  const format = start.slice(0, 4) === end.slice(0, 4) ? 'short' : 'numeric'
+  return [start, end].map(day => formatDate(day, format)).join(' – ')
+}
+
+function independentPanel(plan) {
+  const pending = plan.items.filter(item => item.planned)
+  const next = pending[0]
   return `<section class="panel separate-panel" aria-label="${t('快速记账')}">
-    <div class="separate-heading"><span>${t('不计入日常收支和预算')}</span>
-      ${button('manage-feature', t('固定账单'), 'data-value="bills"', 'calendar', 'subtle')}</div>
+    <div class="separate-heading">
+      <button class="plain" type="button" data-action="pay-details">${icon('calendar', 16)}
+        ${next ? t('待收待付 {0} 笔', pending.length) : t('暂无待收待付')}${icon('right', 14)}</button>
+      ${button('add-plan', t('添加计划'), '', 'plus', 'subtle')}</div>
+    ${next ? payRow(next, todayTokyo(), state.currency) : ''}
     <div class="separate-shortcuts">${separateShortcuts.map(item =>
       `<button type="button" data-action="separate-add" data-value="${item.id}">${icon(item.icon, 17)}${t(item.label)}</button>`).join('')}</div>
   </section>`
+}
+
+function showPayDetails() {
+  openDialog(t('工资与还款'), `<div class="fine">${payPeriod()} · ${state.currency}</div>` +
+    payDetails(currentPaycheck(), todayTokyo(), state.currency))
+}
+
+function newPlan() {
+  const choices = [...separateShortcuts, { id: 'custom', label: '自定义', icon: 'plus' }]
+  openDialog(t('添加计划'), `<p class="fine">${t('计划在核对后才会生成流水。')}</p>
+    ${choices.map(item => `<button type="button" class="feature-row" data-action="plan-type" data-value="${item.id}">
+      ${icon(item.icon)}<span>${t(item.label)}</span>${icon('right', 16)}</button>`).join('')}
+    <div class="form-footer">${button('manage-feature', t('固定账单'), 'data-value="bills"', 'calendar')}</div>`)
+}
+
+function shortcutDraft(item) {
+  // Don't silently assign a preset the user has renamed or removed.
+  const category = state.categories.find(c => c.direction === item.direction &&
+    (c.id === item.id || c.presetId === item.id) && c.name === item.label)
+  return { independent: true, direction: item.direction, categoryId: category?.id, note: category ? '' : t(item.label),
+    day: planDay(), currency: state.currency }
+}
+
+function separateAdd(value, force = false) {
+  const item = separateShortcuts.find(shortcut => shortcut.id === value)
+  if (!item) return
+  const matches = force ? [] : currentPaycheck().items.filter(row => row.planned && row.kind === item.kind)
+  if (matches.length) {
+    openDialog(t(item.label), `<p class="fine">${t('已安排同类账单，核对入账可避免重复。')}</p>
+      ${matches.map(row => payRow(row, todayTokyo(), state.currency)).join('')}
+      <div class="form-footer">${button('separate-new', t('继续记一笔'), `data-value="${item.id}"`, 'plus')}</div>`)
+    return
+  }
+  openEntry(null, null, null, shortcutDraft(item))
 }
 
 const pendingBanner = count => count
@@ -444,35 +501,46 @@ function dayCards(entries) {
   return entries.length ? cards.join('') : `<section class="day-card empty-card">${emptyLedger(Boolean(currentEntries().length), state.independent)}</section>`
 }
 
-function homeDigest(layer) {
-  const active = period()
-  const today = tokyoNow().slice(0, 10)
+function dailyDigest(layer, today) {
   const month = formatDate(state.month, 'monthOnly')
   const thisMonth = state.month === today.slice(0, 7)
-  const periodLabels = state.independent ? [t('独立支出'), t('独立收入'), t('独立净额')]
-    : state.range ? [t('区间支出'), t('区间收入'), t('区间净收支')]
+  const periodLabels = state.range ? [t('区间支出'), t('区间收入'), t('区间净收支')]
     : thisMonth ? [t('本月支出'), t('本月收入'), t('本月净收支')]
       : [t('{0}支出', month), t('{0}收入', month), t('{0}净收支', month)]
   const records = currentEntries()
-  const entries = records.filter(entry => within(entry, active))
-  const totals = summarize(entries, state.currency)
+  const active = period()
+  const totals = summarize(records.filter(entry => within(entry, active)), state.currency)
   const amounts = [totals.expense, totals.income, totals.net].map(value => money(value, state.currency))
   const longest = Math.max(...amounts.map(value => value.length))
+  const ticket = `<dl class="digest-stats${longest > 11 ? ' stacked' : ''}" style="--digits:${longest}">
+    ${amounts.map((value, i) => `<div><dt>${periodLabels[i]}</dt><dd><button type="button" data-action="privacy" class="veil" data-roll="summary-${i}" title="${t(masked ? '显示金额' : '隐藏金额')}">${amountMarkup(value)}</button></dd></div>`).join('')}
+  </dl>`
   const reminder = billsPanel()
+  return { hero: spendingWeek(records, today, state.currency, layer), ticket,
+    panels: pendingBanner(totals.pending) + (reminder ? `<div class="due-slot">${reminder}</div>` : '') +
+      budgetPanel() + goalPanel(state.features.goals, theme) }
+}
+
+function independentDigest(layer, today) {
+  const plan = currentPaycheck()
+  const rates = plan.pendingRates ? `<div class="banner"><span>${t('{0} 笔待换算', plan.pendingRates)}</span>
+    ${button('retry-rates', t('刷新汇率'))}</div>` : ''
+  return { hero: paycheckHero(plan, state.currency, today, payPeriod(), layer),
+    ticket: paycheckTicket(plan, state.currency, today), panels: rates + independentPanel(plan) }
+}
+
+function homeDigest(layer) {
+  const { hero, ticket, panels } = state.independent ? independentDigest(layer, todayTokyo()) : dailyDigest(layer, todayTokyo())
   return `<div class="book-digest">
         <section class="digest" aria-label="${t('收支摘要')}">
-          ${spendingWeek(records, today, state.currency, layer, state.independent)}
+          ${hero}
           <div class="ticket"><div class="month-summary">
             ${pageControls()}
-            <dl class="digest-stats${longest > 11 ? ' stacked' : ''}" style="--digits:${longest}">
-              ${amounts.map((value, i) => `<div><dt>${periodLabels[i]}</dt><dd><button type="button" data-action="privacy" class="veil" data-roll="summary-${i}" title="${t(masked ? '显示金额' : '隐藏金额')}">${amountMarkup(value)}</button></dd></div>`).join('')}
-            </dl>
+            ${ticket}
             ${ticketStub(theme.country, state.range ? '' : ticketNumber(theme.country, state.month))}
           </div></div>
         </section>
-        ${pendingBanner(totals.pending)}
-        ${reminder ? `<div class="due-slot">${reminder}</div>` : ''}${state.independent ? independentPanel() : budgetPanel()}
-        ${state.independent ? '' : goalPanel(state.features.goals, theme)}
+        ${panels}
         <div class="ledger-local">${icon('shield', 15)}<span id="ledger-status">${ledgerStatusText()}</span></div>
       </div>`
 }
@@ -500,7 +568,7 @@ function overview() {
   const entries = records.filter(entry => within(entry, range))
   const totals = summarize(entries, state.currency)
   const counts = { expense: entries.filter(entry => entry.direction === 'expense').length, income: entries.filter(entry => entry.direction === 'income').length }
-  return `${summaryCards(totals, state.currency, counts)}${pendingBanner(totals.pending)}
+  return `${state.independent ? paycheckReport(currentPaycheck(), state.currency) : ''}${summaryCards(totals, state.currency, counts)}${pendingBanner(totals.pending)}
     ${journalPanel({ ...state, entries: records }, todayTokyo(), theme)}
     <div class="dashboard-grid">${trend(totals, range, state.currency, state.trendPage)}${breakdown(entries, state.categories, state.statsDirection, state.currency)}</div>
     <section class="panel"><div class="panel-head"><h2>${t('近期流水')}</h2><button class="plain" type="button" data-action="navigate" data-value="home" data-focus="ledger">${t('查看全部')}</button></div>
@@ -1038,6 +1106,7 @@ function switchBook(value, visit = false) {
   stopSelecting()
   resetLedgerFilters()
   state.independent = independent
+  if (independent) refreshRates().catch(handleError)
   if (visit && state.view !== 'home') return go('home')
   if (state.view === 'home') updateHomeLedger(null, true)
   else render()
@@ -1265,8 +1334,9 @@ function openEntry(id, screen, scheduled, preset = {}) {
   if (entry) position.anchors.delete(entry.id)
   hidePaste()
   const now = tokyoNow()
-  const at = entry?.at ?? screen?.at ?? (scheduled ? scheduled.due + now.slice(10) : now)
-  const currency = entry?.currency ?? bill?.currency ?? (screen ? screen.currency ?? '' : 'JPY')
+  const day = scheduled && scheduled.due <= now.slice(0, 10) ? scheduled.due : preset.day ?? now.slice(0, 10)
+  const at = entry?.at ?? screen?.at ?? day + now.slice(10)
+  const currency = entry?.currency ?? bill?.currency ?? preset.currency ?? (screen ? screen.currency ?? '' : 'JPY')
   const original = entry ?? bill
   const amount = original ? amountText(original.minor, currency) : screen?.amount ?? ''
   const direction = original?.direction ?? screen?.direction ?? preset.direction ?? 'expense'
@@ -1275,7 +1345,7 @@ function openEntry(id, screen, scheduled, preset = {}) {
   const directionChoices = directionsFor(direction).filter(([key]) => !bill || key === direction).map(([key, label]) => `<label class="entry-direction">
     <input class="sr-only" type="radio" name="direction" value="${key}"${direction === key ? ' checked' : ''}>
     <span>${label}</span></label>`).join('')
-  const title = bill ? t('确认固定账单') : entry ? t('编辑流水') : screen ? t('核对屏幕账单') : t('记一笔')
+  const title = bill ? t(bill.cycle === 'once' ? '核对入账' : '确认固定账单') : entry ? t('编辑流水') : screen ? t('核对屏幕账单') : t('记一笔')
   const quick = !entry && !bill && !screen
   openDialog(title, `<form id="entry-form" data-id="${entry?.id ?? ''}" data-bill="${escape(bill?.id)}"
     data-due="${scheduled?.due ?? ''}" data-merchant="${escape(screen?.merchant)}">
@@ -1520,29 +1590,38 @@ async function refreshRates(showStatus = false) {
   if (!ratesTask) {
     const pending = state.entries.filter(entry => entry.yen == null || entry.yuan == null)
     ratesTask = (async () => {
-      if (!pending.length) return 0
-      await loadQuotes(pending.map(item => item.at.slice(0, 10)))
-      const updated = await completeRates(pending.map(item => item.id), quotesFor)
-      if (updated) {
-        const ledger = await readLedger()
+      const days = pending.map(item => item.at.slice(0, 10))
+      const today = todayTokyo()
+      const forecast = state.independent && (state.features.bills.some(bill => bill.next && bill.independent && bill.currency !== state.currency) ||
+        pending.some(entry => entry.independent && entry.currency !== state.currency && entry.at.slice(0, 10) > today))
+      if (forecast) days.push(today)
+      if (!days.length) return {}
+      const before = forecast && JSON.stringify(quotesFor(today))
+      await loadQuotes(days)
+      const updated = pending.length ? await completeRates(pending.map(item => item.id), quotesFor) : 0
+      const repriced = forecast && before !== JSON.stringify(quotesFor(today))
+      if (updated || repriced) {
+        const ledger = updated ? await readLedger() : null
         // A rate request may finish after the user has moved elsewhere.
         const position = captureEntryPosition()
-        Object.assign(state, ledger)
+        if (ledger) Object.assign(state, ledger)
         updateAfterEntry(position)
       }
-      return updated ?? 0
+      return { updated, repriced }
     })().finally(() => { ratesTask = null })
   }
-  const updated = await ratesTask
-  if (showStatus) toast(updated ? t('已补齐 {0} 笔汇率', updated) : t('暂未获取到可补齐的参考汇率'))
+  const { updated, repriced } = await ratesTask
+  if (showStatus) toast(updated ? t('已补齐 {0} 笔汇率', updated) :
+    t(repriced ? '参考汇率已更新' : '暂未获取到可补齐的参考汇率'))
 }
 
 const featureTitles = { goals: '储蓄目标', merchants: '商户规则', total: '总预算', budgets: '分类预算', bills: '固定账单' }
-const cycleLabels = { weekly: '每周', monthly: '每月', yearly: '每年' }
+const cycleLabels = { weekly: '每周', monthly: '每月', yearly: '每年', once: '仅一次' }
 const todayTokyo = () => tokyoNow().slice(0, 10)
 const featureStore = list => list === 'total' ? 'budgets' : list
 const featureItems = list => featureStore(list) === 'budgets'
   ? state.features.budgets.filter(item => (item.categoryId === null) === (list === 'total'))
+  : list === 'bills' ? state.features.bills.filter(item => item.cycle !== 'once' || item.next)
   : state.features[list]
 
 function budgetPanel() {
@@ -1588,11 +1667,11 @@ function budgetRows(budgets, categorized = false) {
   }).join('')}</ul>`
 }
 
-function dueBills() {
+function dueBills(includeUpcoming = false) {
   const keys = new Set(state.entries.map(entry => entry.sourceKey).filter(key => key?.startsWith('recurring:')))
   const today = todayTokyo()
   return state.features.bills.map(bill => ({ bill, due: firstUnpostedDate(bill, keys) }))
-    .filter(item => item.due && item.due <= today).sort((a, b) => a.due.localeCompare(b.due))
+    .filter(item => item.due && (item.due <= today || (includeUpcoming && item.bill.independent))).sort((a, b) => a.due.localeCompare(b.due))
 }
 
 const billControl = ({ bill, due }) => `data-value="${escape(bill.id)}" data-due="${due}"`
@@ -1636,8 +1715,7 @@ function transitionDueReminder(previous, height) {
   else previous.remove()
 }
 
-function openDueBills() {
-  const due = dueBills()
+function openDueBills(due = dueBills()) {
   if (!due.length) return
   openDialog(t('待确认的固定账单'), `<div class="form-grid"><div>${due.map(occurrence => {
     const { bill, due } = occurrence
@@ -1715,47 +1793,52 @@ function setFeatureCategoriesOpen(picker, open) {
   options.scrollTop = scroll
 }
 
-function featureForm(list, id, source) {
+function featureForm(list, id, source, plan) {
   if (!Object.hasOwn(featureTitles, list)) return
   const item = featureItems(list).find(rule => rule.id === id)
   if (id && !item) return
   if (list === 'goals') return goalForm(item)
   const merchant = list === 'merchants'
   const bill = list === 'bills'
-  const direction = item?.direction ?? source?.direction ?? 'expense'
-  const independent = item || source ? (item ?? source).independent === true : state.independent
+  const direction = item?.direction ?? source?.direction ?? plan?.direction ?? 'expense'
+  const independent = item || source ? (item ?? source).independent === true : Boolean(plan || state.independent)
   const currency = item?.currency ?? source?.currency ?? state.currency
-  const categoryId = item?.categoryId ?? source?.categoryId ?? ''
+  const categoryId = item?.categoryId ?? source?.categoryId ?? plan?.categoryId ?? ''
   const category = list === 'total' ? '' : merchant ? selectField(t('分类'), 'category', merchantCategoryOptions(categoryId))
     : featureCategoryPicker(categoryId, bill, direction)
   const sourceDay = source?.at.slice(0, 10) ?? ''
   const suggestedStart = sourceDay ? nextFutureBillDate(sourceDay, todayTokyo(), 'monthly') ?? '' : ''
-  const name = item?.name ?? (source ? (source.note.trim() || importCategoryLabel(source.categoryId)).slice(0, 120) : '')
+  const name = item?.name ?? plan?.name ?? (source ? (source.note.trim() || importCategoryLabel(source.categoryId)).slice(0, 120) : '')
   const minStart = sourceDay ? offsetDate(sourceDay, 1) : '1900-01-01'
-  const start = item?.start ?? (source ? suggestedStart : todayTokyo())
+  const start = item?.start ?? (source ? suggestedStart : plan ? planDay() : todayTokyo())
+  // A posted series has already used its start date as an occurrence key.
+  const repeating = source || item?.sourceEntryId || (item && item.next !== item.start)
+  const cycles = billCycles.filter(cycle => cycle !== 'once' || !repeating)
+  const selectedCycle = item?.cycle ?? (plan ? 'once' : 'monthly')
   const currencies = bill ? currencyOptions(currency) : ['JPY', 'CNY'].map(code => option(code, code, currency)).join('')
   const nameField = field(t(merchant ? '商户显示名称（选填）' : '账单名称'),
     `<input name="name" maxlength="120" value="${escape(name)}" ${bill ? 'required' : ''}>`)
   const amountFields = `<div class="form-pair">${selectField(t('币种'), 'currency', currencies)}
     ${field(t(bill ? '金额' : '每月预算金额'), `<input name="amount" inputmode="decimal" maxlength="24" value="${item || source ? amountText((item ?? source).minor, currency) : ''}" required>`)}</div>`
-  openDialog(t(featureTitles[list]), `<form id="feature-form" class="form-grid" data-list="${list}" data-id="${escape(id ?? '')}"
+  openDialog(t(plan ? '添加计划' : item?.cycle === 'once' ? '计划收支' : featureTitles[list]),
+    `<form id="feature-form" class="form-grid" data-list="${list}" data-id="${escape(id ?? '')}"${plan ? ' data-plan' : ''}
     data-source="${escape(source?.id)}" data-source-day="${sourceDay}" data-suggested-start="${suggestedStart}">
     ${bill ? `<div class="form-pair">${nameField}${selectField(t('收支类型'), 'direction',
       directionsFor(direction).map(([key, label]) => option(key, label, direction)).join(''))}</div>` : merchant ? nameField : ''}
     ${merchant ? field(t('商户别名（每行一个）'), `<textarea name="aliases" maxlength="12000" required>${escape(item?.aliases.join('\n') ?? '')}</textarea>`) : amountFields}
-    ${bill ? `<div class="form-pair">${selectField(t('周期'), 'cycle', billCycles.map(cycle => option(cycle, t(cycleLabels[cycle]), item?.cycle ?? 'monthly')).join(''))}
-      ${field(t('首次入账日'), `<input name="start" type="date" min="${minStart}" max="9999-12-31" value="${start}" required>`)}</div>` : ''}
+    ${bill ? `<div class="form-pair">${selectField(t('周期'), 'cycle', cycles.map(cycle => option(cycle, t(cycleLabels[cycle]), selectedCycle)).join(''))}
+      ${field(t(plan || selectedCycle === 'once' ? '计划日期' : '首次入账日'), `<input name="start" type="date" min="${minStart}" max="9999-12-31" value="${start}" required>`)}</div>` : ''}
     ${category}
-    ${bill ? `<div class="bill-book">${bookChoice(independent)}<p class="fine">${t('按账本分开统计，独立收支不占用日常预算。')}</p></div>` : ''}
+    ${bill ? `<div class="bill-book">${bookChoice(independent)}<p class="fine">${t(plan ? '计划在核对后才会生成流水。' : '按账本分开统计，独立收支不占用日常预算。')}</p></div>` : ''}
     ${errorPlaceholder}<div class="form-footer">
       ${item ? button('remove-feature', t('删除'), '', 'trash', 'danger leading') : ''}
-      ${button('manage-feature', t('返回'), `data-value="${list}"`)}${submitButton(t('保存'))}</div></form>`)
+      ${plan ? button('add-plan', t('返回')) : button('manage-feature', t('返回'), `data-value="${list}"`)}${submitButton(t('保存'))}</div></form>`)
 }
 
 function billFromEntry(id) {
   const entry = state.entries.find(item => item.id === id && item.direction !== 'transfer')
   if (!entry) return
-  const existing = state.features.bills.find(bill => bill.sourceEntryId === entry.id || entry.sourceKey?.startsWith(billKey(bill.id, '')))
+  const existing = featureItems('bills').find(bill => bill.sourceEntryId === entry.id || entry.sourceKey?.startsWith(billKey(bill.id, '')))
   featureForm('bills', existing?.id, existing ? null : entry)
 }
 
@@ -1804,16 +1887,28 @@ async function submitFeature(form) {
       : result === 'changed' ? '设置已变化，请返回后重试。' : '请检查填写的名称、分类、金额和日期。'))
     return
   }
-  await reload()
-  manageFeature(list)
+  await refreshFeature(form)
+  if (list === 'bills') refreshRates().catch(handleError)
+}
+
+async function refreshFeature(form) {
+  const { list } = form.dataset
+  const ledger = await readLedger()
+  const active = dialog.open && byId('feature-form') === form
+  const planned = active && form.hasAttribute('data-plan')
+  if (planned) dialog.close()
+  const position = captureEntryPosition()
+  Object.assign(state, ledger)
+  updateAfterEntry(position)
+  if (planned) toast(t('计划已保存'))
+  else if (active) manageFeature(list)
 }
 
 async function removeFeature(form) {
   const { list, id } = form.dataset
   if (!id || !confirm(t('删除这项设置？'))) return
   await deleteFeature(featureStore(list), id)
-  await reload()
-  manageFeature(list)
+  await refreshFeature(form)
 }
 
 const driveMessages = {
@@ -2181,6 +2276,10 @@ async function submitEntry(form, control) {
   const repeat = !previous && control?.value === 'repeat'
   const record = { ...entry, id, createdAt }
   if (form.dataset.bill) {
+    if (entry.at.slice(0, 10) > todayTokyo() && state.features.bills.find(item => item.id === form.dataset.bill)?.independent) {
+      formError(t('入账日期不能晚于今天。'))
+      return
+    }
     if (!await postBill(form.dataset.bill, form.dataset.due, record)) {
       await reload()
       formError(t('这期账单已入账或设置已更改。'))
@@ -2368,15 +2467,14 @@ const actions = {
     switchBook(value, true)
   },
   'move-selected': (_, control) => moveSelected(control),
-  'separate-add': ({ value }) => {
+  'pay-details': showPayDetails,
+  'add-plan': newPlan,
+  'plan-type': ({ value }) => {
     const item = separateShortcuts.find(shortcut => shortcut.id === value)
-    if (!item) return
-    // A preset may have been removed or renamed. Keep the note useful either way.
-    const category = state.categories.find(c => c.direction === item.direction &&
-      (c.id === item.id || c.presetId === item.id) && c.name === item.label)
-    openEntry(null, null, null, { independent: true, direction: item.direction,
-      categoryId: category?.id, note: category ? '' : t(item.label) })
+    featureForm('bills', null, null, item ? { ...shortcutDraft(item), name: t(item.label) } : {})
   },
+  'separate-add': ({ value }) => separateAdd(value),
+  'separate-new': ({ value }) => separateAdd(value, true),
   edit: ({ value }) => openEntry(value),
   'entry-key': ({ value }) => pressEntryKey(byId('entry-form'), value),
   'entry-category': ({ value }, control) => {
@@ -2529,7 +2627,7 @@ const actions = {
   currency: async ({ value }) => {
     await saveCurrency(value)
     await reload()
-    if (value === 'CNY') await refreshRates()
+    if (value === 'CNY' || state.independent) await refreshRates()
   },
   period: openPeriod,
   'month-prev': () => changeMonth(-1),
@@ -2586,9 +2684,10 @@ const actions = {
     } else if (changed) animateCategory(picker.querySelector('.feature-category-toggle'))
   },
   'bill-from-entry': ({ value }) => billFromEntry(value),
-  'review-due-bills': openDueBills,
+  'review-due-bills': () => openDueBills(),
+  'prior-bill': ({ value }) => openDueBills(dueBills(true).filter(item => item.bill.id === value)),
   'review-bill': ({ value, due }) => {
-    const occurrence = dueBills().find(item => item.bill.id === value && item.due === due)
+    const occurrence = dueBills(true).find(item => item.bill.id === value && item.due === due)
     if (occurrence) openEntry(null, null, occurrence)
   },
   'delete-entry-range': () => openDataRange('delete'),
@@ -2599,18 +2698,21 @@ const actions = {
     if (!request) return
     control.disabled = true
     try {
-      const { restored, latestDate, skippedDates, changed, goalsRestored } = await restoreLedger(request.backup, request.signature)
+      const { restored, latestDate, skippedDates, changed, goalsRestored, billsRestored } = await restoreLedger(request.backup, request.signature)
       const active = dialog.open && dialog.contains(control)
       if (changed) {
         await reload()
         if (active && pendingBackup === request) previewBackup(request.backup, true)
         return
       }
-      if (goalsRestored !== undefined) {
+      if (goalsRestored !== undefined || billsRestored !== undefined) {
         if (pendingBackup === request) pendingBackup = null
         if (active) dialog.close()
         await reload()
-        toast(t(goalsRestored ? '已恢复储蓄目标' : '本机已有储蓄目标，已保留本机设置。'))
+        const messages = []
+        if (billsRestored !== undefined) messages.push(billsRestored ? t('已恢复 {0} 项计划', billsRestored) : t('本机已有账单计划，已保留本机设置。'))
+        if (goalsRestored !== undefined) messages.push(t(goalsRestored ? '已恢复储蓄目标' : '本机已有储蓄目标，已保留本机设置。'))
+        toast(messages.join(' · '))
         return
       }
       if (!restored) {
@@ -2778,15 +2880,30 @@ byId('file-import').addEventListener('change', async event => {
 })
 
 function previewBackup(backup, changed = false) {
-  const plan = planBackupRestore(state.entries, backup.entries)
-  pendingBackup = { backup, signature: restorePlanSignature(plan) }
-  if (!backup.entries.length && backup.features.goals.length) {
-    openDialog(t('确认恢复备份'), `<div class="form-grid">
-      <p>${t('备份中有 {0} 个储蓄目标，没有流水。仅恢复储蓄目标，保留本机其他设置。', backup.features.goals.length)}</p>
-      ${errorPlaceholder}<div class="form-footer">${cancelButton()}
-        ${button('confirm-restore', t('恢复储蓄目标'), '', '', 'primary')}</div></div>`)
+  if (!backup.entries.length) {
+    const { billsRestored, goalsRestored } = pendingFeatureRestore(state.features, backup.features)
+    const details = []
+    if (billsRestored !== undefined) details.push(billsRestored
+      ? t('将恢复 {0} 项未完成的账单计划。', billsRestored) : t('本机已有账单计划，已保留本机设置。'))
+    if (goalsRestored !== undefined) details.push(goalsRestored
+      ? t('将恢复 {0} 个储蓄目标。', backup.features.goals.length) : t('本机已有储蓄目标，已保留本机设置。'))
+    if (!details.length) details.push(t('备份中没有流水、未完成的账单计划或储蓄目标。'))
+    const canRestore = billsRestored || goalsRestored
+    // Never restore a list excluded from this preview, even if another tab clears it before confirmation.
+    const features = { ...backup.features }
+    if (!billsRestored) features.bills = []
+    if (!goalsRestored) features.goals = []
+    pendingBackup = canRestore ? { backup: { ...backup, features } } : null
+    openDialog(t(canRestore ? '确认恢复备份' : '恢复备份'), `<div class="form-grid">
+      ${details.map(message => `<p>${message}</p>`).join('')}
+      ${canRestore ? `<p class="fine">${t('这份备份没有流水。恢复时会保留本机已有的数据和设置。')}</p>` : ''}
+      ${errorPlaceholder}<div class="form-footer">${canRestore
+        ? cancelButton() + button('confirm-restore', t('恢复备份'), '', '', 'primary')
+        : button('close', t('关闭'))}</div></div>`)
     return
   }
+  const plan = planBackupRestore(state.entries, backup.entries)
+  pendingBackup = { backup, signature: restorePlanSignature(plan) }
   const labels = { add: '新增', replace: '替换', skip: '跳过（日期冲突）' }
   openDialog(t('确认恢复备份'), `<div class="form-grid">
     ${changed ? `<p class="form-error">${t('账本已变化，已更新恢复预览。请重新确认。')}</p>` : ''}
@@ -2810,11 +2927,6 @@ byId('file-backup').addEventListener('change', async event => {
     if (file.size > 32 * 1024 * 1024) throw new Error(t('备份文件超过 32 MB。'))
     const backup = validateBackup(JSON.parse(await file.text()))
     if (event.target.files?.[0] !== file) return
-    if (!backup.entries.length && (!backup.features.goals.length || state.features.goals.length)) {
-      const message = backup.features.goals.length ? '本机已有储蓄目标，已保留本机设置。' : '这份备份没有流水，没有可恢复的日期。'
-      openDialog(t('恢复备份'), `<p class="fine">${t(message)}</p><div class="form-footer">${button('close', t('关闭'))}</div>`)
-      return
-    }
     previewBackup(backup)
   } catch {
     if (event.target.files?.[0] === file) openDialog(t('恢复备份'), `<p class="form-error">${t('无法读取备份。请选择由小日账导出的有效 JSON 文件。')}</p>`)
@@ -2934,7 +3046,7 @@ async function start() {
     if ((event.key === privacyKey || event.key === null) && syncPrivacy()) {
       const review = dialog.open && dialog.querySelector('.review')
       if (review) openReview(review.dataset.month, review.dataset.mode === 'year', byId('review-hide').checked, reviewSources.get(review))
-      else if (dialog.open && !dialog.querySelector('form') && dialog.querySelector('.goal-card, .feature-row, .travel-album')) dialog.close()
+      else if (dialog.open && !dialog.querySelector('form') && dialog.querySelector('.goal-card, .feature-row, .travel-album, .pay-details, .pay-row')) dialog.close()
       render()
     }
   })

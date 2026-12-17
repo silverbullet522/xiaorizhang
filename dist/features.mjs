@@ -1,7 +1,7 @@
 import { currencies, dateTime, monthBounds, offsetDate } from './core.mjs'
 
 export const emptyFeatures = () => ({ merchants: [], budgets: [], bills: [], goals: [] })
-export const billCycles = ['weekly', 'monthly', 'yearly']
+export const billCycles = ['weekly', 'monthly', 'yearly', 'once']
 export const merchantKey = value => String(value ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 export function findMerchantRule(rules, note, categories, direction) {
@@ -46,6 +46,7 @@ export function validFeature(list, item, categories) {
     const { start, next, cycle, anchor, sourceEntryId, direction: billDirection = 'expense', independent } = item
     if (!text(name, 120) || !name.trim() || !Object.hasOwn(currencies, currency) || !isDay(start) ||
         (next !== null && (!isDay(next) || next < start)) || !billCycles.includes(cycle) ||
+        (cycle === 'once' && next !== null && next !== start) ||
         !['expense', 'income'].includes(billDirection) || (categoryId !== null && direction !== billDirection) ||
         (independent !== undefined && typeof independent !== 'boolean') ||
         (anchor !== undefined && (!isDay(anchor) || anchor > start)) ||
@@ -73,7 +74,27 @@ export function readFeatures(value, categories) {
   return result
 }
 
+// A full backup can contain financial plans before the first transaction.
+// Each list is optional and may only fill an empty local list.
+export function pendingFeatureRestore(current, incoming, restoreCategory = id => id) {
+  const features = { ...current }
+  const result = { features }
+  if (incoming.goals.length) {
+    result.goalsRestored = !current.goals.length
+    if (result.goalsRestored) features.goals = incoming.goals
+  }
+  const bills = incoming.bills.filter(bill => bill.next)
+  if (bills.length) {
+    result.billsRestored = current.bills.length ? 0 : bills.length
+    if (result.billsRestored) {
+      features.bills = bills.map(bill => ({ ...bill, categoryId: restoreCategory(bill.categoryId) }))
+    }
+  }
+  return result
+}
+
 export function nextBillDate(bill, due) {
+  if (bill.cycle === 'once') return null
   if (bill.cycle === 'weekly') {
     const next = offsetDate(due, 7)
     return isDay(next) ? next : null
@@ -100,6 +121,14 @@ export function firstUnpostedDate(bill, keys) {
   let date = bill.next
   while (date && keys.has(billKey(bill.id, date))) date = nextBillDate(bill, date)
   return date
+}
+
+// Independent plans can be settled early. Their due date identifies the
+// occurrence even when the actual payment or deposit was in a prior month.
+export function canPostBill(bill, due, entry, posted, today) {
+  if (!bill || !due || (bill.direction ?? 'expense') !== entry.direction || firstUnpostedDate(bill, posted) !== due) return false
+  if (!bill.independent) return due <= today
+  return typeof entry.at === 'string' && dateTime(entry.at) === entry.at && entry.at.slice(0, 10) <= today
 }
 
 export function budgetUsage(entries, categories, budgets, month) {

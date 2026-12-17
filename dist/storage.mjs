@@ -1,6 +1,6 @@
 import { createImportMatcher, currencies, dateTime, defaults, directions, planBackupRestore, presetRenames, restorePlanSignature, tokyoNow, withQuotes, within } from './core.mjs'
 import { iconNames } from './icons.mjs'
-import { billKey, findMerchantRule, firstUnpostedDate, merchantKey, nextBillDate, readFeatures, validFeature } from './features.mjs'
+import { billKey, canPostBill, findMerchantRule, merchantKey, nextBillDate, pendingFeatureRestore, readFeatures, validFeature } from './features.mjs'
 import { sameLedger } from './sync-ledger.mjs'
 
 export const ledgerChanges = new EventTarget()
@@ -291,8 +291,7 @@ export function postBill(id, due, entry) {
       const prior = entries.index('sourceKey').getAll(IDBKeyRange.bound(billKey(id, ''), billKey(id, '\uffff')))
       prior.onsuccess = () => {
         const posted = new Set(prior.result.map(item => item.sourceKey))
-        if (!bill || (bill.direction ?? 'expense') !== entry.direction ||
-            !due || due > tokyoNow().slice(0, 10) || firstUnpostedDate(bill, posted) !== due) {
+        if (!canPostBill(bill, due, entry, posted, tokyoNow().slice(0, 10))) {
           done(false)
           return
         }
@@ -533,18 +532,17 @@ export function restoreLedger(backup, signature) {
     configured.onsuccess = () => {
       const plan = planBackupRestore(currentEntries.result, backup.entries)
       if (signature && signature !== restorePlanSignature(plan)) { done({ changed: true }); return }
-      if (!backup.entries.length && backup.features?.goals.length) {
-        // A new user can have goals before entering their first transaction.
-        const features = readFeatures(configured.result, categoryDirections(currentCategories.result))
-        if (features.goals.length) { done({ goalsRestored: false }); return }
-        settings.put({ ...features, goals: backup.features.goals }, 'features')
-        done({ goalsRestored: true })
-        return
+      const deletedPresets = new Set(deleted.result ?? [])
+      if (!backup.entries.length && backup.features) {
+        const current = readFeatures(configured.result, categoryDirections(currentCategories.result))
+        const restoreCategory = categoryRestorer(categories, currentCategories.result, backup.categories, deletedPresets)
+        const { features, ...result } = pendingFeatureRestore(current, backup.features, restoreCategory)
+        if (result.goalsRestored || result.billsRestored) settings.put(features, 'features')
+        if (result.goalsRestored !== undefined || result.billsRestored !== undefined) { done(result); return }
       }
       done({ restored: plan.entries.length, latestDate: plan.dates.at(-1), skippedDates: plan.skippedDates })
       if (!plan.entries.length) return
 
-      const deletedPresets = new Set(deleted.result ?? [])
       const fresh = !currentEntries.result.length && currency.result === undefined && !deletedPresets.size &&
         !Object.values(readFeatures(configured.result, categoryDirections(currentCategories.result))).some(items => items.length) &&
         currentCategories.result.length === defaults.length && currentCategories.result.every(item => {

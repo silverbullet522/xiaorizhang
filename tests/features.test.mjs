@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { csvRows, duplicatePreviews, importRows } from '../dist/core.mjs'
-import { billKey, budgetUsage, findMerchantRule, firstUnpostedDate, ledgerCsv, nextBillDate, nextFutureBillDate, validFeature } from '../dist/features.mjs'
+import {
+  billCycles, billKey, budgetUsage, canPostBill, emptyFeatures, findMerchantRule, firstUnpostedDate, ledgerCsv,
+  nextBillDate, nextFutureBillDate, pendingFeatureRestore, validFeature
+} from '../dist/features.mjs'
 
 test('PayPay 以交易明细区分同号付款和多笔退款，并可匹配旧流水', () => {
   const [headers, ...data] = csvRows([
@@ -46,6 +49,74 @@ test('固定账单在短月顺延到月末，下一月恢复原日期并跳过�
   assert.equal(firstUnpostedDate(bill, new Set([billKey(bill.id, bill.next)])), '2024-02-29')
   assert.equal(nextBillDate({ start: '2024-02-29', cycle: 'yearly' }, '2024-02-29'), '2025-02-28')
   assert.equal(nextBillDate({ cycle: 'weekly' }, '2024-02-28'), '2024-03-06')
+})
+
+const repayment = { id: 'card', name: '信用卡还款', categoryId: null, currency: 'JPY', minor: 45000,
+  independent: true, start: '2027-01-05', next: '2027-01-05', cycle: 'once' }
+
+test('一次性还款只保留原定日期，已记账或已结束后不再生成下一期', () => {
+  const valid = item => validFeature('bills', item, new Map())
+  const ended = { ...repayment, next: null }
+  assert.deepEqual(billCycles, ['weekly', 'monthly', 'yearly', 'once'])
+  assert.deepEqual(valid(repayment), repayment)
+  assert.deepEqual(valid(ended), ended)
+  assert.equal(valid({ ...repayment, next: '2027-02-05' }), null)
+  assert.equal(nextBillDate(repayment, repayment.start), null)
+  assert.equal(nextFutureBillDate(repayment.start, repayment.start, 'once'), null)
+  assert.equal(firstUnpostedDate(ended, new Set()), null)
+  assert.equal(firstUnpostedDate(repayment, new Set([billKey(repayment.id, repayment.start)])), null)
+})
+
+test('独立账单只可提前确认最早一期，实际入账日不得晚于今天，日常账单仍须到期', () => {
+  const today = '2026-12-31'
+  const entry = { ...expense(today + 'T23:59:59', 45000, null, null), independent: true }
+  const due = repayment.start
+  const posted = new Set([billKey(repayment.id, due)])
+  const canPost = (bill, date, item = entry, keys = new Set()) => canPostBill(bill, date, item, keys, today)
+  assert.ok(canPost(repayment, due))
+  assert.ok(!canPost(repayment, due, { ...entry, at: '2027-01-01T00:00:00' }))
+  assert.ok(!canPost(repayment, due, { ...entry, at: '2026-11-31T12:00:00' }))
+  assert.ok(!canPost(repayment, due, { ...entry, direction: 'income' }))
+  assert.ok(!canPost(repayment, due, entry, posted))
+  assert.ok(!canPost({ ...repayment, next: null }, due))
+  const salary = { ...repayment, direction: 'income', cycle: 'monthly' }
+  const income = { ...entry, direction: 'income' }
+  assert.ok(canPost(salary, due, income))
+  assert.ok(!canPost(salary, '2027-02-05', income))
+  assert.ok(canPost(salary, '2027-02-05', income, posted))
+  const daily = { id: 'daily', start: due, next: due, cycle: 'monthly' }
+  assert.ok(!canPost(daily, due))
+  assert.ok(canPost({ ...daily, start: today, next: today }, today))
+})
+
+test('零流水备份仅填补本地空列表，保留日常和独立计划并映射分类', () => {
+  const current = { ...emptyFeatures(), budgets: [{ id: 'local' }], merchants: [{ id: 'shop' }] }
+  const rent = { id: 'rent', name: '房租', start: '2026-12-01', next: '2027-01-01', cycle: 'monthly',
+    minor: 60000, currency: 'JPY', categoryId: 'home' }
+  const ended = { ...repayment, id: 'old', next: null }
+  const goals = [{ id: 'goal' }]
+  const incoming = { ...emptyFeatures(), bills: [rent, ended, repayment], goals }
+  const result = pendingFeatureRestore(current, incoming, id => id === 'home' ? 'local-home' : id)
+  assert.deepEqual(result, {
+    features: { ...current, goals, bills: [{ ...rent, categoryId: 'local-home' }, repayment] },
+    billsRestored: 2, goalsRestored: true
+  })
+  assert.equal(rent.categoryId, 'home')
+  assert.deepEqual(current.bills, [])
+  const occupied = { ...current, bills: [ended] }
+  assert.deepEqual(pendingFeatureRestore(occupied, incoming, () => assert.fail('已有模板时不应新增分类')), {
+    features: { ...occupied, goals }, billsRestored: 0, goalsRestored: true
+  })
+  const existing = { ...current, goals: [{ id: 'other' }] }
+  assert.deepEqual(pendingFeatureRestore(existing, incoming), {
+    features: { ...existing, bills: [rent, repayment] }, billsRestored: 2, goalsRestored: false
+  })
+  assert.deepEqual(pendingFeatureRestore(current, { ...incoming, bills: [ended] }), {
+    features: { ...current, goals }, goalsRestored: true
+  })
+  assert.deepEqual(pendingFeatureRestore(current, { ...incoming, goals: [] }), {
+    features: { ...current, bills: [rent, repayment] }, billsRestored: 2
+  })
 })
 
 test('总预算和分类预算只计算日常支出，独立收支不占用额度也不增加待换算笔数', () => {

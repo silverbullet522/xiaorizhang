@@ -32,6 +32,30 @@ test('同来源流水只出现一次，删除标记不会在合并旧版本时�
   assert.deepEqual(replicaLedger(mergeReplicas([a, b, removed])).entries, [])
 })
 
+test('一次性独立计划支持零流水备份，两台设备提前还款合并后仍只有一笔', () => {
+  const ledger = fresh()
+  const bill = { id: 'card', name: '信用卡还款', categoryId: null, independent: true, currency: 'JPY', minor: 45000,
+    cycle: 'once', start: '2027-01-05', next: '2027-01-05' }
+  ledger.features.bills = [bill]
+  const roundTrip = value => validateBackup(JSON.parse(JSON.stringify(backupDocument(value))))
+  const base = sync(emptyReplica(), roundTrip(ledger))
+  assert.deepEqual(replicaLedger(base).features.bills, [bill])
+  const paid = { ...bill, next: null }
+  const at = '2026-12-31T09:00:00'
+  const settle = id => {
+    const current = replicaLedger(base)
+    current.features.bills = [paid]
+    current.entries = [{ ...entry(id, bill.name, 'recurring:card:2027-01-05'), at, createdAt: at + '.000Z',
+      independent: true, currency: 'JPY', minor: bill.minor, settlementYen: null, sourceRate: null, yen: bill.minor, yuan: null, fx: {} }]
+    return sync(base, current, [], { id })
+  }
+  const merged = roundTrip(replicaLedger(mergeReplicas([base, settle('phone'), settle('tablet')])))
+  assert.deepEqual(merged.features.bills, [paid])
+  assert.equal(merged.entries.length, 1)
+  assert.equal(merged.entries[0].at, at)
+  assert.equal(merged.entries[0].sourceKey, 'recurring:card:2027-01-05')
+})
+
 test('独立账本和工资模板经过换算、备份及云同步仍保留归属，可将流水移回日常', () => {
   const ledger = fresh()
   const at = '2026-03-01T10:00:00'
