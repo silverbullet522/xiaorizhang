@@ -37,31 +37,31 @@ function nearStart(bill, first, start) {
 const sum = (a, b) => a == null || b == null ? null : a + b
 const difference = (a, b) => a == null || b == null ? null : a - b
 
-// Check the timing of payments using only this period's salary. A payday
-// and a debit on the same future date are assessed together at day end.
-export function beforePayday(plan, today) {
-  if (plan.salaryBalance == null || plan.salary === plan.receivedSalary) return null
-  let available = plan.receivedSalary - plan.paid
-  let futurePay = 0
+// Compare receipts and payments on the same future date at day end.
+export function incomeTimingGap(plan, today) {
+  if (plan.balance == null || plan.income === plan.received) return null
+  let available = plan.cashBalance
+  let futureIncome = 0
   const schedule = new Map()
-  for (const { day, amount, kind, planned } of plan.items) {
-    if (!planned || kind === 'otherIncome') continue
-    const date = day > today ? day : today
-    if (date === today && kind === 'salary') continue // Still awaiting confirmation.
-    const due = schedule.get(date) ?? { pay: 0, expense: 0 }
-    if (kind === 'salary') {
-      due.pay += amount
-      futurePay += amount
-    } else due.expense += amount
-    schedule.set(date, due)
+  for (const item of plan.items) {
+    if (!item.planned) continue
+    const day = item.day > today ? item.day : today
+    const income = (item.entry ?? item.bill).direction === 'income'
+    if (day === today && income) continue // Still awaiting confirmation.
+    const due = schedule.get(day) ?? { income: 0, expense: 0 }
+    if (income) {
+      due.income += item.amount
+      futureIncome += item.amount
+    } else due.expense += item.amount
+    schedule.set(day, due)
   }
   available -= schedule.get(today)?.expense ?? 0
   if (available < 0) return { day: today, short: -available }
-  for (const [day, { pay, expense }] of schedule) {
+  for (const [day, { income, expense }] of schedule) {
     if (day === today) continue
-    available += pay - expense
-    futurePay -= pay
-    if (!futurePay) break
+    available += income - expense
+    futureIncome -= income
+    if (!futureIncome) break // The period's full income is now included.
     if (available < 0) return { day, short: -available }
   }
   return null
@@ -72,7 +72,7 @@ export function paycheck({ entries, categories, features, currency }, range, tod
   const key = currency === 'CNY' ? 'yuan' : 'yen'
   const posted = new Set()
   const items = []
-  const totals = { salary: 0, otherIncome: 0, expense: 0, receivedSalary: 0, received: 0, paid: 0,
+  const totals = { income: 0, expense: 0, received: 0, paid: 0,
     rent: 0, card: 0, otherExpense: 0, pendingRates: 0, estimated: false }
   let reference
 
@@ -87,13 +87,11 @@ export function paycheck({ entries, categories, features, currency }, range, tod
       else if (item.planned) totals.estimated = true
     }
     items.push({ ...item, kind, amount, category: lookup.get(record.categoryId) })
-    totals[kind] = sum(totals[kind], amount)
     if (record.direction === 'income') {
-      if (!item.planned) {
-        totals.received = sum(totals.received, amount)
-        if (kind === 'salary') totals.receivedSalary = sum(totals.receivedSalary, amount)
-      }
+      totals.income = sum(totals.income, amount)
+      if (!item.planned) totals.received = sum(totals.received, amount)
     } else {
+      totals[kind] = sum(totals[kind], amount)
       totals.expense = sum(totals.expense, amount)
       if (!item.planned) totals.paid = sum(totals.paid, amount)
     }
@@ -117,7 +115,6 @@ export function paycheck({ entries, categories, features, currency }, range, tod
   }
 
   items.sort((a, b) => a.day.localeCompare(b.day))
-  const salaryBalance = difference(totals.salary, totals.expense)
-  return { ...totals, salaryBalance, balance: sum(salaryBalance, totals.otherIncome),
+  return { ...totals, balance: difference(totals.income, totals.expense),
     cashBalance: difference(totals.received, totals.paid), items }
 }

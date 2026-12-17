@@ -1,26 +1,26 @@
 import { categoryName, formatDate, t } from './i18n.mjs'
 import { displayMoney as money, masked } from './privacy.mjs'
-import { beforePayday } from './paycheck.mjs'
+import { incomeTimingGap } from './paycheck.mjs'
 import { amountMarkup, button, categoryArt, escape, icon, icoButton } from './ui.mjs'
 
 const difference = (total, settled) => total == null || settled == null ? null : total - settled
 const kinds = { salary: '工资', rent: '房租', card: '信用卡还款', otherExpense: '其他支出', otherIncome: '其他收入' }
 const glyphs = { salary: 'wallet', rent: 'key-round', card: 'credit-card', otherExpense: 'receipt', otherIncome: 'coins' }
 
-export function salaryResult(plan) {
-  const { salary, expense, salaryBalance } = plan
-  if (masked) return { label: t('工资与还款'), amount: null }
-  if (salaryBalance == null) return { label: t('待换算'), amount: null }
-  if (!salary) return expense ? { label: t('还需工资'), amount: expense } : { label: t('先记工资'), amount: null }
-  const projected = plan.items.some(item => item.planned && item.kind !== 'otherIncome')
-  if (!salaryBalance) return { label: t(projected ? '预计刚好够' : '工资刚好够'), amount: 0 }
-  const short = salaryBalance < 0
-  const label = short ? t(projected ? '预计工资缺口' : '工资缺口') : t(projected ? '预计工资结余' : '工资结余')
-  return { label, amount: Math.abs(salaryBalance), short }
+export function balanceResult(plan) {
+  const { balance, items } = plan
+  if (masked) return { label: t('独立收支'), amount: null }
+  if (balance == null) return { label: t('待换算'), amount: null }
+  if (!items.length) return { label: t('暂无收支'), amount: null }
+  const projected = items.some(item => item.planned)
+  if (!balance) return { label: t(projected ? '预计收支持平' : '收支持平'), amount: 0 }
+  const short = balance < 0
+  const label = short ? t(projected ? '预计缺口' : '收支缺口') : t(projected ? '预计结余' : '收支结余')
+  return { label, amount: Math.abs(balance), short }
 }
 
 export function paycheckHero(plan, currency, today, period, layer) {
-  const { label, amount, short } = salaryResult(plan)
+  const { label, amount, short } = balanceResult(plan)
   const value = money(amount, currency)
   return `<div class="digest-today">${layer}
     <div class="today-total"><h2>${short ? `<span class="pay-short">${label}</span>` : label}<time datetime="${today}">${period}</time></h2>
@@ -36,14 +36,14 @@ export function paycheckHero(plan, currency, today, period, layer) {
 function allocation(plan, currency) {
   if (masked || plan.expense == null || !plan.expense) return ''
   const parts = ['rent', 'card', 'otherExpense'].filter(key => plan[key])
-  const scale = Math.max(plan.expense, plan.salary ?? 0)
-  const ratio = plan.salary ? plan.expense / plan.salary * 100 : null
+  const scale = Math.max(plan.expense, plan.income ?? 0)
+  const ratio = plan.income ? plan.expense / plan.income * 100 : null
   // Don't round an overrun or a small positive balance to exactly 100%.
   const percentage = ratio == null ? '' : ratio > 100 && ratio < 100.1 ? '>100%' : ratio > 99.9 && ratio < 100 ? '<100%'
     : Number(ratio.toFixed(1)) + '%'
   return `<div class="pay-allocation">
     <div class="pay-split"><b>${t('支出合计')} ${money(plan.expense, currency)}</b>
-      ${ratio == null ? '' : `<span class="${ratio > 100 ? 'short' : ''}">${t('占工资 {0}', escape(percentage))}</span>`}</div>
+      ${ratio == null ? '' : `<span class="${ratio > 100 ? 'short' : ''}">${t('占收入 {0}', escape(percentage))}</span>`}</div>
     <div class="pay-track" aria-hidden="true">${parts.map(key => `<i class="${key}" style="width:${plan[key] / scale * 100}%"></i>`).join('')}</div>
     <div class="pay-legend">${parts.map(key => `<span><i class="${key}"></i>${t(kinds[key])} ${money(plan[key], currency)}</span>`).join('')}</div>
   </div>`
@@ -51,21 +51,17 @@ function allocation(plan, currency) {
 
 function payNote(plan, currency, today) {
   if (masked) return ''
-  const expected = difference(plan.salary, plan.receivedSalary)
+  const expected = difference(plan.income, plan.received)
   const notes = []
   let warning = ''
   if (expected > 0) {
-    notes.push(t('工资待到账 {0}', money(expected, currency)))
-    const gap = beforePayday(plan, today)
+    notes.push(t('待到账 {0}', money(expected, currency)))
+    const gap = incomeTimingGap(plan, today)
     if (gap) {
       const amount = money(gap.short, currency)
-      warning = gap.day === today ? t('按到账工资还差 {0}', amount)
-        : t('{0} 付款早于发薪，差 {1}', formatDate(gap.day, 'short'), amount)
+      warning = gap.day === today ? t('按已到账收入还差 {0}', amount)
+        : t('{0} 预计资金缺口 {1}', formatDate(gap.day, 'short'), amount)
     }
-  }
-  if (plan.otherIncome > 0) {
-    notes.push(t('其他收入 {0}', money(plan.otherIncome, currency)))
-    if (plan.balance != null) notes.push(t(plan.items.some(item => item.planned) ? '预计净额' : '全部净额') + ' ' + money(plan.balance, currency))
   }
   if (plan.estimated) notes.push(t('含参考汇率估算'))
   return notes.length ? `<p class="pay-note">${notes.join(' · ')}${warning ? `<b>${warning}</b>` : ''}</p>` : ''
@@ -81,12 +77,12 @@ function figures(values, currency, interactive = false) {
 }
 
 export function paycheckTicket(plan, currency, today) {
-  return figures([['工资合计', plan.salary], ['已付', plan.paid], ['待付', difference(plan.expense, plan.paid)]], currency, true) +
+  return figures([['收入合计', plan.income], ['已付', plan.paid], ['待付', difference(plan.expense, plan.paid)]], currency, true) +
     allocation(plan, currency) + payNote(plan, currency, today)
 }
 
 export function paycheckReport(plan, currency) {
-  const { label, amount, short } = salaryResult(plan)
+  const { label, amount, short } = balanceResult(plan)
   return `<button type="button" data-action="pay-details" class="pay-report panel">
     ${icon('wallet', 19)}<span>${label}</span><strong class="${short ? 'short' : ''}">${money(amount, currency)}</strong>
     <span>${t('收支明细')}</span>${icon('right', 16)}</button>`
@@ -118,13 +114,11 @@ export function payRow(item, today, currency) {
 export function payDetails(plan, today, currency) {
   const pending = plan.items.filter(item => item.planned)
   const posted = plan.items.filter(item => !item.planned).reverse()
-  const income = plan.salary == null || plan.otherIncome == null ? null : plan.salary + plan.otherIncome
   const rows = items => items.map(item => payRow(item, today, currency)).join('')
   return `<div class="pay-details">
     ${figures([['已到账', plan.received], ['已付', plan.paid], ['当前净额', plan.cashBalance]], currency)}
-    ${figures([['收入合计', income], ['支出合计', plan.expense], [pending.length ? '预计净额' : '全部净额', plan.balance]], currency)}
+    ${figures([['收入合计', plan.income], ['支出合计', plan.expense], [pending.length ? '预计净额' : '全部净额', plan.balance]], currency)}
     ${payNote(plan, currency, today)}
-    <p class="fine">${t('请用「工资」或其子分类记录工资。其他收入计入净额，不抵扣工资缺口。')}</p>
     <div class="pay-split"><h3>${t('待收待付')}</h3>${button('add-plan', t('添加计划'), '', 'plus', 'subtle')}</div>
     ${pending.length ? rows(pending) : `<p class="fine">${t('暂无待收待付')}</p>`}
     ${posted.length ? `<h3>${t('已入账')}</h3>${rows(posted)}` : ''}

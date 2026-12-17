@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { defaults, monthBounds } from '../dist/core.mjs'
-import { beforePayday, paycheck } from '../dist/paycheck.mjs'
-import { payDetails, paycheckHero, paycheckReport, paycheckTicket, salaryResult } from '../dist/paycheck-ui.mjs'
+import { incomeTimingGap, paycheck } from '../dist/paycheck.mjs'
+import { balanceResult, payDetails, paycheckHero, paycheckReport, paycheckTicket } from '../dist/paycheck-ui.mjs'
 import { setPrivacy } from '../dist/privacy.mjs'
 
 const today = '2026-12-17'
@@ -17,53 +17,61 @@ const payday = { ...card, id: 'wage', name: '发薪', categoryId: 'salary', dire
 const calculate = (entries, bills = []) => paycheck({ entries, features: { bills }, categories: defaults, currency: 'JPY' }, period, today)
 const ticket = plan => paycheckTicket(plan, 'JPY', today)
 
-test('缺工资、刚好够、超支和待换算分别提示，不把未知金额当零', () => {
-  assert.deepEqual(salaryResult(calculate([])), { label: '先记工资', amount: null })
-  assert.deepEqual(salaryResult(calculate([rent])), { label: '还需工资', amount: 80000 })
-  assert.deepEqual(salaryResult(calculate([salary, { ...rent, minor: 200000 }])), { label: '工资刚好够', amount: 0 })
-  assert.deepEqual(salaryResult(calculate([salary, { ...rent, minor: 200001 }])), { label: '工资缺口', amount: 1, short: true })
+test('空账本、收支持平、收入不足和待换算各有对应提示', () => {
+  assert.deepEqual(balanceResult(calculate([])), { label: '暂无收支', amount: null })
+  assert.deepEqual(balanceResult(calculate([rent])), { label: '收支缺口', amount: 80000, short: true })
+  assert.deepEqual(balanceResult(calculate([salary, { ...rent, minor: 200000 }])), { label: '收支持平', amount: 0 })
+  assert.deepEqual(balanceResult(calculate([salary, { ...rent, minor: 200001 }])), { label: '收支缺口', amount: 1, short: true })
   const pending = calculate([salary], [{ ...card, currency: 'USD' }])
-  assert.deepEqual(salaryResult(pending), { label: '待换算', amount: null })
-  assert.doesNotMatch(ticket(pending), /占工资|NaN/)
+  assert.deepEqual(balanceResult(pending), { label: '待换算', amount: null })
+  const pendingIncome = calculate([rent, { ...salary, categoryId: 'extra', currency: 'USD' }])
+  assert.deepEqual(balanceResult(pendingIncome), { label: '待换算', amount: null })
+  assert.doesNotMatch(ticket(pendingIncome), /占收入|NaN/)
 })
 
-test('确认还款只改变进度，退款不掩盖工资不足', () => {
+test('退款覆盖原有缺口，首页、报表和明细金额一致，确认还款只改变进度', () => {
   const entries = [salary, rent, { ...salary, id: 'refund', categoryId: 'extra', minor: 10000 }]
   const plan = calculate(entries, [card])
-  assert.deepEqual(salaryResult(plan), { label: '预计工资缺口', amount: 5000, short: true })
-  assert.match(ticket(plan), /占工资 102\.5%/)
-  assert.match(ticket(plan), /其他收入 ¥10,000 · 预计净额 ¥5,000/)
+  assert.deepEqual(balanceResult(plan), { label: '预计结余', amount: 5000, short: false })
+  assert.match(paycheckHero(plan, 'JPY', today, '12月', ''), /预计结余[\s\S]*¥5,000/)
+  assert.match(paycheckReport(plan, 'JPY'), /预计结余[\s\S]*¥5,000/)
+  assert.match(ticket(plan), /占收入 97\.6%/)
+  assert.match(ticket(plan), /收入合计[\s\S]*210,000/)
   const details = payDetails(plan, today, 'JPY')
   assert.match(details, /收入合计[\s\S]*210,000/)
   assert.match(details, /提前入账/)
   assert.match(details, /信用卡 &lt;A&gt;/)
   assert.doesNotMatch(details, /信用卡 <A>/)
   const posted = calculate([...entries, { ...rent, minor: card.minor, categoryId: 'misc-4', sourceKey: 'recurring:card:2026-12-20' }], [card])
-  assert.equal(posted.salaryBalance, plan.salaryBalance)
+  assert.equal(posted.balance, plan.balance)
   assert.equal(posted.paid, 205000)
-  assert.equal(salaryResult(posted).label, '工资缺口')
+  assert.equal(balanceResult(posted).label, '收支结余')
   assert.doesNotMatch(payDetails(posted, today, 'JPY'), /提前入账/)
 })
 
-test('工资占比在临界值两侧不误报刚好够', () => {
+test('收入占比在临界值两侧保留收支差异', () => {
   const html = minor => ticket(calculate([salary], [{ ...card, minor }]))
   assert.match(html(199999), /&lt;100%/)
-  assert.match(html(200000), /占工资 100%/)
+  assert.match(html(200000), /占收入 100%/)
   assert.match(html(200001), /&gt;100%/)
 })
 
-test('月末有结余时也能提示发薪前第一笔覆盖不了的账单，同日发薪按当天合并', () => {
+test('来自其他分类的计划收入参与预计结余和到账时间提醒', () => {
   const part = { ...salary, minor: 100000 }
-  const plan = calculate([part, rent], [payday, card])
-  assert.equal(salaryResult(plan).label, '预计工资结余')
-  assert.deepEqual(beforePayday(plan, today), { day: '2026-12-20', short: 105000 })
-  assert.match(ticket(plan), /12月20日 付款早于发薪，差 ¥105,000/)
+  const refund = { ...payday, name: '退款', categoryId: 'extra-3' }
+  const plan = calculate([part, rent], [refund, card])
+  assert.deepEqual(balanceResult(plan), { label: '预计结余', amount: 125000, short: false })
+  assert.deepEqual(incomeTimingGap(plan, today), { day: '2026-12-20', short: 105000 })
+  assert.match(ticket(plan), /12月20日 预计资金缺口 ¥105,000/)
+  assert.match(ticket(plan), /待到账 ¥230,000/)
   for (const next of ['2026-12-19', card.next]) {
-    assert.equal(beforePayday(calculate([], [card, { ...payday, next, start: next }]), today), null)
+    assert.equal(incomeTimingGap(calculate([], [card, { ...refund, next, start: next }]), today), null)
   }
-  assert.equal(beforePayday(calculate([], [card, { ...payday, next: today, start: today }]), today), null)
-  assert.deepEqual(beforePayday(calculate([rent], [payday]), today), { day: today, short: 80000 })
-  assert.equal(beforePayday(calculate([], [payday, { ...card, currency: 'CNY' }]), today), null)
+  assert.equal(incomeTimingGap(calculate([], [card, { ...refund, next: today, start: today }]), today), null)
+  assert.deepEqual(incomeTimingGap(calculate([rent], [refund]), today), { day: today, short: 80000 })
+  assert.equal(incomeTimingGap(calculate([], [refund, { ...card, currency: 'CNY' }]), today), null)
+  assert.deepEqual(balanceResult(calculate([], [refund])), { label: '预计结余', amount: 230000, short: false })
+  assert.deepEqual(balanceResult(calculate([{ ...part, categoryId: null }])), { label: '收支结余', amount: 100000, short: false })
 })
 
 test('分卡计划保留自定义账单名和卡种，隐私模式隐藏卡种、金额、占比和缺口状态', () => {
@@ -78,7 +86,7 @@ test('分卡计划保留自定义账单名和卡种，隐私模式隐藏卡种�
     const html = [paycheckHero(plan, 'JPY', today, '12月', ''), ticket(plan), paycheckReport(plan, 'JPY'),
       payDetails(plan, today, 'JPY')].join('')
     assert.match(html, /••••/)
-    assert.doesNotMatch(html, /¥|125,000|&lt;A&gt;|PayPay卡|card-face|占工资|预计工资缺口|pay-short|pay-allocation|pay-note/)
+    assert.doesNotMatch(html, /¥|125,000|&lt;A&gt;|PayPay卡|card-face|占收入|预计缺口|pay-short|pay-allocation|pay-note/)
   } finally {
     setPrivacy(false)
     delete globalThis.localStorage

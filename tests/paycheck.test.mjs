@@ -25,18 +25,20 @@ test('旧版还款、分卡还款、卡片计划和自定义卡都只扣一次�
   assert.equal(plan.card, 16000)
   assert.equal(plan.otherExpense, 0)
   assert.equal(plan.paid, 10000)
-  assert.equal(plan.salaryBalance, 84000)
+  assert.equal(plan.balance, 84000)
   input.categories = input.categories.map(item => item.id === 'misc-4' ? { ...item, id: 'restored', presetId: item.id }
     : item.parentId === 'misc-4' ? { ...item, parentId: 'restored' } : item)
   input.entries[1].categoryId = 'restored'
   assert.equal(paycheck(input, march, today).card, 16000)
 })
 
-test('工资结余预扣计划支出，当前净额只计截至今天已入账的独立收支', () => {
+test('预计结余包含所有独立收入，当前净额取当日及之前已入账的独立收支', () => {
   const input = state([
     entry('2024-03-28', 120000, 'misc-4'), entry(today, 20000, 'extra-3', income),
     entry('2024-03-01', 100000, 'salary-0', income), entry('2024-03-03', 80000, 'home-0'),
-    entry(today, 500, 'food', { independent: false }), entry(today, 999, null, { direction: 'transfer' })
+    entry(today, 500, 'food', { independent: false }), entry(today, 999, null, { direction: 'transfer' }),
+    entry(today, 999, 'extra', { ...income, independent: false }),
+    entry('2024-04-01', 999, 'extra', income)
   ], [
     bill('payday', '2024-03-25', 110000, 'salary', income),
     bill('tax', '2024-03-06', 15000, 'misc-1', { cycle: 'once' }),
@@ -45,8 +47,8 @@ test('工资结余预扣计划支出，当前净额只计截至今天已入账�
   const snapshot = structuredClone(input)
   const { items, ...totals } = paycheck(input, march, today)
   assert.deepEqual(totals, {
-    salary: 210000, otherIncome: 20000, expense: 215000, receivedSalary: 100000, received: 120000,
-    paid: 80000, rent: 80000, card: 120000, otherExpense: 15000, salaryBalance: -5000, balance: 15000,
+    income: 230000, expense: 215000, received: 120000,
+    paid: 80000, rent: 80000, card: 120000, otherExpense: 15000, balance: 15000,
     cashBalance: 40000, pendingRates: 0, estimated: false
   })
   assert.deepEqual(items.map(item => [item.kind, item.planned]), [
@@ -100,7 +102,9 @@ test('识别恢复后的预设分类和未分类的多语言快捷备注，保�
   input.categories = [...defaults, { id: 'restored', presetId: 'salary' }, { id: 'custom', parentId: 'restored' },
     { id: 'restored-rent', presetId: 'home-0' }]
   const result = paycheck(input, march, today)
-  assert.deepEqual([result.salary, result.otherIncome, result.rent, result.card, result.salaryBalance], [16, 3, 5, 11, 0])
+  assert.deepEqual(['salary', 'otherIncome'].map(kind => result.items.filter(item => item.kind === kind)
+    .reduce((total, item) => total + item.amount, 0)), [16, 3])
+  assert.deepEqual([result.income, result.rent, result.card, result.balance], [19, 5, 11, 3])
 })
 
 test('优先保留已有折算，实际流水按当天汇率，计划按今日参考汇率', () => {
@@ -117,22 +121,21 @@ test('优先保留已有折算，实际流水按当天汇率，计划按今日�
   assert.deepEqual(result.items.map(item => item.amount), [52500, 6000, 5000, 1500])
   assert.equal(result.estimated, true)
   assert.equal(result.pendingRates, 0)
-  assert.equal(result.salaryBalance, 40000)
+  assert.equal(result.balance, 40000)
   assert.equal(input.entries[1].yuan, undefined)
 })
 
-test('缺少汇率只影响相关汇总，不会误判工资够用', () => {
+test('缺少汇率时相关金额和结余等待换算', () => {
   const input = state([entry(today, 50000, 'salary', income), entry(today, 1000, 'home-0')],
     [bill('unknown', today, 2000, 'misc-4', { currency: 'USD' })])
   const result = paycheck(input, march, today)
   assert.equal(result.pendingRates, 1)
   assert.equal(result.estimated, false)
   assert.equal(result.items[2].amount, null)
-  for (const key of ['expense', 'card', 'salaryBalance', 'balance']) assert.equal(result[key], null)
+  for (const key of ['expense', 'card', 'balance']) assert.equal(result[key], null)
   assert.equal(result.cashBalance, 49000)
   input.entries.push(entry(today, 500, 'extra', { ...income, currency: 'CNY' }))
   const updated = paycheck(input, march, today)
   assert.equal(updated.pendingRates, 2)
-  assert.equal(updated.receivedSalary, 50000)
-  for (const key of ['received', 'otherIncome', 'cashBalance']) assert.equal(updated[key], null)
+  for (const key of ['received', 'income', 'cashBalance']) assert.equal(updated[key], null)
 })

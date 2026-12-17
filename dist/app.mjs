@@ -437,7 +437,7 @@ function independentPanel(plan) {
 }
 
 function showPayDetails() {
-  openDialog(t('工资与还款'), `<div class="fine">${payPeriod()} · ${state.currency}</div>` +
+  openDialog(t('收支明细'), `<div class="fine">${payPeriod()} · ${state.currency}</div>` +
     payDetails(currentPaycheck(), todayTokyo(), state.currency))
 }
 
