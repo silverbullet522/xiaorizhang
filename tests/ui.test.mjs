@@ -70,3 +70,13 @@ test('七日图按当前币种汇总，标明待换算支出，空账本不显�
   assert.match(html, /1 笔待换算/)
   assert.equal(spendingWeek([], '2026-04-01', 'JPY').match(/data-level="0"/g).length, 7)
 })
+
+test('常见商户显示专属图标，保留卡面和备注转义', () => {
+  const entry = { id: '2', direction: 'expense', currency: 'JPY', minor: 120, yen: 120, categoryId: 'c', at: '2026-06-01T10:30:00' }
+  for (const note of ['ＦａｍｉｌｙＭａｒｔ', 'セブン-イレブン', '星巴克', '麦当劳', 'LAWSON']) {
+    const row = transaction({ ...entry, note: note + '<img>' }, [], 'JPY')
+    assert.match(row, /merchant-art/)
+    assert.doesNotMatch(row, /<img>/)
+    assert.doesNotMatch(transaction({ ...entry, note }, [{id:'c',icon:'credit-card'}], 'JPY'), /merchant-art/)
+  }
+})

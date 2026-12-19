@@ -206,6 +206,25 @@ export function summaryCards(summary, currency, counts) {
 
 const rowAmount = value => amountMarkup(value).replace(/(\.\d\d)$/, '<span class="money-decimals">$1</span>')
 
+const shops = [
+  [/セブン.?イレブン|7[ -]?eleven|7[ -]?11(?!\d)/i, '#14745e', '#ec8142'],
+  [/ファミ(?:リー)?マ|family\s*mart|全家便利/i, '#2479b6', '#51b86b'],
+  [/ローソン|lawson|罗森|羅森/i, '#3673bc', '#9cc8fa']
+]
+
+function merchantArt(note) {
+  if (!note) return ''
+  const key = note.normalize('NFKC')
+  const badge = (color, art) => `<span class="category-icon merchant-art" style="color:${color}">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">${art}</svg></span>`
+  if (/スターバックス|スタバ|星巴克|starbucks/i.test(key)) return badge('#188464',
+    '<path d="M5 7h14l-1.6 14H6.6zM4 4h16v2H4zm2-2h12v3H6z"/><circle cx="12" cy="13.5" r="4" fill="#fff"/><path d="M10 16q-2-5 5-5-1 6-5 5"/>')
+  if (/マクドナルド|麦当劳|麥當勞|mc\s*donald/i.test(key)) return badge('#c94734',
+    '<path d="M4 9h16l-2 12H6z"/><path stroke="#efb031" stroke-width="2.8" d="m6 11-2-8m6 8L9 1m5 10 1-9m3 9 2-7"/><path d="M9 15q3 4 6 0" stroke="#fff" stroke-width="2" fill="none"/>')
+  const shop = shops.find(([pattern]) => pattern.test(key))
+  return shop ? badge(shop[1], `<path d="M3 6h18v15H3z"/><path fill="#fff" d="M5 12h6v4H5zm8 0h5v9h-5zM2 7h20v3H2z"/><path fill="${shop[2]}" d="M2 3h20v4H2z"/>`) : ''
+}
+
 // `picked` is undefined outside selection mode, otherwise whether this row is selected.
 export function transaction(entry, categories, reportCurrency, grouped = false, picked) {
   const category = categories.find(item => item.id === entry.categoryId)
@@ -226,7 +245,8 @@ export function transaction(entry, categories, reportCurrency, grouped = false, 
   const id = escape(entry.id)
   const row = `<button type="button" class="transaction${picking ? ' picking' : ''}" data-action="${picking ? 'toggle-select' : 'edit'}" data-value="${id}"${picking ? ` aria-pressed="${picked}"` : ''}>
     ${picking ? `<span class="pick-mark" aria-hidden="true">${icon('check', 14)}</span>` : ''}
-    ${categoryArt(category?.icon ?? (entry.direction === 'transfer' ? 'transfer' : 'tag'), 22, category?.name)}
+    ${(entry.direction === 'expense' && category?.icon !== 'credit-card' && merchantArt(entry.note)) ||
+      categoryArt(category?.icon ?? (entry.direction === 'transfer' ? 'transfer' : 'tag'), 22, category?.name)}
     <span class="txn-body"><strong class="txn-title">${escape(title)}</strong><span class="txn-meta">${escape(detail)}</span></span>
     <span class="txn-value ${entry.direction === 'income' ? 'benefit' : entry.direction === 'transfer' ? 'transfer' : ''}">${rowAmount(({ income: '+', expense: '−', transfer: '' })[entry.direction] + money(entry.minor, entry.currency))}${note}</span></button>`
   return picking ? row : `<div class="transaction-swipe">${row}

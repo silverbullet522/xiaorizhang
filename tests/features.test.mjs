@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { csvRows, duplicatePreviews, importRows } from '../dist/core.mjs'
 import {
-  billCycles, billKey, budgetUsage, canPostBill, emptyFeatures, findMerchantRule, firstUnpostedDate, ledgerCsv,
+  billCycles, billKey, budgetUsage, dailyAllowance, canPostBill, emptyFeatures, findMerchantRule, firstUnpostedDate, ledgerCsv,
   nextBillDate, nextFutureBillDate, pendingFeatureRestore, validFeature
 } from '../dist/features.mjs'
 
@@ -179,4 +179,15 @@ test('CSV 保留原币金额、单元格引号与换行，并中和主动公式'
   const combined = ledgerCsv([entry, { ...entry, independent: true }], headers, () => '餐饮 / 外卖', () => '支出',
     item => item.independent ? '独立收支' : '日常收支')
   assert.deepEqual(csvRows(combined.slice(1)).map(row => row[8]), ['账本', '日常收支', '独立收支'])
+})
+
+test('每日可用按本月含今天的天数向下取整，缺汇率、非当月或分类预算不估算', () => {
+  const budget = { remaining: 1001, categoryId: null, pending: 0 }
+  const allowance = (day, fields) => dailyAllowance({ ...budget, ...fields }, '2024-02', day)
+  assert.deepEqual(allowance('2024-02-27'), { days: 3, minor: 333 })
+  assert.deepEqual(allowance('2024-02-29'), { days: 1, minor: 1001 })
+  assert.equal(allowance('2024-02-01', { remaining: -2 }).minor, 0)
+  assert.equal(allowance('2024-02-01', { categoryId: 'a' }), null)
+  assert.equal(allowance('2024-02-01', { pending: 1 }), null)
+  assert.equal(allowance('2024-03-01'), null)
 })

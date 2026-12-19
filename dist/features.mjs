@@ -147,6 +147,13 @@ export function budgetUsage(entries, categories, budgets, month) {
   })
 }
 
+// Divide in minor units, including today. Don't suggest spending unpriced money.
+export function dailyAllowance(budget, month, today) {
+  if (!budget || budget.categoryId !== null || budget.pending || month !== today.slice(0, 7)) return null
+  const days = Number(monthBounds(month).end.slice(8)) - Number(today.slice(8)) + 1
+  return { days, minor: Math.max(0, Math.floor(budget.remaining / days)) }
+}
+
 const csvCell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"'
 // Excel interprets formula-looking text even when the CSV cell is quoted.
 const csvText = value => /^[\s\p{Cf}]*[=+\-@]/u.test(value.normalize('NFKC')) ? "'" + value : value

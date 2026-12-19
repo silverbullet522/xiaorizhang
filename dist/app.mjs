@@ -28,7 +28,7 @@ import {
   allowsMotion, animateCategory, animateDeletion, deletionPosition, deletionScroll, entryPosition, entryScroll,
   playMotion, readAmounts, rollAmounts, readMeters, remainingDeletionHeight, transitionMeters, stampSaved
 } from './motion.mjs'
-import { billCycles, billKey, budgetUsage, emptyFeatures, findMerchantRule, firstUnpostedDate, ledgerCsv, nextFutureBillDate, pendingFeatureRestore } from './features.mjs'
+import { billCycles, billKey, budgetUsage, dailyAllowance, emptyFeatures, findMerchantRule, firstUnpostedDate, ledgerCsv, nextFutureBillDate, pendingFeatureRestore } from './features.mjs'
 import { categoryName, directionLabel, formatDate, initializeLanguage, language, languageOptions, saveLanguage, t } from './i18n.mjs'
 import { iconAliases, iconChoices, iconNames } from './icons.mjs'
 import { createCategorySuggester, likelyDuplicate, parseScreenText, screenTextLimit, suggestCategory } from './screen.mjs'
@@ -524,7 +524,7 @@ function dailyDigest(layer, today) {
   const reminder = billsPanel()
   return { hero: spendingWeek(records, today, state.currency, layer), ticket,
     panels: pendingBanner(totals.pending) + (reminder ? `<div class="due-slot">${reminder}</div>` : '') +
-      budgetPanel() + goalPanel(state.features.goals, theme) }
+      dailyPlans(today) }
 }
 
 function independentDigest(layer, today) {
@@ -1630,9 +1630,26 @@ const featureItems = list => featureStore(list) === 'budgets'
   : list === 'bills' ? state.features.bills.filter(item => item.cycle !== 'once' || item.next)
   : state.features[list]
 
-function budgetPanel() {
-  if (!state.features.budgets.length) return ''
+function dailyPlans(today) {
+  const { goals } = state.features
+  if (!goals.length && !state.features.budgets.length) return ''
   const budgets = budgetUsage(state.entries, state.categories, state.features.budgets, state.month)
+  const total = budgets.find(b => !b.categoryId && b.currency === state.currency) ?? budgets.find(b => !b.categoryId)
+  const allowance = dailyAllowance(total, state.month, today)
+  const goal = goals.find(item => item.saved < item.minor) ?? goals[0]
+  const warning = !masked && budgets.some(b => b.remaining < 0)
+  const display = value => money(value, total.currency) + (state.currency === total.currency ? '' : ' ' + total.currency)
+  const budgetLabel = !total ? t('分类预算') : masked ? t('总预算') : total.remaining < 0 ? t('超出 {0}', display(-total.remaining))
+    : total.pending ? t('待换算') : allowance ? t('每天可用 {0}', display(allowance.minor)) : t('剩余 {0}', display(total.remaining))
+  const percent = goal && Math.min(100, Math.floor(goal.saved / goal.minor * 100))
+  return `<details id="daily-plans"${state.plansExpanded ? ' open' : ''}>
+    <summary>${budgets.length ? `<span class="${warning ? 'over-budget' : ''}">${icon('wallet', 17)}${warning && !(total?.remaining < 0) ? t('预算已超出') : budgetLabel}</span>` : ''}
+    ${goal ? `<span>${icon('prize', 17)}${t('储蓄目标')}${masked ? '' : ' ' + percent + '%'}</span>` : ''}${icon('down', 16)}</summary>
+    ${budgetPanel(budgets, today)}${goalPanel(goals, theme)}</details>`
+}
+
+function budgetPanel(budgets, today) {
+  if (!budgets.length) return ''
   const totals = budgets.filter(item => item.categoryId === null)
   const categories = budgets.filter(item => item.categoryId !== null)
   const control = totals.length ? button('manage-feature', t('管理'), 'data-value="total"', '', 'budget-action subtle')
@@ -1640,22 +1657,23 @@ function budgetPanel() {
   return `<section class="home-budget" aria-labelledby="home-budget-title">
     <div class="home-budget-head"><div class="home-budget-title"><h2 id="home-budget-title">${t('总预算')}</h2>
       ${state.range ? `<small>${formatDate(state.month, 'month')}</small>` : ''}</div>${control}</div>
-    ${totals.length ? budgetRows(totals) : ''}
+    ${totals.length ? budgetRows(totals, today) : ''}
     ${categories.length ? `<details id="category-budget-details" class="budget-details"${state.budgetExpanded ? ' open' : ''}>
       <summary class="budget-disclosure"><span>${t('分类预算')}</span>${icon('down', 16)}</summary>
       <div class="category-budget-body">
-        ${budgetRows(categories, true)}
+        ${budgetRows(categories, today, true)}
         ${button('manage-feature', t('管理'), 'data-value="budgets"', '', 'budget-action subtle')}
       </div>
     </details>` : ''}
   </section>`
 }
 
-function budgetRows(budgets, categorized = false) {
+function budgetRows(budgets, today, categorized = false) {
   return `<ul class="feature-list">${budgets.map(budget => {
     const amount = value => money(value, budget.currency)
     const label = categorized ? importCategoryLabel(budget.categoryId) : budget.currency
     const over = budget.remaining < 0
+    const allowance = dailyAllowance(budget, state.month, today)
     const used = Math.min(budget.spent / budget.minor, 1)
     const status = over ? t('超出 {0}', amount(-budget.remaining)) : t('剩余 {0}', amount(budget.remaining))
     return `<li class="budget-line${over ? ' over-budget' : ''}">
@@ -1669,6 +1687,7 @@ function budgetRows(budgets, categorized = false) {
         ${meterFill(`budget:${budget.id}`, used)}
         ${categorized ? '' : budgetRoute(used)}</span>
       ${budget.pending ? `<small>${t('{0} 笔待换算', budget.pending)}</small>` : ''}
+      ${allowance && !masked && !over ? `<small>${t('含今天还剩 {0} 天，每天可用 {1}', allowance.days, amount(allowance.minor))}</small>` : ''}
     </li>`
   }).join('')}</ul>`
 }
@@ -2992,6 +3011,7 @@ document.addEventListener('keydown', event => {
 })
 
 main.addEventListener('toggle', event => {
+  if (event.target.id === 'daily-plans') state.plansExpanded = event.target.open
   if (event.target.id === 'category-budget-details') state.budgetExpanded = event.target.open
 }, true)
 
@@ -3060,6 +3080,10 @@ async function start() {
   watchScenery()
   bindCharts(main)
   const pinHeader = () => root.classList.toggle('scrolled', window.scrollY > 8)
+  if (window.ResizeObserver) {
+    const header = byId('topbar')
+    new ResizeObserver(() => root.style.setProperty('--top-height', header.offsetHeight + 'px')).observe(header)
+  }
   window.addEventListener('scroll', pinHeader, { passive: true })
   window.addEventListener('scroll', trimLedgerSpace, { passive: true })
   window.addEventListener('resize', trimLedgerSpace)
