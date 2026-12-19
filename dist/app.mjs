@@ -20,7 +20,7 @@ import { bindTemplatePress, createTemplates } from './templates.mjs'
 import { payCycle } from './features.mjs'
 import { payDetails, paycheckHero, paycheckReport, paycheckTicket, payRow } from './paycheck-ui.mjs'
 import { journalPanel, goalPanel, goalCard, periodArrows, stampCalendar } from './journal-ui.mjs'
-import { albumMarkup, bindAlbum, monthSeason, ticketNumber } from './album.mjs'
+import { albumMarkup, bindAlbum, bindMagazine, clearMagazine, monthSeason, ticketNumber } from './album.mjs'
 import { trend, breakdown, bindCharts } from './charts.mjs'
 import { drawPostcard, postcardFile } from './postcard.mjs'
 import { clearQuoteCache, loadQuotes, quotesFor } from './rates.mjs'
@@ -273,7 +273,7 @@ function openReview(month, annual, hidden = masked, source) {
   openDialog(bookTitle(t('账单明信片')), `<div class="review" data-month="${month}" data-mode="${annual ? 'year' : 'month'}">
     ${tabs('review-mode', labels, annual ? 'year' : 'month')}
     ${periodArrows(month, annual, 'review-shift')}
-    ${report.count ? `<canvas role="img" class="postcard" width="1200" height="2208"></canvas>` :
+    ${report.count ? `<canvas role="img" class="postcard" hidden></canvas><div class="magazine" aria-busy="true"></div>` :
       `<div class="unused-card"><img src="${landscape(cover, cover.season)}" alt=""><p>${t('此期间暂无收支')}</p></div>`}
     ${errorPlaceholder}
     <div class="review-footer">
@@ -308,8 +308,12 @@ async function paintReview(report, cover) {
   const control = panel.querySelector('[data-action="save-card"]')
   const old = panel.querySelector('canvas')
   if (!old) return
+  const magazine = panel.querySelector('.magazine')
+  clearMagazine(magazine)
+  magazine.hidden = false
   // Replace immediately so changing privacy cannot export the previous drawing.
   const canvas = old.cloneNode(false)
+  canvas.hidden = true
   canvas.removeAttribute('aria-label')
   old.replaceWith(canvas)
   old.width = 0
@@ -318,15 +322,19 @@ async function paintReview(report, cover) {
   control.textContent = t('生成中…')
   formError('')
   try {
-    await drawPostcard(canvas, report, state.categories, cover, hidden)
+    const labels = await drawPostcard(canvas, report, state.categories, cover, hidden)
     if (!canvas.isConnected) return
+    bindMagazine(magazine, canvas, labels)
     const period = report.range.start.slice(0, report.annual ? 4 : 7)
     const file = await postcardFile(canvas, report.independent ? period + '-separate' : period)
     if (!canvas.isConnected) return
     postcardFiles.set(canvas, file)
     control.disabled = false
   } catch {
-    if (canvas.isConnected) formError(t('明信片生成失败，请重新打开账单。'))
+    if (canvas.isConnected) {
+      if (!magazine.childElementCount) magazine.hidden = true
+      formError(t('明信片生成失败，请重新打开账单。'))
+    }
   } finally {
     if (canvas.isConnected) {
       control.removeAttribute('aria-busy')
@@ -2398,7 +2406,7 @@ async function submitEntry(form, control) {
   const active = () => dialog.open && byId('entry-form') === form
   const firstToday = !previous && entry.at.startsWith(todayTokyo()) &&
     !state.entries.some(item => item.at.startsWith(entry.at.slice(0, 10)))
-  const visitor = firstToday && scenery().cat !== 'off' ? calicoBadge() : ''
+  const visitor = firstToday && scenery().cat !== 'off' ? calicoBadge(scenery().outfit, theme.country) : ''
   const ledger = await readLedger()
   if (!repeat && active()) await stampSaved(form, landmark(theme.country), visitor)
   const position = active() ? entryPositions.get(form) : null

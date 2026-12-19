@@ -4,7 +4,9 @@ import test from 'node:test'
 import {
   appearances, countries, landscape, nextPhaseBoundary, phaseFor, readTheme, saveAppearance, saveCountry, saveSeason
 } from '../dist/seasons.mjs'
-import { calicoBadge, liveDrawing, sceneLayer, sceneMoves } from '../dist/scene.mjs'
+import {
+  calicoBadge, chooseScenery, liveDrawing, petCalico, sceneLayer, sceneMoves, scenery, sceneryControls, sceneryKey
+} from '../dist/scene.mjs'
 
 const hours = [[0, 'night'], [5, 'dawn'], [7, 'day'], [16, 'sunset'], [18, 'blue'], [20, 'night']]
 const prefs = { weather: 'clear', cat: 'stay', event: 'off' }
@@ -115,4 +117,51 @@ test('三花猫可单独关闭，夜晚会打盹，雨天有屋檐，徽章没�
   }
   assert.match(calicoBadge(), /^<svg aria-hidden="true"/)
   assert.doesNotMatch(calicoBadge(), /button|data-action/)
+})
+
+test('三花猫默认随风景装扮，可以单独选帽子，回礼始终属于当前地点', t => {
+  device(t)
+  const theme = { country: 'japan', season: 'spring', night: false }
+  for (const [country, gift] of Object.entries({ japan: '富士山车票', china: '江南灯笼', usa: '旧金山缆车铃' })) {
+    const layer = sceneLayer(scenery(), { ...theme, country })
+    assert.ok(layer.includes(`data-hat="${country}"`))
+    assert.ok(layer.includes(gift))
+  }
+  localStorage.setItem(sceneryKey, JSON.stringify({ outfit: 'invalid' }))
+  assert.equal(scenery().outfit, 'local')
+  chooseScenery('outfit', 'china')
+  chooseScenery('cat', 'off')
+  assert.doesNotMatch(sceneryControls(theme, scenery()), /data-group="outfit"|data-gift=/)
+  chooseScenery('cat', 'stay')
+  assert.match(sceneryControls(theme, scenery()), /data-group="outfit" data-value="china" aria-pressed="true"/)
+  const traveler = sceneLayer(scenery(), theme)
+  assert.match(traveler, /data-hat="china"/)
+  assert.match(traveler, /富士山车票/)
+  chooseScenery('outfit', 'plain')
+  assert.doesNotMatch(sceneLayer(scenery(), theme), /data-hat=/)
+})
+
+test('连续摸猫会换动作并延长回礼时间，无障碍提示随之消失', t => {
+  const callbacks = new Set()
+  t.mock.method(globalThis, 'setTimeout', callback => {
+    callbacks.add(callback)
+    return callback
+  })
+  t.mock.method(globalThis, 'clearTimeout', callback => callbacks.delete(callback))
+  const status = { dataset: { gift: '富士山车票' } }
+  const animation = { currentTime: 800 }
+  const cat = {
+    dataset: {}, parentElement: { querySelector: () => status },
+    querySelector: () => ({ getAnimations: () => [animation] })
+  }
+  petCalico(cat)
+  const first = cat.dataset.trick
+  assert.equal(status.textContent, status.dataset.gift)
+  petCalico(cat)
+  assert.notEqual(cat.dataset.trick, first)
+  assert.equal(animation.currentTime, 0)
+  assert.equal(callbacks.size, 1)
+  for (const callback of callbacks) callback()
+  assert.equal(status.textContent, '')
+  assert.equal(cat.dataset.trick, undefined)
 })

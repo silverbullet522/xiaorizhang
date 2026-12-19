@@ -73,8 +73,12 @@ function notes(state, today) {
     lines.push(detail ? `<li><details><summary class="insight-row">${content}${icon('down', 15)}</summary>
       ${breakdown(detail, amount, label)}</details></li>` : `<li><div class="insight-row">${content}</div></li>`)
   }
-  if (change != null) note('chart', t(report.range.end === report.range.last ? '支出较上月' : '支出较上月同期'), (change > 0 ? '+' : '') + percent(change), details?.overall)
-  if (increase) note('up', t(report.range.end === report.range.last ? '{0} 比上月多花' : '{0} 比上月同期多花', label(increase.id)), amount(increase.extra), details?.increase)
+  const cycle = state.range?.payday
+  const full = report.range.end === (cycle ? state.range.end : report.range.last)
+  const comparison = cycle ? (full ? '支出较上期' : '支出较上期同期') : (full ? '支出较上月' : '支出较上月同期')
+  const growth = cycle ? (full ? '{0} 比上期多花' : '{0} 比上期同期多花') : (full ? '{0} 比上月多花' : '{0} 比上月同期多花')
+  if (change != null) note('chart', t(comparison), (change > 0 ? '+' : '') + percent(change), details?.overall)
+  if (increase) note('up', t(growth, label(increase.id)), amount(increase.extra), details?.increase)
   if (category) note('tag', t('支出最多 · {0}', label(category.key)), amount(category.amount), details?.category)
   if (frequent) note('store', t('{0} · {1} 次', masked ? t('常用备注') : frequent.name, frequent.count), amount(frequent.amount), details?.frequent)
   if (decline) note('down', t('{0} 连续三个月下降', label(decline.id)), t('截至 {0}', formatDate(decline.end, 'monthOnly')), details?.decline)

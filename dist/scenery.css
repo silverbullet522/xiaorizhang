@@ -27,6 +27,12 @@
 .appearance-options [data-value="blue"] { --zenith: #33477e; --horizon: #bd89b4 }
 .appearance-options [data-value="night"] { --zenith: #0b1430; --horizon: #263463; --altitude: 42% }
 
+.scene-choices button[data-group="outfit"] {
+  flex-direction: column; flex: 1 0 3.55em; gap: 3px; padding: 6px 1px;
+  font-size: 12px; line-height: 1.15; overflow-wrap: anywhere;
+}
+.scene-choices button[data-group="outfit"] svg { width: 32px; height: 32px }
+
 /* Keep the weather above the drawing, including the static fallback. */
 .scene-layer > svg, .live-landscape { display: block; position: absolute; inset: 0 }
 .digest-today:has(.live-landscape[data-ready]) { background-image: none }
@@ -63,7 +69,7 @@ body:has(#dialog[open] #theme-options, #dialog[open] #scenery-options) .digest-t
 [data-country="japan"] .scene-layer .journey-cat { right: 7.2% }
 [data-country="japan"][data-season="winter"] .scene-layer .journey-cat { right: 19% }
 .scene-layer .journey-cat svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 1px 1px #38213638) }
-.journey-cat .cat-heart, .journey-cat .sleep-sign, .journey-cat .sleepy-eyes,
+.journey-cat .cat-gift, .journey-cat .sleep-sign, .journey-cat .sleepy-eyes,
 .journey-cat .cat-smile, .journey-cat .curl { display: none }
 .journey-cat .cat-head { transform: translateY(-2px); transform-origin: 0 6px }
 .journey-cat .cat-tail { transform-origin: 8px 13px }
@@ -71,14 +77,15 @@ body:has(#dialog[open] #theme-options, #dialog[open] #scenery-options) .digest-t
 .journey-cat.asleep:not([data-trick]) .cat-head { transform: translate(-4px,4px) rotate(-8deg) }
 .journey-cat.asleep:not([data-trick]) :is(.sleep-sign,.sleepy-eyes,.curl) { display: inline }
 .journey-cat.asleep:not([data-trick]) :is(.cat-eyes,.cat-tail) { display: none }
-.journey-cat[data-trick] :is(.cat-heart,.cat-smile) { display: inline }
+.journey-cat[data-trick] :is(.cat-gift,.cat-smile) { display: inline }
+.journey-cat .cat-gift { pointer-events: none }
 .journey-cat[data-trick] .cat-eyes { display: none }
 [data-scenery="moving"] .digest-today .journey-cat.visit { animation: calico-visit 32s ease-in-out infinite }
 [data-scenery="moving"] .digest-today .journey-cat:is(:focus-visible,[data-trick]) { animation: none }
 [data-scenery="moving"] .journey-cat .cat-eyes { animation: calico-blink 5s ease-in-out infinite; transform-origin: 0 -1.5px }
 [data-scenery="moving"] .journey-cat .cat-tail { animation: calico-tail 3.2s ease-in-out infinite alternate }
 [data-scenery="moving"] .journey-cat.asleep .sleep-sign { animation: nap 3s ease-out infinite }
-[data-scenery="moving"] .journey-cat[data-trick] .cat-heart { animation: affection 1.55s ease-out both }
+[data-scenery="moving"] .journey-cat[data-trick] .cat-gift { animation: affection 1.55s ease-out both }
 [data-scenery="moving"] .journey-cat[data-trick="wave"] .cat-tail { animation: calico-tail .23s ease-in-out 6 alternate }
 [data-scenery="moving"] .journey-cat[data-trick="wink"] .cat-head { animation: head-tilt 1.3s ease both }
 [data-scenery="moving"] .journey-cat[data-trick="stretch"] .kitten { animation: stretch 1.3s ease both }
@@ -92,7 +99,7 @@ body:has(#dialog[open] #theme-options, #dialog[open] #scenery-options) .digest-t
 @keyframes affection {
   from { opacity: 0; transform: translateY(7px) }
   22%, 52% { opacity: 1; transform: translateY(-2px) }
-  to { opacity: 0; transform: translateY(-18px) }
+  to { opacity: 0; transform: translateY(-13px) }
 }
 @keyframes head-tilt { 35%, 66% { transform: translateY(-3px) rotate(-16deg) } }
 @keyframes stretch { 22% { transform: scale(1.09,.86) } 50%, 67% { transform: scale(.94,1.14) } }

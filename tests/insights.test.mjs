@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { merchantLookup, spendingInsights } from '../dist/journal.mjs'
 import { journalPanel } from '../dist/journal-ui.mjs'
-import { emptyFeatures } from '../dist/features.mjs'
+import { emptyFeatures, payCycle } from '../dist/features.mjs'
 import { setPrivacy } from '../dist/privacy.mjs'
 
 const today = '2026-03-10'
@@ -18,6 +18,23 @@ const row = (date, yen, fields) => ({
   at: date + 'T08:30:00', direction: 'expense', categoryId: 'coffee', yen, yuan: 5 * yen, note: '山丘咖啡', ...fields
 })
 const app = entries => ({ entries, currency: 'JPY', categories, month: '2026-03', features })
+
+test('独立收支按发薪周期比较同期，短月按已过天数对齐，整期比较完整上期', () => {
+  const data = { ...app([
+    row('2026-01-31', 200), row('2026-02-10', 800), row('2026-02-28', 300), row('2026-03-11', 350)
+  ].map(item => ({ ...item, independent:true }))), range:payCycle(today, 31), independent:true }
+  data.entries.push(row('2026-03-05', 2000))
+  const current = spendingInsights(data, today)
+  assert.deepEqual(current.range.previous, { start:'2026-01-31', end:'2026-02-10' })
+  assert.equal(current.expense, 300)
+  assert.equal(current.change, -0.7)
+  assert.equal(current.details.overall.previous.count, 2)
+  assert.equal(current.forecast, null)
+  assert.match(journalPanel(data, today, theme), /支出较上期同期/)
+  const closed = spendingInsights(data, '2026-04-03')
+  assert.equal(closed.range.previous.end, '2026-02-27')
+  assert.equal(closed.expense, 650)
+})
 
 test('月内同期的消费笔数、均价与增量按一级分类和商户别名展开，流水筛选共用匹配规则', () => {
   const data = app([

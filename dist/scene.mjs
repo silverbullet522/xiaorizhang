@@ -7,9 +7,10 @@ const choices = {
   motion: { system: '跟随系统', on: '开启', off: '关闭' },
   weather: { clear: '晴天', rain: '雨天', snow: '雪天', dusk: '黄昏' },
   holiday: { auto: '自动', lunar: '春节', christmas: '圣诞', year: '新年', off: '无装饰' },
-  cat: { visit: '偶尔来访', stay: '常驻', off: '不来访' }
+  cat: { visit: '偶尔来访', stay: '常驻', off: '不来访' },
+  outfit: { local: '随风景', plain: '不戴帽', japan: '站长', china: '船家', usa: '缆车员' }
 }
-const labels = { motion: '风景动效', weather: '天气', holiday: '节日装饰', cat: '三花猫串门' }
+const labels = { motion: '风景动效', weather: '天气', holiday: '节日装饰', cat: '三花猫串门', outfit: '三花猫的帽子' }
 const symbols = { clear: 'summer', rain: 'rain', snow: 'winter', dusk: 'dusk' }
 
 export function festival(date) {
@@ -38,18 +39,19 @@ export function scenery(date = new Date()) {
 
 export function chooseScenery(key, value) {
   if (!Object.hasOwn(choices, key) || !Object.hasOwn(choices[key], value)) return
-  const { motion, weather, holiday, cat } = scenery()
-  localStorage.setItem(sceneryKey, JSON.stringify({ motion, weather, holiday, cat, [key]: value }))
+  const { event, ...prefs } = scenery()
+  localStorage.setItem(sceneryKey, JSON.stringify({ ...prefs, [key]: value }))
 }
 
 export function sceneryControls(theme, prefs) {
+  const options = Object.entries(choices).filter(([key]) => key !== 'outfit' || prefs.cat !== 'off')
   return `<div id="scenery-options">
     <div class="scene-sample"><img alt="" width="420" height="250" src="${landscape(theme, theme.season)}">${sceneLayer(prefs, theme)}</div>
-    ${Object.entries(choices).map(([key, values]) => `<fieldset><legend>${t(labels[key])}</legend>
+    ${options.map(([key, values]) => `<fieldset><legend>${t(labels[key])}</legend>
       <div class="scene-choices">${Object.entries(values).map(([value, title]) =>
         `<button type="button" data-action="scene-option" data-group="${key}" data-value="${value}" aria-pressed="${value === prefs[key]}">
-        ${symbols[value] ? icon(symbols[value], 16) : ''}${t(title)}</button>`).join('')}</div></fieldset>`).join('')}
-    <p class="fine">${t('节日按设备日期切换。试着轻点风景里的三花猫。')}</p>
+        ${key === 'outfit' ? calicoBadge(value, theme.country) : symbols[value] ? icon(symbols[value], 16) : ''}${t(title)}</button>`).join('')}</div></fieldset>`).join('')}
+    <p class="fine">${t('节日按设备日期切换。')} ${prefs.cat === 'off' ? '' : t('摸摸三花猫，每个地方都有不同的回礼。')}</p>
   </div>`
 }
 
@@ -89,8 +91,31 @@ const face = `<path fill="#c66058" d="M-2 .5q2-1 4 0L0 3Z"/>
   <path d="M-3 3q1.2 2 3-.3Q1.8 5 3 3" fill="none" stroke="#513545" stroke-width="1.1" stroke-linecap="round"/>`
 const happy = '<path fill="none" stroke="#3c2838" stroke-width="1.8" stroke-linecap="round" d="M-9 0q2.5-4 5 0M4 0q2.5-4 5 0"/>'
 
-export function calicoBadge() {
-  return `<svg aria-hidden="true" viewBox="-17 -19 34 31" width="32" height="30">${ears}${happy}${face}</svg>`
+const hats = {
+  japan: `<g transform="translate(-1 -11) rotate(-8)" stroke="#302337" stroke-width="1.2">
+    <path fill="#305680" d="M-8 1l-3-7Q0-12 11-6L8 1Z"/>
+    <path fill="#202c49" d="M-8-1H8Q6 4-8 1Z"/>
+    <path stroke="#fff0a8" d="M-8-2H8"/><circle fill="#ffce4a" cy="-5" r="2" stroke="none"/>
+  </g>`,
+  china: `<g transform="translate(0 -11) rotate(9)" stroke="#59402c" stroke-linejoin="round">
+    <path fill="#efad46" stroke-width="1.25" d="M-13 0-1-9Q0-10 1-9L13 0Q0 3-13 0Z"/>
+    <path stroke="#be632f" fill="none" d="M-6 0-1-8M0-8V0M1-8 6 0"/>
+    <path stroke="#fff3be" d="M-10-1Q0 1 10-1"/>
+  </g>`,
+  usa: `<g transform="translate(2 -11) rotate(10)" stroke="#572a36" stroke-width="1.2">
+    <path fill="#d94234" d="M-9 0q0-10 8-10 9 0 9 10Z"/>
+    <path fill="#ffb54a" d="M-8-1H12Q8 3-8 0Z"/>
+    <path fill="#fff7bb" stroke="none" d="m0-9 1 2 2 .5L1.5-5 2-3 0-4-2-3l.5-2L-3-6.5l2-.5Z"/>
+  </g>`
+}
+
+function hat(outfit, country) {
+  const style = outfit === 'local' ? country : outfit
+  return hats[style] ? `<g class="cat-hat" data-hat="${style}">${hats[style]}</g>` : ''
+}
+
+export function calicoBadge(outfit = 'plain', country) {
+  return `<svg aria-hidden="true" viewBox="-17 -23 34 34" width="32" height="30">${ears}${happy}${face}${hat(outfit, country)}</svg>`
 }
 
 function rainShelter(country) {
@@ -103,8 +128,37 @@ function rainShelter(country) {
   </g>`
 }
 
+// The souvenir belongs to the location, even when a cat wears a different hat.
+const gifts = {
+  japan: {
+    message: '三花猫送你一张富士山车票。',
+    art: `<g transform="rotate(-12)">
+      <path fill="#fff2c7" stroke="#672d30" stroke-width="1.3" d="M-14-9H14V-3a3 3 0 0 0 0 6V9H-14V3a3 3 0 0 0 0-6Z"/>
+      <path d="M7-8V8" stroke="#bf5745" stroke-dasharray="2 1"/>
+      <circle cx="1" cy="-4" r="3.2" fill="#ee5145"/>
+      <path fill="#386caa" d="M-11 5-4-5h2L5 5Z"/><path fill="white" d="M-7-1-4-5h2L1-1H-2L-3 0-5-1Z"/>
+    </g>`
+  },
+  china: {
+    message: '三花猫送你一盏江南灯笼。',
+    art: `<path stroke="#ffc142" stroke-width="3" d="M0-13V13"/>
+      <path stroke="#622039" stroke-width="3" d="M-5-9H5M-5 9H5"/>
+      <rect x="-10" y="-8" width="20" height="16" rx="7" fill="#ed3929" stroke="#8c2d38"/>
+      <ellipse rx="6" ry="8" fill="#ff7538"/><path fill="#fff99e" d="M0-6 4 0 0 6-4 0Z"/>`
+  },
+  usa: {
+    message: '三花猫送你一只旧金山缆车铃。',
+    art: `<g transform="rotate(14)" stroke="#723032" stroke-width="1.4">
+      <circle cy="-9" r="2.8" fill="#ef9631"/><circle cy="8" r="3" fill="#ffb33a"/>
+      <path fill="#ffcb40" d="M-10 7Q-7 3-7-1A7 7 0 0 1 7-1Q7 3 10 7Z"/>
+      <path fill="none" stroke="#fffcd4" stroke-width="2" stroke-linecap="round" d="M-4 0Q-4-4-1-5M-11-4l-3-2M11-4l3-2"/>
+    </g>`
+  }
+}
+
 function calico(prefs, theme) {
   if (prefs.cat === 'off') return ''
+  const gift = gifts[theme.country] ?? gifts.japan
   const sleeping = phaseFor(theme) === 'night'
   const scarf = theme.season === 'winter' || prefs.weather === 'snow'
   const kind = theme.country === 'usa' ? 'resident' : 'visitor'
@@ -134,21 +188,37 @@ function calico(prefs, theme) {
           </g>
           <g class="cat-smile">${happy}</g>
           ${face}
+          ${hat(prefs.outfit ?? 'local', theme.country)}
         </g>
         <path class="curl" fill="#f48941" stroke="#513545" stroke-width="1.1" d="M14 13Q9 10-3 13q-5 1-3 4t21 0Z"/>
       </g>
       <path class="sleep-sign" stroke="#fff4cb" stroke-linejoin="round" stroke-width="1.6" fill="none" d="M12-10h5l-5 5h5m1-14h7l-7 6h7"/>
-      <path class="cat-heart" fill="#f45664" stroke="#fff3e6" stroke-width="1.4" d="M0-22q-13-8-6-12 3-2 6 2 4-5 7-1 4 5-7 11Z"/>
-    </svg></button>`
+      <g class="cat-gift"><g transform="translate(0 -44)">
+        ${gift.art}
+        <path fill="#f45664" stroke="#fff3e6" stroke-width="1.2" d="M15-8q-9-6-4-8 2-1 4 2 3-4 5-1 2 3-5 7Z"/>
+      </g></g>
+    </svg></button>
+    <span class="sr-only" role="status" data-gift="${t(gift.message)}"></span>`
 }
 
 const petTimers = new WeakMap()
 
 export function petCalico(control) {
+  // A second tap changes the trick but keeps [data-trick] set. Replay just
+  // the gift without restarting the scenery or animating the still mode.
+  if (control.dataset.trick) {
+    const gift = control.querySelector('.cat-gift')
+    for (const animation of gift.getAnimations?.() ?? []) animation.currentTime = 0
+  }
   const tricks = ['wink', 'wave', 'stretch'].filter(value => value !== control.dataset.trick)
   control.dataset.trick = tricks[Math.floor(Math.random() * tricks.length)]
+  const status = control.parentElement.querySelector('[data-gift]')
+  status.textContent = status.dataset.gift
   clearTimeout(petTimers.get(control))
-  petTimers.set(control, setTimeout(() => delete control.dataset.trick, 1550))
+  petTimers.set(control, setTimeout(() => {
+    delete control.dataset.trick
+    status.textContent = ''
+  }, 1550))
 }
 
 export const sceneMoves = (motion, system) => motion === 'on' || (motion !== 'off' && system)

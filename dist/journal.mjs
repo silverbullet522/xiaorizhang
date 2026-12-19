@@ -1,5 +1,5 @@
 import { bookEntries, monthBounds, offsetDate, summarize, within } from './core.mjs'
-import { findMerchantRule, merchantKey } from './features.mjs'
+import { findMerchantRule, merchantKey, payCycle } from './features.mjs'
 
 export function shiftMonth(month, delta) {
   const [year, number] = month.split('-').map(Number)
@@ -34,8 +34,8 @@ function accumulate(map, key, amount, name) {
   map.set(key, item)
 }
 
-const highest = (map, field = 'amount') => [...map.values()].sort((a, b) =>
-  b[field] - a[field] || b.amount - a.amount || String(a.key).localeCompare(String(b.key)))[0]
+const ranked = (map, field = 'amount') => [...map.values()].sort((a, b) =>
+  b[field] - a[field] || b.amount - a.amount || String(a.key).localeCompare(String(b.key)))
 
 // Keep drill-down filters identical to the grouping used in the report, including aliases.
 export function merchantLookup(merchants, categories) {
@@ -60,17 +60,26 @@ export function journal(entries, categories, currency, range, annual = false, me
   const groups = new Map()
   const shops = new Map()
   const dates = new Map()
+  let expenseCount = 0
+  let weekends = 0
   // A custom date range can span several years. Only calendar reviews need chart bins.
   const binCount = annual ? 12 : range.last ? Number(range.last.slice(8)) : 0
-  const bins = Array.from({ length: binCount }, () => ({ expense: 0, income: 0 }))
+  const bins = Array.from({ length: binCount }, () => ({ expense: 0, income: 0, count: 0 }))
   const index = annual ? 5 : 8
   const lookup = merchantLookup(merchants, categories)
   for (const entry of current) {
     const day = entry.at.slice(0, 10)
-    if (entry.direction === 'expense') days.add(day)
+    const bin = binCount ? bins[Number(day.slice(index, index + 2)) - 1] : null
+    if (entry.direction === 'expense') {
+      days.add(day)
+      expenseCount++
+      if (bin) bin.count++
+      const weekday = new Date(day).getUTCDay()
+      if (weekday === 0 || weekday === 6) weekends++
+    }
     const amount = entry[key]
     if (amount == null) continue
-    if (binCount) bins[Number(day.slice(index, index + 2)) - 1][entry.direction] += amount
+    if (bin) bin[entry.direction] += amount
     if (entry.direction !== 'expense') continue
     accumulate(groups, parents.get(entry.categoryId) ?? '', amount)
     accumulate(dates, day, amount)
@@ -78,7 +87,8 @@ export function journal(entries, categories, currency, range, annual = false, me
     if (alias) accumulate(shops, alias, amount, name)
   }
   const elapsed = dayCount(range)
-  const favorite = highest(shops, 'count')
+  const favorite = ranked(shops, 'count')[0]
+  const ranking = ranked(groups)
   const prior = range.previous ? entries.filter(e => within(e, range.previous)) : []
   const previous = summarize(prior, currency)
   const comparable = previous?.expense > 0 && !previous.pending && !totals.pending && days.size > 0
@@ -97,7 +107,8 @@ export function journal(entries, categories, currency, range, annual = false, me
   const report = {
     ...totals, range, currency, annual, bins, elapsed, count: current.length,
     recorded: new Set(current.map(e => e.at.slice(0, 10))).size,
-    quiet: elapsed - days.size, peak: highest(dates), category: highest(groups), increase,
+    quiet: elapsed - days.size, peak: ranked(dates)[0], category: ranking[0], increase,
+    ranking, expenseCount, weekends,
     frequent: favorite?.count >= 2 ? favorite : null,
     savings: totals.income && !totals.pending ? totals.net / totals.income : null,
     change: comparable ? (totals.expense - previous.expense) / previous.expense : null,
@@ -155,6 +166,16 @@ function insightDetails(report, current, prior, parents, lookup, key) {
 export function spendingInsights({ entries, categories, currency, month, features, range: custom, independent }, today) {
   entries = bookEntries(entries, independent)
   const range = custom ? { start: custom.start, end: custom.end } : reportPeriod(month, false, today)
+  if (independent && custom?.payday) {
+    // Compare an open cycle with the same number of days after the previous
+    // payday. A closed cycle uses the full prior cycle, even around February.
+    range.end = earlier(today, custom.end)
+    const prior = payCycle(custom.start, custom.payday, -1)
+    if (prior && range.end >= range.start) {
+      const end = range.end === custom.end ? prior.end : earlier(prior.end, offsetDate(prior.start, dayCount(range) - 1))
+      range.previous = { start: prior.start, end }
+    }
+  }
   const report = journal(entries, categories, currency, range, false, features.merchants, true)
   if (custom) return report
   // Rent and repayments are often one-off amounts, not a daily spending pace.

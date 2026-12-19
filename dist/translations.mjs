@@ -1,9 +1,10 @@
+import { nightMessages } from './night-i18n.mjs'
 import { cashflowMessages } from './cashflow-i18n.mjs'
 import { storiesMessages } from './stories-i18n.mjs'
 
 export const messages = {
   ...cashflowMessages,
-  ...storiesMessages,
+  ...storiesMessages, ...nightMessages,
   '切换正负': ['切換正負', '正負を切り替える', 'Change sign'],
   '存为模板': ['存為範本', 'テンプレートに', 'Use as template'],
   '长按打开常用记账': ['長按開啟常用記帳', '長押しでテンプレートを表示', 'Press and hold for templates'],

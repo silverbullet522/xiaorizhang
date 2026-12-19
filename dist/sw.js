@@ -1,5 +1,5 @@
 const prefix = 'hiba-shell-'
-const version = prefix + '64'
+const version = prefix + '65'
 const root = new URL('./', self.location.href)
 const home = root.href
 const index = new URL('index.html', root).href
@@ -8,7 +8,7 @@ const files = [
   'ui.mjs', 'icons.mjs', 'tables.mjs', 'screen.mjs', 'i18n.mjs', 'translations.mjs', 'features.mjs', 'motion.mjs', 'seasons.mjs', 'sync-ledger.mjs', 'drive-sync.mjs',
   'album.mjs', 'album.css', 'scenery.css', 'charts.mjs', 'charts.css',
   'cashflow.mjs', 'card-manager.mjs', 'cashflow.css', 'cashflow-i18n.mjs',
-  'templates.mjs', 'stories-i18n.mjs',
+  'templates.mjs', 'stories-i18n.mjs', 'night-i18n.mjs',
   'scene.mjs', 'privacy.mjs', 'journal.mjs', 'journal-ui.mjs', 'postcard.mjs', 'journal.css',
   'app.webmanifest', 'railway.svg', 'jiangnan.svg', 'golden-gate.svg', 'icons/touch.png', 'icons/app-192.png',
   'icons/app-512.png', 'vendor/xlsx.full.min.js'

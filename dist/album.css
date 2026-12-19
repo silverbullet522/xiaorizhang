@@ -59,6 +59,18 @@
 .album-pager .icon-button { background: var(--surface-2) }
 .album-pager span { color: var(--muted); font-size: 13px; text-align: center }
 .album-pager b { display: inline-block; margin-left: 10px; color: var(--ink); font-variant-numeric: tabular-nums }
+.magazine {
+  width: min(100%, 385px); width: min(100%, clamp(282px, 75dvh - 205px, 385px));
+  margin-inline: auto;
+}
+.magazine[aria-busy] {
+  aspect-ratio: 400 / 532; border-radius: 16px; background: var(--surface-2); margin-bottom: 56px;
+}
+.magazine .album-photos { box-shadow: var(--edge); outline: 1px solid var(--line) }
+.magazine .album-photos:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
+.magazine .album-page { display: block; padding: 0 }
+.magazine .album-page canvas { display: block; width: 100%; height: auto }
+.magazine .album-pager { position: static }
 .album-empty { display: grid; gap: 16px; justify-items: center; padding-block: 6px; color: var(--muted); text-align: center }
 .album-empty img { border-radius: 16px }
 .souvenir-book { display: grid; gap: 14px; margin-top: 14px }

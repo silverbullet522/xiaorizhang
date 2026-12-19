@@ -1,6 +1,7 @@
 import { money } from './core.mjs'
 import { t, language, formatDate, categoryName } from './i18n.mjs'
 import { countries, landscape } from './seasons.mjs'
+import { masked } from './privacy.mjs'
 
 export const percent = ratio => new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 1 }).format(ratio)
 
@@ -61,6 +62,7 @@ export function postage(theme, period) {
 }
 
 export function cardText(report, categories, hidden) {
+  hidden = hidden || masked
   const { annual, range, currency, income, expense, net, savings, peak, frequent, category, quiet, recorded, pending, count } = report
   const amount = value => hidden ? '••••' : money(value, currency)
   const categoryLabel = categoryName(categories.find(c => c.id === category?.key)) || t('未分类')
@@ -82,14 +84,76 @@ export function cardText(report, categories, hidden) {
   return { period, summary, details, note, change, rate: savings == null ? '—' : percent(savings) }
 }
 
-// Rasterize the very same still scene the picker uses at the final print resolution.
-async function cover(theme) {
+// Use only observed behaviour. Sparse records and incomplete currency conversions
+// get a factual caption rather than an extrapolated profile.
+function portrait(report, top, note) {
+  const { annual, pending, count, expenseCount, weekends, frequent, ranking, bins, elapsed, quiet } = report
+  if (pending) return [t('等候换算'), note]
+  if (!count) return [t('此期间暂无收支'), '']
+  if (!expenseCount) return [t('收入到账'), t('无支出记录')]
+  if (expenseCount === 1) return [t('记下一笔'), t('支出最多 · {0}', top)]
+  if (weekends >= 3 && weekends * 2 >= expenseCount) {
+    return [t('周末足迹'), t('周末记下 {0} 笔，占支出笔数的 {1}。', weekends, percent(weekends / expenseCount))]
+  }
+  if (frequent?.count >= 3 && frequent.count * 3 >= expenseCount) {
+    return [t('熟悉的日常'), t('同一商户或备注出现了 {0} 次。', frequent.count)]
+  }
+  if (annual && bins.every(bin => bin.count)) return [t('四季有迹'), t('十二个月，每个月都有支出记录。')]
+  if (report.expense && report.category.amount * 2 >= report.expense) {
+    return [annual ? t('重心明确') : top, (annual ? top + ' · ' : '') +
+      t('这一类有 {0} 笔，占支出金额的 {1}。', report.category.count, percent(report.category.amount / report.expense))]
+  }
+  return [t('多彩日常'), t('{0} 天，{1} 笔支出，分布在 {2} 个分类。', elapsed - quiet, expenseCount, ranking.length)]
+}
+
+export function magazineText(report, categories, hidden) {
+  hidden = hidden || masked
+  const card = cardText(report, categories, hidden)
+  const { annual, expense, expenseCount, currency, bins, pending } = report
+  const amount = value => hidden ? '••••' : money(value, currency)
+  const category = key => categoryName(categories.find(c => c.id === key)) || t('未分类')
+  const ranks = pending ? [] : report.ranking.slice(0, 4).map(item => ({
+    name: category(item.key),
+    count: t('{0} 笔', item.count), amount: amount(item.amount), share: expense ? item.amount / expense : 0
+  }))
+  const profile = portrait(report, ranks[0]?.name, card.note)
+  const facts = []
+  if (!pending && report.peak) facts.push(card.details[0])
+  if (!pending && report.frequent) facts.push(card.details[2])
+  else if (!pending && report.ranking.length) {
+    const most = report.ranking.reduce((best, item) => item.count > best.count ? item : best)
+    facts.push([t('支出笔数最多的分类'), category(most.key), t('{0} 笔', most.count)])
+  }
+  if (!annual || pending) facts.push([t('周末支出笔数'), t('{0} 笔', report.weekends)])
+  facts.push(card.details[3])
+  if (annual) {
+    if (expense && !pending) {
+      const values = bins.map(bin => bin.expense)
+      const peak = values.indexOf(Math.max(...values))
+      const month = report.range.start.slice(0, 5) + String(peak + 1).padStart(2, '0')
+      facts.unshift([t('支出最高月'), formatDate(month, 'monthOnly'), amount(values[peak])])
+    }
+    facts.push([t('有支出的月份'), t('{0} 个月', bins.filter(bin => bin.count).length)])
+  }
+  const average = expenseCount && !pending ? amount(Math.round(expense / expenseCount)) : '—'
+  return { ...card, ranks, profile, facts, average }
+}
+
+// The inner spread is a single continuous view of the route at a different time
+// of day. Crop the original vector viewBox before rasterizing so both halves stay sharp.
+async function artwork(theme) {
   const [asset, target] = landscape(theme, theme.season).split('#')
   const response = await fetch(asset)
   if (!response.ok) throw new Error('cover')
-  const svg = (await response.text()).replace('<svg ', '<svg width="1200" height="714" ')
-    .replaceAll(':target', '#' + target)
-  return decodeSvg(svg)
+  const svg = await response.text()
+  const phase = theme.night ? 'dawn' : theme.phase === 'sunset' ? 'blue' : 'sunset'
+  const spread = landscape({ ...theme, phase }, theme.season).split('#')[1]
+  const top = { japan: 92, usa: 138, china: 144 }[theme.country]
+  return Promise.all([
+    decodeSvg(svg.replace('<svg ', '<svg width="1000" height="595" ').replaceAll(':target', '#' + target)),
+    decodeSvg(svg.replace('<svg ', '<svg width="2000" height="400" ')
+      .replace(/viewBox="0 -?\d+ 420 250"/, `viewBox="0 ${top} 420 84"`).replaceAll(':target', '#' + spread))
+  ])
 }
 
 async function decodeSvg(svg) {
@@ -105,11 +169,11 @@ async function decodeSvg(svg) {
 }
 
 export async function drawPostcard(canvas, report, categories, theme, hidden) {
-  const [picture, stamp] = await Promise.all([
-    cover(theme), decodeSvg(postage(theme, report.range.start.slice(0, report.annual ? 4 : 7)))
+  const [[picture, panorama], stamp] = await Promise.all([
+    artwork(theme), decodeSvg(postage(theme, report.range.start.slice(0, report.annual ? 4 : 7)))
   ])
-  const { period, summary, details, note, change, rate } = cardText(report, categories, hidden)
-  const { annual, currency, bins } = report
+  const { period, summary, note, change, rate, ranks, profile, facts, average } = magazineText(report, categories, hidden)
+  const { annual, currency, bins, expenseCount } = report
   const style = getComputedStyle(document.documentElement)
   const color = name => style.getPropertyValue('--' + name).trim()
   const paper = color('surface')
@@ -119,14 +183,18 @@ export async function drawPostcard(canvas, report, categories, theme, hidden) {
   const title = t(annual ? '年度账单' : '月度账单')
   const heading = report.independent ? t('独立收支 · {0}', title) : title
   const region = t(countries[theme.country].place)
-  const count = t('{0} 笔收支', report.count)
-  canvas.width = 1200
-  canvas.height = 2208
-  canvas.setAttribute('aria-label', [heading, period, region, currency, count, ...summary.flat(), t('储蓄率'), rate, change, ...details.flat(), note].filter(Boolean).join(' · '))
+
+  // Three equal pages share one print master. Its longest edge stays below 4096 px.
+  const height = 532
+  const scale = 2.5
+  canvas.width = 400 * scale
+  canvas.height = height * scale * 3
   const ctx = canvas.getContext('2d')
-  ctx.scale(3, 3)
-  function text(value, x, y, size, fill, weight = 500, align = 'left', max = 350, truncate = false) {
-    ctx.font = weight + ' ' + size + 'px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
+  ctx.scale(scale, scale)
+  const labels = []
+  function text(value, x, y, size, fill, weight = 500, align = 'left', max = 350, truncate = false, serif = false) {
+    const family = serif ? 'Georgia, "Songti SC", "Yu Mincho", serif' : '-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
+    ctx.font = weight + ' ' + size + 'px ' + family
     ctx.fillStyle = fill
     ctx.textAlign = align
     // Keep all digits even for large amounts. Only free-form text gets an ellipsis.
@@ -142,70 +210,136 @@ export async function drawPostcard(canvas, report, categories, theme, hidden) {
     ctx.setLineDash([3, 4])
     ctx.strokeStyle = color('line-strong')
     ctx.beginPath()
-    ctx.moveTo(20, y)
-    ctx.lineTo(380, y)
+    ctx.moveTo(22, y)
+    ctx.lineTo(378, y)
     ctx.stroke()
     ctx.setLineDash([])
   }
-  ctx.fillStyle = paper
-  ctx.fillRect(0, 0, 400, 736)
-  ctx.drawImage(picture, 0, 0, 400, 238)
-  // A fine dot grid and airmail border on the writing side of the card.
-  ctx.save()
-  ctx.fillStyle = ink
-  ctx.globalAlpha = .11
-  for (let x = 4; x < 400; x += 8) {
-    for (let y = 244; y < 728; y += 8) ctx.fillRect(x, y, .67, .67)
-  }
-  ctx.globalAlpha = .8
-  ctx.lineWidth = 6
-  for (let x = -4; x <= 400; x += 16) {
-    ctx.strokeStyle = x % 32 === 12 ? color('sunset') : color('bar-out')
+  function openPage(page) {
+    ctx.save()
+    ctx.translate(0, height * (page - 1))
     ctx.beginPath()
-    ctx.moveTo(x, 739)
-    ctx.lineTo(x + 9, 731)
-    ctx.stroke()
+    ctx.rect(0, 0, 400, height)
+    ctx.clip()
+    ctx.fillStyle = paper
+    ctx.fillRect(0, 0, 400, height)
+    if (page === 1) ctx.drawImage(picture, 0, 0, 400, 238)
+    else ctx.drawImage(panorama, (page - 2) * 1000, 0, 1000, 400, 0, 0, 400, 160)
+    ctx.fillStyle = ink
+    ctx.globalAlpha = .095
+    for (let x = 4; x < 400; x += 8) {
+      for (let y = page === 1 ? 244 : 164; y < height; y += 8) ctx.fillRect(x, y, .7, .7)
+    }
+    ctx.globalAlpha = 1
   }
-  ctx.restore()
+  function closePage(caption, description) {
+    const page = labels.length + 1
+    labels.push([heading, period, region, ...description].filter(Boolean).join(' · '))
+    rule(489)
+    text(caption, 22, 513, 12, soft, 500, 'left', 268)
+    text('HIBA    0' + page + ' / 03', 378, 513, 11, accent, 700, 'right', 84)
+    ctx.lineWidth = 6
+    for (let x = -4; x <= 400; x += 16) {
+      ctx.strokeStyle = x % 32 === 12 ? color('sunset') : color('bar-out')
+      ctx.beginPath()
+      ctx.moveTo(x, height + 3)
+      ctx.lineTo(x + 9, height - 5)
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+  function bar(x, y, width, h, fill) {
+    ctx.fillStyle = fill
+    ctx.beginPath()
+    ctx.roundRect(x, y, width, h, 3)
+    ctx.fill()
+  }
+  function chart(field, base, maxHeight) {
+    const high = Math.max(1, ...bins.map(bin => bin[field]))
+    const space = 356 / bins.length
+    const width = Math.min(16, space * .64)
+    bins.forEach((bin, i) => {
+      const x = 22 + (i + .5) * space
+      const value = bin[field]
+      const h = value ? Math.max(4, maxHeight * value / high) : 2
+      bar(x - width / 2, base - h, width, h, !value ? color('line-strong') : value === high ? color('sunset') : color('bar-out'))
+      if (annual || i === bins.length - 1 || i % 7 === 0 && bins.length - i > 3) {
+        text(i + 1, x, base + 15, 11, soft, 500, 'center')
+      }
+    })
+  }
+
+  openPage(1)
   const skyInk = color('sky-text')
-  text(heading, 22, 31, 14, skyInk, 650)
-  text(period, 20, 66, 28, skyInk, 800, 'left', 180)
-  ctx.drawImage(stamp, 18, 76, 119, 68.25)
-  text(t('储蓄率'), 22, 266, 13, soft)
-  text(rate, 21, 301, 31, accent, 760, 'left', 214)
-  text(currency, 377, 267, 14, accent, 750, 'right')
-  text(count, 377, 295, 14, soft, 550, 'right', 133)
+  text(heading, 22, 31, 15, skyInk, 650, 'left', 216)
+  text(period, 20, 68, 34, skyInk, 700, 'left', 189, false, true)
+  ctx.drawImage(stamp, 18, 78, 119, 68.25)
+  text(t('储蓄率'), 22, 264, 13, soft)
+  text(rate, 20, 298, 34, accent, 700, 'left', 207, false, true)
+  const count = t('{0} 笔收支', report.count)
+  text(region + ' · ' + currency, 378, 265, 14, accent, 700, 'right', 144)
+  text(count, 378, 293, 15, ink, 600, 'right', 144)
   summary.forEach(([key, value], i) => {
     const x = 22 + 122 * i
-    text(key, x, 333, 12, soft, 500, 'left', 110)
-    text(value, x, 355, value.length > 11 ? 11 : 15, ink, 680, 'left', 116)
+    text(key, x, 325, 13, soft, 500, 'left', 108)
+    text(value, x, 348, 16, ink, 680, 'left', 111)
   })
-  rule(374)
-  text(t(annual ? '每月支出' : '每日支出'), 22, 402, 14, ink, 650)
-  if (change) text(change, 378, 402, 12, soft, 550, 'right', 205)
-  const high = Math.max(1, ...bins.map(bin => bin.expense))
-  const space = 356 / bins.length
-  const bar = Math.min(16, space * .64)
-  bins.forEach(({ expense }, i) => {
-    const x = 22 + (i + .5) * space
-    const height = expense ? Math.max(4, 59 * expense / high) : 2
-    ctx.fillStyle = !expense ? color('line-strong') : expense === high ? color('sunset') : color('bar-out')
-    ctx.beginPath()
-    ctx.roundRect(x - bar / 2, 481 - height, bar, height, 3)
-    ctx.fill()
-    if (annual || i === bins.length - 1 || i % 7 === 0 && bins.length - i > 3) text(i + 1, x, 497, 10, soft, 500, 'center')
+  rule(365)
+  const trend = t(annual ? '每月支出' : '每日支出')
+  text(trend, 22, 390, 14, ink, 650, 'left', 146)
+  if (change) text(change, 378, 390, 13, soft, 550, 'right', 205)
+  chart('expense', 457, 53)
+  closePage(note, [currency, count, ...summary.flat(), t('储蓄率'), rate, trend, change, note])
+
+  openPage(2)
+  const ranking = t('消费排行')
+  const subtitle = ranks.length ? t('按支出金额排序，显示前 {0} 名', ranks.length) : report.pending ? note : t('无支出记录')
+  text(ranking, 21, 197, 25, ink, 700, 'left', 295, false, true)
+  text(currency, 378, 195, 14, accent, 750, 'right')
+  text(subtitle, 22, 220, 13, soft)
+  rule(236)
+  const spacing = Math.min(76, 202 / Math.max(1, ranks.length))
+  ranks.forEach(({ name, count, amount, share }, i) => {
+    const y = 263 + i * spacing
+    text('0' + (i + 1), 22, y + 4, 23, i ? soft : accent, 700, 'left', 35, false, true)
+    text(name, 65, y, 16, ink, 650, 'left', 125, true)
+    text(count, 195, y, 12, soft, 500, 'left', 58)
+    text(amount, 378, y, 16, ink, 680, 'right', 117)
+    bar(65, y + 12, 235, 5, color('surface-3'))
+    if (share) bar(65, y + 12, Math.max(4, 235 * share), 5, color(i ? 'bar-out' : 'sunset'))
+    text(percent(share), 378, y + 19, 12, accent, 650, 'right', 72)
   })
-  rule(512)
-  details.forEach(([key, value, caption], i) => {
-    const y = 540 + 36 * i
-    text(key, 22, y, 12, soft, 500, 'left', 128)
-    text(value, caption ? 274 : 378, y, 13, ink, 650, 'right', caption ? 121 : 229, i === 1 || i === 2)
-    if (caption) text(caption, 378, y, 11, accent, 600, 'right', 99)
+  if (ranks.length <= 2) {
+    ctx.drawImage(stamp, 250, 363, 130, 74.6)
+    text(t('小日账'), 22, 399, 19, accent, 700, 'left', 164, false, true)
+    text(period + '  ·  ' + region, 22, 422, 14, soft, 500, 'left', 220)
+  }
+  const metrics = [t('消费次数'), t('{0} 笔', expenseCount), t('平均每笔'), average]
+  rule(445)
+  text(metrics[0] + ' · ' + metrics[1], 22, 472, 13, ink, 600, 'left', 147)
+  text(metrics[2] + ' · ' + metrics[3], 378, 472, 13, ink, 600, 'right', 205)
+  closePage(heading + ' · ' + period, [ranking, subtitle,
+    ...ranks.flatMap(item => [item.name, item.count, item.amount, percent(item.share)]), ...metrics])
+
+  openPage(3)
+  const feature = t(annual ? '年度消费画像' : '月度关键词')
+  text(feature, 22, 186, 14, accent, 680)
+  text(profile[0], 20, 226, 33, ink, 700, 'left', 354, true, true)
+  text(profile[1], 22, 251, 14, soft, 500, 'left', 356, true)
+  rule(269)
+  const rhythm = t(annual ? '每月支出笔数' : '每日支出笔数')
+  text(rhythm, 22, 293, 14, ink, 650)
+  chart('count', 336, 31)
+  const step = Math.min(34, 118 / facts.length)
+  facts.forEach(([key, value, caption], i) => {
+    const y = 376 + step * i
+    text(key, 22, y, 13, soft, 500, 'left', 128)
+    text(value, caption ? 269 : 378, y, 14, ink, 650, 'right', caption ? 116 : 224, true)
+    if (caption) text(caption, 378, y, 12, accent, 600, 'right', 103)
   })
-  rule(668)
-  text(note, 22, 693, 11, soft)
-  text(t('小日账'), 22, 718, 13, ink, 700)
-  text(annual ? 'YEAR IN REVIEW' : 'MONTH IN REVIEW', 378, 718, 10, soft, 650, 'right')
+  closePage(t('小日账') + ' · ' + period, [feature, ...profile, rhythm, ...facts.flat()])
+  canvas.setAttribute('aria-label', labels.join(' · '))
+  return labels
 }
 
 export async function postcardFile(canvas, period) {

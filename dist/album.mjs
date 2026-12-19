@@ -104,6 +104,15 @@ function photoPage(state, theme, report, months, hidden, selectedMonth) {
   </article>`
 }
 
+function slidesMarkup(slides, title) {
+  return `<div class="album-photos" tabindex="0" role="group" aria-label="${escape(title)}">${slides.join('')}</div>
+    <div class="album-pager">
+      <button type="button" class="icon-button" data-step="-1" aria-label="${t('上一页')}" disabled>${icon('left')}</button>
+      <span>${t('左右滑动翻页')}<b aria-live="polite" aria-atomic="true">1 / ${slides.length}</b></span>
+      <button type="button" class="icon-button" data-step="1" aria-label="${t('下一页')}">${icon('right')}</button>
+    </div>`
+}
+
 function book(state, theme, today, month, groups, hidden) {
   const pages = groups.filter(hasCashFlow)
   if (!pages.length) return ''
@@ -113,12 +122,41 @@ function book(state, theme, today, month, groups, hidden) {
   const year = makeReport(pages.flatMap(group => group.entries), month, true)
   const slides = [photoPage(state, theme, year, reports, hidden, month),
     ...reports.map((report, i) => photoPage(state, { ...theme, season: pages[i].season }, report, null, hidden))]
-  return `<div class="album-photos" tabindex="0" role="group" aria-label="${t('年度相册')}">${slides.join('')}</div>
-    <div class="album-pager">
-      <button type="button" class="icon-button" data-step="-1" aria-label="${t('上一页')}" disabled>${icon('left')}</button>
-      <span>${t('左右滑动翻页')}<b aria-live="polite" aria-atomic="true">1 / ${slides.length}</b></span>
-      <button type="button" class="icon-button" data-step="1" aria-label="${t('下一页')}">${icon('right')}</button>
-    </div>`
+  return slidesMarkup(slides, t('年度相册'))
+}
+
+// Clear both pixels and accessible labels before starting an asynchronous privacy change.
+export function clearMagazine(container) {
+  const current = container.querySelector('.album-page:not([inert])')
+  if (current) container.dataset.page = current.dataset.page
+  for (const preview of container.querySelectorAll('canvas')) preview.width = 0
+  container.replaceChildren()
+  container.setAttribute('aria-busy', 'true')
+}
+
+// Preview the exact pixels that will be exported, keeping the original PNG canvas
+// separate so paging never affects the saved image.
+export function bindMagazine(container, canvas, labels) {
+  const pageHeight = canvas.height / labels.length
+  const slides = labels.map((label, i) => `<article class="album-page" data-page="${i}"
+    ${i ? 'inert aria-hidden="true"' : ''}><canvas role="img" aria-label="${escape(label)}"></canvas></article>`)
+  container.innerHTML = `<div>${slidesMarkup(slides, t('账单明信片'))}</div>`
+  const previews = [...container.querySelectorAll('canvas')]
+  for (const [i, preview] of previews.entries()) {
+    preview.width = 800
+    preview.height = Math.round(pageHeight * preview.width / canvas.width)
+    const ctx = preview.getContext('2d')
+    if (!ctx) {
+      // A memory-constrained browser can still display and save the long image.
+      clearMagazine(container)
+      container.hidden = true
+      canvas.hidden = false
+      return
+    }
+    ctx.drawImage(canvas, 0, pageHeight * i, canvas.width, pageHeight, 0, 0, preview.width, preview.height)
+  }
+  container.removeAttribute('aria-busy')
+  bindAlbum(container, container.dataset.page, false)
 }
 
 function emptyAlbum(state, theme, mode, today, hidden) {
@@ -149,7 +187,7 @@ export function albumMarkup(state, theme, today, month, mode = 'year', hidden = 
 }
 
 // Native scroll snapping keeps touch scrolling smooth and honors the operating system's inertia.
-export function bindAlbum(dialog, bookmark) {
+export function bindAlbum(dialog, bookmark, focus = true) {
   const track = dialog.querySelector('.album-photos')
   if (!track) {
     if (bookmark) {
@@ -196,6 +234,6 @@ export function bindAlbum(dialog, bookmark) {
   if (bookmark) {
     const page = pages.find(item => item.dataset.page === bookmark)
     if (page) track.scrollTo({ left: page.offsetLeft, behavior: 'instant' })
-    track.focus({ preventScroll: true })
+    if (focus) track.focus({ preventScroll: true })
   }
 }
