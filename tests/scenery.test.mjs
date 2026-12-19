@@ -85,6 +85,25 @@ test('风景默认尊重系统偏好，也能单独开启或关闭', () => {
   assert.equal(sceneMoves('off', true), false)
 })
 
+test('深夜画作衔接页头，晴夜才有流星，盛夏才有萤火，节日烟花独占天空', () => {
+  const css = readFileSync(new URL('../dist/scenery.css', import.meta.url), 'utf8')
+  for (const [country, { artwork }] of Object.entries(countries)) {
+    const svg = readFileSync(new URL('../dist/' + artwork, import.meta.url), 'utf8')
+    const sky = svg.match(/\.dark:target ~ \* \{[^}]*--sky: (#[a-f\d]+)/)[1]
+    assert.ok(css.includes(`[data-country="${country}"][data-light][data-phase="night"] { --sky: ${sky}`))
+    const theme = { country, season: 'summer', phase: 'night', night: true }
+    const layer = sceneLayer(prefs, theme)
+    assert.match(layer, /class="meteor"/)
+    assert.match(layer, /class="firefly"/)
+    assert.doesNotMatch(sceneLayer(prefs, { ...theme, season: 'winter' }), /firefly/)
+    assert.doesNotMatch(sceneLayer(prefs, { ...theme, phase: 'blue' }), /meteor|firefly/)
+    assert.doesNotMatch(sceneLayer({ ...prefs, event: 'year' }, theme), /meteor/)
+    for (const weather of ['rain', 'snow', 'dusk']) {
+      assert.doesNotMatch(sceneLayer({ ...prefs, weather }, theme), /meteor|firefly/)
+    }
+  }
+})
+
 test('三花猫可单独关闭，夜晚会打盹，雨天有屋檐，徽章没有交互元素', () => {
   for (const country of Object.keys(countries)) {
     const theme = { country, season: 'winter', night: true }

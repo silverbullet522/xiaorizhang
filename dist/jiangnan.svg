@@ -33,29 +33,29 @@
       --petal: #e42e46; --light-petal: #ff7181; --heart: #951439;
     }
     .dark:target ~ * {
-      --night: inline; --day: none; --tile: #101830; --edge: #080e23; --ridge: #354061;
+      --night: inline; --day: none; --sky: #0d1b37; --tile: #101830; --edge: #080e23; --ridge: #354061;
       --ivory: #646582; --shade: #343957; --wood: #a44332; --wood-dark: #492936; --pane: #ffca6f;
       --stone: #656287; --mortar: #494868; --shadow: #20223f; --silk: #ff5329; --flame: #ffcf52;
       --fan: #ff9523; --fan-light: #ffcb48; --vein: #da5420; --snow: #b5cdf9;
       --petal: #e46491; --light-petal: #ffa8c6; --heart: #a32d57; --bark: #171128;
     }
     .dark.peach:target ~ * {
-      --sky: #242049; --haze: #ca86ab; --cloud: #986f9e;
-      --far: #876993; --hill: #54477a; --deep: #332c5f; --river: #57477d; --foam: #d4acdb;
+      --haze: #977cab; --cloud: #6f628d;
+      --far: #6a608d; --hill: #45447b; --deep: #282858; --river: #403d73; --foam: #d4acdb;
       --leaf: #364863; --tip: #73a595; --tree: #b64e7c; --crown: #fc92b3;
     }
     .dark.lotus:target ~ * {
-      --sky: #082946; --haze: #54a5aa; --cloud: #397796;
+      --haze: #38849d; --cloud: #36688c;
       --far: #337791; --hill: #205372; --deep: #143453; --river: #115272; --foam: #75dbd5;
       --leaf: #155766; --tip: #56ad8d; --tree: #114653; --crown: #28867e;
     }
     .dark.ginkgo:target ~ * {
-      --sky: #30203f; --haze: #db7562; --cloud: #a25461;
-      --far: #925466; --hill: #603d5d; --deep: #392944; --river: #65435e; --foam: #ffc18f;
+      --haze: #ad7387; --cloud: #704a74;
+      --far: #805674; --hill: #503e63; --deep: #27274c; --river: #443c6c; --foam: #ffc18f;
       --leaf: #9d382f; --tip: #e05d22; --tree: #b44d23; --crown: #ffa028;
     }
     .dark.plum:target ~ * {
-      --sky: #112041; --haze: #748ac4; --cloud: #465e96;
+      --haze: #657bae; --cloud: #40598b;
       --far: #526c9b; --hill: #354879; --deep: #1f325f; --river: #294374; --foam: #a4ccff;
       --leaf: #293f6e; --tip: #74a2d3; --tree: #314976; --crown: #a2bfef;
       --petal: #f44051; --light-petal: #ff909a; --heart: #a9153f;
@@ -173,11 +173,12 @@
     <path id="star" d="M0-4 1-1 4 0 1 1 0 4-1 1-4 0-1-1Z"/>
     <path id="swallow" fill="var(--tile)" d="M0 0Q-4-6-11-4q7 1 8 6l-2 4 4-3 4 2-2-4q1-5 8-8Q3-7 0 0Z"/>
     <g id="lantern">
-      <circle class="night" fill="url(#lamplight)" r="15"/>
+      <circle class="night" fill="url(#lamplight)" r="21"/>
       <path stroke="var(--gold)" stroke-width="1.5" d="M0 5v6"/>
       <path fill="var(--wood-dark)" d="M-3-7h6V7h-6z"/>
       <rect fill="var(--silk)" x="-6" y="-5.7" width="12" height="11.4" rx="4.6"/>
       <ellipse fill="var(--flame)" rx="3" ry="5.8"/>
+      <ellipse class="night" fill="#fff6b4" rx="1.5" ry="4"/>
       <path d="M-3-5.8h6m-6 11.6h6" stroke="var(--gold)" stroke-width=".95"/>
     </g>
     <g id="canopy">
@@ -215,7 +216,9 @@
     </g>
     <!-- Houses meet the canal at their local y=0. -->
     <g id="lattice">
+      <ellipse class="night" fill="url(#lamplight)" cx="8" cy="6" rx="18" ry="17" opacity=".66"/>
       <rect width="16" height="12" fill="var(--pane)" stroke="var(--wood-dark)" stroke-width="2"/>
+      <path class="night" fill="#ff9140" d="M0 0h16v4H0Zm12 4h4v8h-4Z"/>
       <path d="M0 4h16m-12-4v12m4-12v12m4-12v12" stroke="var(--wood-dark)" stroke-width="1"/>
       <path d="M-2 13h20" stroke="var(--wood)" stroke-width="2"/>
     </g>
@@ -434,8 +437,14 @@
   <g id="boat" transform="translate(123 213)">
     <use href="#skiff" transform="scale(1 -.58)" opacity=".36"/>
     <path class="ripples" d="M-54 0q4 2 34 3M16 3q37 0 69-8M-38 6h28m23 0h48M-56-3l20 2" fill="none" stroke="var(--foam)" stroke-width="1.7" stroke-linecap="round"/>
-    <g class="rock"><use href="#skiff"/></g>
-    <path class="night" fill="var(--gold)" d="M-38 5h12v1h-12zm2 3h9v1h-9zm6 3h4v1h-4Z"/>
+    <g class="night glow">
+      <ellipse fill="url(#lamplight)" cx="-30" cy="8" rx="23" ry="10"/>
+      <path fill="#fff3a6" d="M-42 5h15v1h-15zm7 3h13v1h-13zm-4 3h9v1h-9zm7 3h6v1h-6Z"/>
+    </g>
+    <g class="rock">
+      <circle class="night glow" fill="url(#lamplight)" cx="-30" cy="-22" r="21"/>
+      <use href="#skiff"/>
+    </g>
   </g>
 
   <g class="spring">

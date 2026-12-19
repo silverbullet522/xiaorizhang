@@ -30,26 +30,61 @@ export function stampCalendar(entries, month, today, theme) {
     </div><p class="fine">${t('每个有流水的日期都会盖章，点邮戳查看当天流水。')}</p>`
 }
 
+function detailLink({ start, end }, { category, shop, label }, content) {
+  const group = category != null ? `data-category="${escape(category)}"` : ''
+  const merchant = shop != null ? `data-shop="${escape(shop)}" data-label="${escape(shop ? label : t('无备注'))}"` : ''
+  return `<button type="button" data-action="insight-ledger" data-start="${start}" data-end="${end}" ${group} ${merchant}>
+    ${content}${icon('right', 14)}</button>`
+}
+
+function breakdown({ filter, period, previous, drivers, monthsData }, amount, label) {
+  const periods = monthsData ?? (previous ? [period, previous] : [period])
+  const dateLabel = ({ start, end }) => {
+    if (monthsData) return formatDate(start, 'monthOnly')
+    const style = start.slice(0, 4) === end.slice(0, 4) ? 'short' : 'numeric'
+    return start === end ? formatDate(start, style) : [start, end].map(date => formatDate(date, style)).join(' – ')
+  }
+  const row = (title, value) => `<tr><th scope="row">${title}</th>${periods.map(p => `<td>${value(p)}</td>`).join('')}</tr>`
+  const heading = !previous ? t('主要支出') : period.amount >= previous.amount ? t('主要增幅来源') : t('主要降幅来源')
+  const sources = drivers.map(source => {
+    const name = filter.category != null ? source.shop ? source.label : t('无备注') : label(source.category)
+    const sign = previous && source.amount > 0 ? '+' : ''
+    return detailLink(source.amount < 0 ? previous : period, source,
+      `<span>${escape(name)}</span><b>${sign}${amount(source.amount)}</b>`)
+  }).join('')
+  return `<div class="insight-detail">
+    <table><thead><tr><td></td>${periods.map(p => `<th scope="col">${dateLabel(p)}</th>`).join('')}</tr></thead>
+    <tbody>${row(t('支出合计'), p => amount(p.amount))}
+    ${row(t('消费次数'), p => t('{0} 笔', p.count))}
+    ${row(t('平均每笔'), p => p.count ? amount(p.average) : '–')}
+    ${row('', p => p.count ? detailLink(p, filter, t('查看流水')) : '')}</tbody></table>
+    ${sources ? `<div class="insight-sources"><h3>${heading}</h3>${sources}</div>` : ''}</div>`
+}
+
 function notes(state, today) {
   const report = spendingInsights(state, today)
   const { change, category, increase, frequent, forecast, over, decline, peak, pending, savings } = report
   const amount = value => money(value, state.currency)
   const label = id => categoryName(state.categories.find(c => c.id === id)) || t('未分类')
   const lines = []
-  function note(glyph, title, value) {
-    lines.push(`<li><i>${icon(glyph, 17)}</i><span>${escape(title)}</span><strong>${escape(value)}</strong></li>`)
+  const details = masked ? null : report.details
+  function note(glyph, title, value, detail) {
+    const content = `<i>${icon(glyph, 17)}</i><span>${escape(title)}</span><strong>${escape(value)}</strong>`
+    lines.push(detail ? `<li><details><summary class="insight-row">${content}${icon('down', 15)}</summary>
+      ${breakdown(detail, amount, label)}</details></li>` : `<li><div class="insight-row">${content}</div></li>`)
   }
-  if (change != null) note('chart', t(report.range.end === report.range.last ? '支出较上月' : '支出较上月同期'), (change > 0 ? '+' : '') + percent(change))
-  if (increase) note('up', t(report.range.end === report.range.last ? '{0} 比上月多花' : '{0} 比上月同期多花', label(increase.id)), amount(increase.extra))
-  if (category) note('tag', t('支出最多 · {0}', label(category.key)), amount(category.amount))
-  if (frequent) note('store', t('{0} · {1} 次', masked ? t('常用备注') : frequent.name, frequent.count), amount(frequent.amount))
-  if (decline) note('down', t('{0} 连续三个月下降', label(decline.id)), t('截至 {0}', formatDate(decline.end, 'monthOnly')))
-  if (forecast != null) note('calendar', t('按日均估算的月底支出'), amount(forecast))
-  if (over) note('wallet', t('按日均估算，月底超出预算'), amount(over))
+  if (change != null) note('chart', t(report.range.end === report.range.last ? '支出较上月' : '支出较上月同期'), (change > 0 ? '+' : '') + percent(change), details?.overall)
+  if (increase) note('up', t(report.range.end === report.range.last ? '{0} 比上月多花' : '{0} 比上月同期多花', label(increase.id)), amount(increase.extra), details?.increase)
+  if (category) note('tag', t('支出最多 · {0}', label(category.key)), amount(category.amount), details?.category)
+  if (frequent) note('store', t('{0} · {1} 次', masked ? t('常用备注') : frequent.name, frequent.count), amount(frequent.amount), details?.frequent)
+  if (decline) note('down', t('{0} 连续三个月下降', label(decline.id)), t('截至 {0}', formatDate(decline.end, 'monthOnly')), details?.decline)
+  if (forecast != null) note('calendar', t('按日均估算的月底支出'), amount(forecast), details?.overall)
+  if (over) note('wallet', t('按日均估算，月底超出预算'), amount(over), details?.overall)
   if (!lines.length && savings != null) note('prize', t('储蓄率'), percent(savings))
-  if (peak) note('sparkle', t('支出最高日 · {0}', formatDate(peak.key, state.range ? 'numeric' : 'short')), amount(peak.amount))
+  if (peak) note('sparkle', t('支出最高日 · {0}', formatDate(peak.key, state.range ? 'numeric' : 'short')), amount(peak.amount), details?.peak)
+  if (pending) lines.push(`<li class="fine">${t('{0} 笔待换算', pending)}</li>`)
   return lines.length ? `<ul class="insight-list">${lines.join('')}</ul>` :
-    `<p class="fine">${pending ? t('{0} 笔待换算', pending) : t('有了收支记录，就能在这里发现消费习惯。')}</p>`
+    `<p class="fine">${t('有了收支记录，就能在这里发现消费习惯。')}</p>`
 }
 
 export function journalPanel(state, today, theme) {

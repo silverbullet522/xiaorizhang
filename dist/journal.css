@@ -41,14 +41,40 @@
 }
 .insights .panel-head { margin-bottom: 6px; flex-wrap: wrap }
 .insight-list { padding: 0; margin: 0; list-style: none }
-.insight-list li {
-  padding: 7px 0; display: flex; gap: 10px; align-items: center; font-size: 14px; overflow-wrap: anywhere;
+.insight-row {
+  min-height: 44px; padding: 7px 0; display: flex; gap: 10px; align-items: center; font-size: 14px; overflow-wrap: anywhere;
 }
 .insight-list li + li { border-top: 1px solid var(--line) }
 .insight-list i { background: var(--brand-soft); color: var(--link); border-radius: 9px; padding: 6px; flex: none }
 .insight-list li:nth-child(even) i { color: var(--pos); background: color-mix(in srgb, var(--pos) 10%, var(--surface)) }
-.insight-list span { min-width: 0; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
-.insight-list strong { margin-left: auto; text-align: right; font-weight: 650; flex: none; max-width: 52% }
+.insight-row > span { min-width: 0; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
+.insight-row > strong { margin-left: auto; text-align: right; font-weight: 650; flex: none; max-width: 52% }
+summary.insight-row { list-style: none; cursor: pointer }
+summary.insight-row::-webkit-details-marker { display: none }
+.insight-row > svg { color: var(--muted); flex: none }
+.insight-list details[open] .insight-row > svg { transform: rotate(180deg) }
+.journal-panel:has(.insight-list details[open]) .story-cover { align-self: start }
+.insight-detail {
+  margin: 1px 0 10px; padding: 10px 10px 0; border-radius: 14px; background: var(--surface-2);
+  font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.insight-detail table { border-collapse: collapse; table-layout: fixed; width: 100%; text-align: right }
+.insight-detail th, .insight-detail td { padding: 3px 2px; line-height: 1.4 }
+.insight-detail th, .insight-detail h3 { color: var(--ink-2); font-size: 12px; font-weight: 550 }
+.insight-detail th[scope=row] { text-align: left }
+.insight-detail tbody tr:last-child > * { padding-block: 0 }
+.insight-detail button {
+  border: 0; background: transparent; color: var(--link); font: inherit; padding: 0; min-height: 44px;
+  width: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 2px; white-space: normal;
+}
+.insight-detail button svg { flex: none }
+.insight-sources { border-top: 1px dashed var(--line-strong); padding: 10px 2px 0 }
+.insight-sources button { gap: 6px }
+.insight-sources span, .filter-tag .insight-merchant {
+  min-width: 0; text-align: left; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.insight-sources b { font-weight: 600 }
+.filter-tag .insight-merchant { max-width: 9em; margin-inline: 5px; flex: 1 }
 .story-cover, .stamp-cover {
   color: var(--sky-text); background: var(--sky); position: relative; border-radius: var(--radius);
   isolation: isolate; overflow: hidden; container-type: inline-size;
@@ -115,7 +141,7 @@
 .goal-rail i { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 50%; background: var(--sunset); border: 2px solid var(--surface) }
 @media (max-width: 1020px) {
   .journal-panel { grid-template-columns: minmax(0, 1fr) minmax(0, .88fr) }
-  .insight-list li { gap: 7px; font-size: 13px }
+  .insight-row { gap: 7px; font-size: 13px }
 }
 @media (max-width: 735px) {
   .journal-panel { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px }
@@ -126,7 +152,8 @@
   .stamp-grid { gap: 3px }
 }
 @media (max-width: 370px) {
-  .insight-list strong { min-width: 0; max-width: 45% }
+  .insight-row > strong { min-width: 0; max-width: 45% }
+  .insight-detail { padding-inline: 5px; font-size: 12px }
   .scene-choices button { padding-inline: 5px; font-size: 12px }
   .stamp-grid button { border-radius: 7px }
   .review-footer .button { font-size: 13px; padding-inline: 9px }

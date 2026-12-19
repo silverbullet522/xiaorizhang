@@ -214,6 +214,27 @@ export function watchScenery() {
   update()
 }
 
+// Positions in the 420 × 250 foreground keep the lights off the balance and chart.
+const fireflies = {
+  japan: [[297, 179], [324, 193], [366, 169], [402, 198]],
+  china: [[234, 190], [285, 207], [339, 171], [403, 188]],
+  usa: [[234, 219], [310, 210], [340, 189], [401, 174]]
+}
+
+function nightLights({ weather, event }, theme) {
+  if (phaseFor(theme) !== 'night' || weather !== 'clear') return ''
+  const meteor = event === 'off' ? `<g class="meteor" fill="#fffbe9">
+    <path opacity=".72" d="M274 11 301-3 275 12Z"/>
+    <circle cx="274" cy="12" r="1.5"/><circle cx="274" cy="12" r="3.6" opacity=".2"/>
+  </g>` : ''
+  if (theme.season !== 'summer') return meteor
+  return meteor + (fireflies[theme.country] ?? []).map(([x,y], i) =>
+    `<g transform="translate(${x} ${y})"><g class="firefly" style="--flight:${4 + i * .7}s;--delay:-${i * 2.3}s">
+      <circle r="5" fill="#ffdf52" opacity=".16"/><circle r="2.7" fill="#f8ff7d" opacity=".34"/>
+      <circle r="1.4" fill="#fffed2"/>
+    </g></g>`).join('')
+}
+
 export function sceneLayer(prefs, theme) {
   const { weather, event } = prefs
   const rain = weather === 'rain'
@@ -229,7 +250,7 @@ export function sceneLayer(prefs, theme) {
   return `<div class="scene-layer" data-weather="${weather}">
     <div class="live-landscape" aria-hidden="true"></div>
     <svg viewBox="0 0 420 250" preserveAspectRatio="none" aria-hidden="true">
-      ${particles}${ornament(event)}
+      ${nightLights(prefs, theme)}${particles}${ornament(event)}
     </svg>
     ${calico(prefs, theme)}
   </div>`

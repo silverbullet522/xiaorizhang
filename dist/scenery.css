@@ -7,6 +7,9 @@
 :root[data-country][data-light][data-phase="blue"] { --sky: #263d80; --sky-text: #fffaff }
 :root[data-country="china"][data-light][data-phase="blue"] { --sky: #273977 }
 :root[data-country="usa"][data-light][data-phase="blue"] { --sky: #233575 }
+:root[data-country="japan"][data-light][data-phase="night"] { --sky: #101939 }
+:root[data-country="china"][data-light][data-phase="night"] { --sky: #0d1b37 }
+:root[data-country="usa"][data-light][data-phase="night"] { --sky: #0c1837 }
 
 #theme-options .appearance-options { grid-auto-flow: row; grid-template-columns: repeat(10,minmax(0,1fr)) }
 .appearance-options button { grid-column: span 2 }
@@ -30,6 +33,27 @@
 .live-landscape[data-ready] + svg { background: inherit }
 .scene-sample .live-landscape { --scenery-offset: 0px }
 body:has(#dialog[open] #theme-options, #dialog[open] #scenery-options) .digest-today { --scene-play: paused }
+
+.scene-layer :is(.meteor, .firefly) { display: none }
+[data-scenery="moving"] .scene-layer .meteor {
+  display: inline; opacity: 0; animation: shooting-star 29s linear 4s infinite;
+  animation-play-state: var(--scene-play, running);
+}
+[data-scenery="moving"] .scene-layer .firefly {
+  display: inline; animation: firefly var(--flight) ease-in-out var(--delay) infinite alternate;
+  animation-play-state: var(--scene-play, running);
+}
+@keyframes shooting-star {
+  0% { opacity: 0; transform: translate(0,0) }
+  .6% { opacity: .95 }
+  2.9%, 100% { opacity: 0; transform: translate(-74px,42px) }
+}
+@keyframes firefly {
+  0% { opacity: .15; transform: translate(0,0) }
+  33% { opacity: 1; transform: translate(6px,-6px) }
+  70% { opacity: .2; transform: translate(-4px,-9px) }
+  100% { opacity: .85; transform: translate(-9px,-3px) }
+}
 
 .scene-layer .journey-cat {
   pointer-events: auto; position: absolute; z-index: 1; display: grid; place-items: end center;

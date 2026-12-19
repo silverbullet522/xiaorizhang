@@ -3,6 +3,7 @@ import { iconNames } from './icons.mjs'
 import { billKey, canPostBill, findMerchantRule, merchantKey, nextBillDate, pendingFeatureRestore, readFeatures, validFeature } from './features.mjs'
 import { sameLedger, withCardPresets, withPresets } from './sync-ledger.mjs'
 import { canPostCard } from './cashflow.mjs'
+import { reorderTemplates } from './features.mjs'
 
 export const ledgerChanges = new EventTarget()
 const ledgerStores = ['entries', 'categories', 'settings']
@@ -233,7 +234,7 @@ export function saveFeature(list, item, previous) {
       const valid = validFeature(list, item, directions)
       if (!valid) { done('invalid'); return }
       const existing = features[list].find(value => value.id === valid.id)
-      if (previous && JSON.stringify(previous) !== JSON.stringify(existing)) { done('changed'); return }
+      if ((previous || list === 'openings') && JSON.stringify(previous ?? null) !== JSON.stringify(existing ?? null)) { done('changed'); return }
       const others = features[list].filter(value => value.id !== valid.id)
       if (featureConflict(list, valid, others)) { done('duplicate'); return }
       features[list] = [...others, valid]
@@ -243,15 +244,30 @@ export function saveFeature(list, item, previous) {
   })
 }
 
-export function deleteFeature(list, id) {
+export function deleteFeature(list, id, previous) {
+  return transact(['settings', 'categories'], 'readwrite', (store, done) => {
+    const settings = store('settings')
+    const categories = store('categories').getAll()
+    const current = settings.get('features')
+    current.onsuccess = () => {
+      const features = readFeatures(current.result, categoryDirections(categories.result))
+      if (previous && JSON.stringify(previous) !== JSON.stringify(features[list].find(item => item.id === id))) return done('changed')
+      features[list] = features[list].filter(item => item.id !== id)
+      settings.put(features, 'features')
+    }
+  })
+}
+
+// Persist both sides of a move together and keep explicit ranks across sync.
+export function moveTemplate(id, offset) {
   return transact(['settings', 'categories'], 'readwrite', store => {
     const settings = store('settings')
     const categories = store('categories').getAll()
     const current = settings.get('features')
     current.onsuccess = () => {
       const features = readFeatures(current.result, categoryDirections(categories.result))
-      features[list] = features[list].filter(item => item.id !== id)
-      settings.put(features, 'features')
+      const templates = reorderTemplates(features.templates, id, offset)
+      if (templates !== features.templates) settings.put({ ...features, templates }, 'features')
     }
   })
 }
@@ -338,7 +354,7 @@ export function deleteCategory(id) {
       settings.put([...deletedPresets], 'deletedPresets')
       const features = readFeatures(configured.result, categoryDirections(categoryList.result))
       features.budgets = features.budgets.filter(item => !removedIds.has(item.categoryId))
-      for (const item of [...features.merchants, ...features.bills]) if (removedIds.has(item.categoryId)) {
+      for (const item of [...features.merchants, ...features.bills, ...features.templates]) if (removedIds.has(item.categoryId)) {
         item.categoryId = null
         if (item.statements) item.next = null
       }

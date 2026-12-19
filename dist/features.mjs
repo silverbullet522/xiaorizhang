@@ -1,6 +1,15 @@
 import { currencies, dateTime, monthBounds, offsetDate } from './core.mjs'
 
-export const emptyFeatures = () => ({ merchants: [], budgets: [], bills: [], goals: [], openings: [] })
+export const emptyFeatures = () => ({ merchants: [], budgets: [], bills: [], goals: [], openings: [], templates: [] })
+export const orderedTemplates = items => [...items].sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id))
+export function reorderTemplates(items, id, offset) {
+  const sorted = orderedTemplates(items)
+  const i = sorted.findIndex(item => item.id === id)
+  if (i < 0 || ![-1, 1].includes(offset) || !sorted[i + offset]) return items
+  const [item] = sorted.splice(i, 1)
+  sorted.splice(i + offset, 0, item)
+  return sorted.map((item, rank) => ({ ...item, rank }))
+}
 export const billCycles = ['weekly', 'monthly', 'yearly', 'once']
 export const merchantKey = value => String(value ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
@@ -44,6 +53,13 @@ export function validFeature(list, item, categories) {
         item.next !== (categoryId ? item.start : null) || !statements || typeof statements !== 'object' || Array.isArray(statements) ||
         Object.entries(statements).some(([key, value]) => !isDay(key + '-01') || !(value === 0 || validAmount(value)))) return null
   } else if (!validAmount(minor)) return null
+  if (list === 'templates') {
+    const { note, rank, independent } = item
+    if (!text(name, 60) || !name.trim() || !text(note, 500) || !Object.hasOwn(currencies, currency) ||
+      !['income', 'expense'].includes(item.direction) || typeof independent !== 'boolean' ||
+      (categoryId !== null && direction !== item.direction) || !Number.isSafeInteger(rank) || rank < 0) return null
+    return { id, name: name.trim(), direction: item.direction, minor, currency, categoryId, independent, note: note.trim(), rank }
+  }
   if (list === 'goals') {
     const { saved } = item
     if (!text(name, 60) || !name.trim() || !['JPY', 'CNY'].includes(currency) ||
@@ -91,6 +107,11 @@ export function readFeatures(value, categories) {
 export function pendingFeatureRestore(current, incoming, restoreCategory = id => id) {
   const features = { ...current }
   const result = { features }
+  if (incoming.templates?.length) {
+    result.templatesRestored = current.templates?.length ? 0 : incoming.templates.length
+    if (result.templatesRestored) features.templates = incoming.templates.map(item =>
+      ({ ...item, categoryId: restoreCategory(item.categoryId) }))
+  }
   if (incoming.openings?.length) {
     result.openingsRestored = current.openings?.length ? 0 : incoming.openings.length
     if (result.openingsRestored) features.openings = incoming.openings

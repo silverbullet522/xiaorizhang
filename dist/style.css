@@ -1368,3 +1368,27 @@ body.selecting #main { padding-bottom: 110px }
 #daily-plans > section { box-shadow: none; padding-top: 8px }
 #daily-plans > .goal-panel { margin: 0 }
 .transaction > .merchant-art { background: color-mix(in srgb, currentColor 11%, var(--surface)) }
+
+.opening-amount { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px }
+.opening-amount button { font-size: 20px }
+#template-form .bill-book { align-self: end; min-width: 0 }
+#template-form .book-choice { display: flex; width: 100%; margin: 0 }
+#template-form .book-choice span { font-size: 12px; min-height: 38px; padding: 2px; white-space: normal; text-align: center }
+.mobile-add, .desktop-add { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation }
+.template-sheet { display: grid; gap: 8px }
+.template-starters { background: var(--surface-2); border-radius: 16px; padding: 16px; margin: 10px 0 }
+.template-starters h3 { font-size: 14px; margin-bottom: 12px }
+.template-starters > div { display: flex; gap: 6px; flex-wrap: wrap }
+.template-starters .button { flex: auto; padding-inline: 8px; background: var(--surface) }
+.template-row { display: flex; gap: 2px; align-items: center; min-width: 0; border-bottom: 1px solid var(--line) }
+.template-row .icon-button { flex: none; min-width: 40px; min-height: 44px }
+.template-row .icon-button:disabled { opacity: .25 }
+.template-row [data-offset="-1"] svg { transform: rotate(180deg) }
+.template-pick {
+  display: grid; flex: 1; min-width: 0; padding: 10px 0; gap: 9px; align-items: center; color: var(--ink);
+  grid-template-columns: auto minmax(0, 1fr) fit-content(43%); text-align: left; background: none; border: 0;
+}
+.template-pick .category-icon { width: 36px; height: 36px; border-radius: 12px; background: color-mix(in srgb, currentColor 10%, transparent) }
+.template-pick b { font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+.template-pick strong, .template-pick small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.template-pick small { font-weight: 450; color: var(--muted); font-size: 12px; margin-top: 3px }

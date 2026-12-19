@@ -1,4 +1,4 @@
-import { monthBounds, offsetDate, summarize, within } from './core.mjs'
+import { bookEntries, monthBounds, offsetDate, summarize, within } from './core.mjs'
 import { findMerchantRule, merchantKey } from './features.mjs'
 
 export function shiftMonth(month, delta) {
@@ -37,7 +37,21 @@ function accumulate(map, key, amount, name) {
 const highest = (map, field = 'amount') => [...map.values()].sort((a, b) =>
   b[field] - a[field] || b.amount - a.amount || String(a.key).localeCompare(String(b.key)))[0]
 
-export function journal(entries, categories, currency, range, annual = false, merchants = []) {
+// Keep drill-down filters identical to the grouping used in the report, including aliases.
+export function merchantLookup(merchants, categories) {
+  const names = new Map()
+  return note => {
+    const text = note?.trim() ?? ''
+    if (!names.has(text)) {
+      const rule = text && merchants.length && findMerchantRule(merchants, text, categories, 'expense').rule
+      names.set(text, rule ? { key: 'merchant:' + rule.id, name: rule.name || rule.aliases[0] }
+        : { key: merchantKey(text), name: text })
+    }
+    return names.get(text)
+  }
+}
+
+export function journal(entries, categories, currency, range, annual = false, merchants = [], detailed = false) {
   const key = currency === 'JPY' ? 'yen' : 'yuan'
   const parents = new Map(categories.map(c => [c.id, c.parentId ?? c.id]))
   const current = entries.filter(entry => within(entry, range) && entry.direction !== 'transfer')
@@ -50,7 +64,7 @@ export function journal(entries, categories, currency, range, annual = false, me
   const binCount = annual ? 12 : range.last ? Number(range.last.slice(8)) : 0
   const bins = Array.from({ length: binCount }, () => ({ expense: 0, income: 0 }))
   const index = annual ? 5 : 8
-  const names = new Map()
+  const lookup = merchantLookup(merchants, categories)
   for (const entry of current) {
     const day = entry.at.slice(0, 10)
     if (entry.direction === 'expense') days.add(day)
@@ -60,14 +74,7 @@ export function journal(entries, categories, currency, range, annual = false, me
     if (entry.direction !== 'expense') continue
     accumulate(groups, parents.get(entry.categoryId) ?? '', amount)
     accumulate(dates, day, amount)
-    const note = entry.note?.trim()
-    if (!note) continue
-    if (!names.has(note)) {
-      const rule = merchants.length && findMerchantRule(merchants, note, categories, 'expense').rule
-      names.set(note, rule ? { id: rule.id, name: rule.name || rule.aliases[0] } : { name: note })
-    }
-    const { id, name } = names.get(note)
-    const alias = id ? 'merchant:' + id : merchantKey(name)
+    const { key: alias, name } = lookup(entry.note)
     if (alias) accumulate(shops, alias, amount, name)
   }
   const elapsed = dayCount(range)
@@ -79,7 +86,7 @@ export function journal(entries, categories, currency, range, annual = false, me
   if (comparable && !annual) {
     const baseline = new Map()
     for (const entry of prior) {
-      if (entry.direction === 'expense') accumulate(baseline, parents.get(entry.categoryId), entry[key])
+      if (entry.direction === 'expense') accumulate(baseline, parents.get(entry.categoryId) ?? '', entry[key])
     }
     for (const group of groups.values()) {
       const before = baseline.get(group.key)?.amount
@@ -87,7 +94,7 @@ export function journal(entries, categories, currency, range, annual = false, me
       if (before > 0 && extra > (increase?.extra ?? 0)) increase = { id: group.key, extra }
     }
   }
-  return {
+  const report = {
     ...totals, range, currency, annual, bins, elapsed, count: current.length,
     recorded: new Set(current.map(e => e.at.slice(0, 10))).size,
     quiet: elapsed - days.size, peak: highest(dates), category: highest(groups), increase,
@@ -97,12 +104,59 @@ export function journal(entries, categories, currency, range, annual = false, me
     forecast: !annual && days.size && elapsed >= 7 && range.last && range.end < range.last && !totals.pending
       ? Math.round(totals.expense * bins.length / elapsed) : null
   }
+  if (detailed && days.size && !totals.pending) {
+    report.details = insightDetails(report, current, comparable ? prior : [], parents, lookup, key)
+  }
+  return report
+}
+
+function insightDetails(report, current, prior, parents, lookup, key) {
+  const expenses = entries => entries.filter(e => e.direction === 'expense').map(e => ({
+    amount: e[key], date: e.at.slice(0, 10), category: parents.get(e.categoryId) ?? '', ...lookup(e.note)
+  }))
+  const now = expenses(current)
+  const before = expenses(prior)
+  function explain(filter = {}, date) {
+    const sources = new Map()
+    const compare = !date && before.length > 0
+    function tally(rows, { start, end }, sign) {
+      let count = 0
+      let amount = 0
+      for (const row of rows) {
+        if ((date && row.date !== date) || (filter.category != null && row.category !== filter.category) ||
+          (filter.shop != null && row.key !== filter.shop)) continue
+        amount += row.amount
+        count++
+        // Within a category compare merchants. Within a merchant compare categories.
+        const byShop = filter.category != null
+        const id = byShop ? row.key : row.category
+        const source = sources.get(id) ?? { amount: 0, ...filter, ...(byShop ? { shop: id, label: row.name } : { category: id }) }
+        source.amount += sign * row.amount
+        sources.set(id, source)
+      }
+      return { start, end, count, amount, average: count ? Math.round(amount / count) : null }
+    }
+    const period = tally(now, date ? { start: date, end: date } : report.range, 1)
+    const previous = compare ? tally(before, report.range.previous, -1) : null
+    const sign = previous && previous.amount > period.amount ? -1 : 1
+    const drivers = [...sources.values()].filter(source => source.amount * sign > 0)
+      .sort((a, b) => sign * (b.amount - a.amount)).slice(0, 3)
+    return { filter, period, previous, drivers }
+  }
+  const category = explain({ category: report.category.key })
+  return {
+    overall: explain(), category,
+    increase: report.increase && (report.increase.id === report.category.key ? category : explain({ category: report.increase.id })),
+    frequent: report.frequent && explain({ shop: report.frequent.key, label: report.frequent.name }),
+    peak: explain({}, report.peak.key)
+  }
 }
 
 export function spendingInsights({ entries, categories, currency, month, features, range: custom, independent }, today) {
-  if (custom) return journal(entries, categories, currency, custom, false, features.merchants)
-  const range = reportPeriod(month, false, today)
-  const report = journal(entries, categories, currency, range, false, features.merchants)
+  entries = bookEntries(entries, independent)
+  const range = custom ? { start: custom.start, end: custom.end } : reportPeriod(month, false, today)
+  const report = journal(entries, categories, currency, range, false, features.merchants, true)
+  if (custom) return report
   // Rent and repayments are often one-off amounts, not a daily spending pace.
   if (independent) return { ...report, forecast: null, over: null }
   const budget = features.budgets.find(b => b.categoryId === null && b.currency === currency)
@@ -119,14 +173,24 @@ export function spendingInsights({ entries, categories, currency, month, feature
       const index = months.indexOf(entry.at.slice(0, 7))
       if (index < 0) continue
       const id = parents.get(entry.categoryId)
-      if (!series.has(id)) series.set(id, [0, 0, 0])
-      series.get(id)[index] += entry[key] ?? NaN
+      if (!series.has(id)) series.set(id, months.map(() => ({ count: 0, amount: 0 })))
+      const point = series.get(id)[index]
+      point.amount += entry[key] ?? NaN
+      point.count++
     }
-    for (const [id, [a, b, c]] of series) {
+    for (const [id, points] of series) {
+      const [a, b, c] = points.map(point => point.amount)
       if (a > 0 && a < b && b < c) dropping.push({ id, difference: c - a, end: months[0] })
     }
+    report.decline = dropping.sort((a, b) => b.difference - a.difference)[0]
+    if (report.decline && report.details) {
+      const category = report.decline.id
+      const monthsData = series.get(category).map(({ count, amount }, index) => ({
+        ...monthBounds(months[index]), count, amount, average: Math.round(amount / count)
+      }))
+      report.details.decline = { filter: { category }, monthsData, drivers: [] }
+    }
   }
-  report.decline = dropping.sort((a, b) => b.difference - a.difference)[0]
   report.over = report.forecast != null && budget && report.forecast > budget.minor ? report.forecast - budget.minor : null
   return report
 }

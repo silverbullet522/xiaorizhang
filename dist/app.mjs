@@ -8,14 +8,15 @@ import {
 } from './core.mjs'
 import {
   addEntries, backupDocument, clearLedger, completeRates, deleteCategory, deleteEntries, deleteEntriesInRange, deleteEntry, readLedger, restoreLedger,
-  deleteFeature, postBill, saveCategory, saveCurrency, saveEntries, saveEntry, saveFeature, validateBackup
+  deleteFeature, moveTemplate, postBill, saveCategory, saveCurrency, saveEntries, saveEntry, saveFeature, validateBackup
 } from './storage.mjs'
 import { masked, privacyKey, syncPrivacy, setPrivacy, displayMoney as money } from './privacy.mjs'
 import { sceneLayer, chooseScenery, scenery, sceneryControls, sceneryKey, watchScenery, petCalico, calicoBadge, sceneMoves, mountLandscape } from './scene.mjs'
-import { journal, reportPeriod } from './journal.mjs'
+import { journal, merchantLookup, reportPeriod } from './journal.mjs'
 import { paycheck } from './paycheck.mjs'
 import { cardBillAt, firstCardDue } from './cashflow.mjs'
 import { createCardManager } from './card-manager.mjs'
+import { bindTemplatePress, createTemplates } from './templates.mjs'
 import { payCycle } from './features.mjs'
 import { payDetails, paycheckHero, paycheckReport, paycheckTicket, payRow } from './paycheck-ui.mjs'
 import { journalPanel, goalPanel, goalCard, periodArrows, stampCalendar } from './journal-ui.mjs'
@@ -388,7 +389,7 @@ function chrome() {
   // Keep the buttons mounted so their active color and icon can transition.
   if (mobileNav.dataset.language !== language) {
     mobileNav.innerHTML = `${navLink('home')}${navLink('overview')}
-      <button class="mobile-add" type="button" data-action="add" aria-label="${t('记一笔')}">${icon('orbit', 64)}</button>
+      <button class="mobile-add" type="button" data-action="add" aria-label="${t('记一笔')}" aria-description="${t('长按打开常用记账')}">${icon('orbit', 64)}</button>
       ${navLink('categories')}${navLink('settings')}`
     mobileNav.dataset.language = language
   }
@@ -612,10 +613,13 @@ const searching = () => Boolean(state.ledgerQuery.trim())
 function ledgerEntries() {
   const terms = searchText(state.ledgerQuery).split(/\s+/).filter(Boolean)
   const range = state.ledgerDay ?? (terms.length && state.searchAll ? null : period())
+  const shop = state.ledgerDay?.shop
+  const lookupShop = shop != null ? merchantLookup(state.features.merchants, state.categories) : null
   const lookup = new Map(state.categories.map(item => [item.id, item]))
   return currentEntries().filter(entry => {
     if (range && !within(entry, range)) return false
     if (state.ledgerDirection !== 'all' && entry.direction !== state.ledgerDirection) return false
+    if (lookupShop && lookupShop(entry.note).key !== shop) return false
     const category = lookup.get(entry.categoryId)
     if (state.ledgerCategory === '' ? entry.categoryId : state.ledgerCategory !== null &&
       entry.categoryId !== state.ledgerCategory && category?.parentId !== state.ledgerCategory) return false
@@ -680,6 +684,7 @@ function ledgerResults(filtered) {
 
 function ledgerTools() {
   const day = state.ledgerDay
+  const merchant = day?.shop != null && !masked ? `<span class="insight-merchant">· ${escape(day.label)}</span>` : ''
   return `<div class="ledger-tools">
       <div id="ledger-search-field"${state.ledgerSearchOpen ? '' : ' hidden'}><label class="search-field"><span class="sr-only">${t('搜索备注或分类')}</span>
         <input id="ledger-search" type="search" value="${escape(state.ledgerQuery)}" placeholder="${t('搜索备注或分类')}" enterkeyhint="search" autocomplete="off" spellcheck="false"></label></div>
@@ -690,7 +695,7 @@ function ledgerTools() {
         <div class="ledger-picker-head"><h3 id="ledger-picker-title">${t('选择分类')}</h3>${button('ledger-categories-close', t('完成'), '', '', 'subtle')}</div>
         <div id="ledger-category-options" class="ledger-category-options">${state.ledgerCategoriesOpen ? ledgerCategoryChoices() : ''}</div>
       </section>
-      ${day ? `<button class="filter-tag" type="button" data-action="clear-drill" aria-label="${t('清除日期筛选')}">${escape(day.start === day.end ? dayLabel(day.start) : `${day.start} ～ ${day.end}`)} ×</button>` : ''}
+      ${day ? `<button class="filter-tag" type="button" data-action="clear-drill" aria-label="${day.shop != null ? t('清除日期和商户筛选') : t('清除日期筛选')}">${escape(day.start === day.end ? dayLabel(day.start) : `${day.start} ～ ${day.end}`)}${merchant} ×</button>` : ''}
     </div>`
 }
 
@@ -1391,7 +1396,7 @@ function openEntry(id, screen, scheduled, preset = {}) {
   const at = entry?.at ?? screen?.at ?? day + now.slice(10)
   const currency = entry?.currency ?? bill?.currency ?? preset.currency ?? (screen ? screen.currency ?? '' : 'JPY')
   const original = entry ?? bill
-  const amount = original ? amountText(original.minor, currency) : screen?.amount ?? ''
+  const amount = original ? amountText(original.minor, currency) : preset.minor ? amountText(preset.minor, currency) : screen?.amount ?? ''
   const direction = original?.direction ?? screen?.direction ?? preset.direction ?? 'expense'
   const independent = original ? original.independent === true : preset.independent ?? state.independent
   const choices = (screen ? option('', t('请选择币种'), currency) : '') + currencyOptions(currency)
@@ -1441,6 +1446,7 @@ function openEntry(id, screen, scheduled, preset = {}) {
     </div>
     <div class="entry-footer-actions">
       ${bookChoice(independent)}
+      ${entry && direction !== 'transfer' ? button('edit-template', t('存为模板'), `data-entry="${escape(entry.id)}"`, 'tickets', 'subtle') : ''}
       ${bill ? '' : `<label class="switch-line"><input type="checkbox" name="rememberMerchant">${t('记住此商户的分类')}</label>`}
       ${entry && direction !== 'transfer' ? button('bill-from-entry', t('设为固定账单'), `data-value="${escape(entry.id)}"`, 'calendar', 'subtle') : ''}
     </div>
@@ -1782,7 +1788,7 @@ function transitionDueReminder(previous, height) {
   previous.inert = true
   previous.setAttribute('aria-hidden', 'true')
   previous.querySelector('.due-reminder').disabled = true
-  digest.insertBefore(previous, digest.querySelector('.home-budget'))
+  digest.insertBefore(previous, digest.querySelector(':scope > #daily-plans, :scope > .ledger-local'))
   const animation = playMotion(previous, [
     { height: height + 'px', overflow: 'hidden', opacity: 1 },
     { height: '0px', overflow: 'hidden', opacity: 0 }
@@ -2071,6 +2077,7 @@ function settingsPage() {
       ${group(t('常用设置'), `<button class="settings-row" type="button" data-action="seasons" aria-haspopup="dialog">
         ${icon('landscape')}<span>${t('四季主题')}<span id="season-label">${seasonLabel()}</span></span>${icon('right', 14)}</button>
         ${row('scenery', 'sparkle', t('天气与彩蛋'))}
+        ${row('templates', 'tickets', t('常用记账'))}
         ${row('privacy', masked ? 'blind' : 'eye', t(masked ? '显示金额' : '隐藏金额'), `aria-pressed="${masked}"`)}
         <label class="settings-row settings-language">${icon('language', 19)}<span>${t('语言')}</span>
         <select id="app-language" aria-label="${t('语言')}">${Object.entries(languageOptions).map(([code, name]) => option(code, name, language)
@@ -2341,12 +2348,12 @@ async function confirmImport() {
     await reload()
     if (added) {
       const mostRecent = entries.reduce((last, entry) => entry.at > last ? entry.at : last, '')
-      const importMonth = mostRecent.slice(0, 7)
-      // Open a date range spanning the imported batch if it covers more than one month.
+      // Keep every imported day visible, including a batch spanning two pay cycles.
       const oldest = entries.reduce((first, entry) => entry.at < first ? entry.at : first, mostRecent)
-      state.month = importMonth
+      dailyPeriod = null
       state.independent = entries.every(entry => entry.independent)
-      state.range = oldest.slice(0, 7) === importMonth ? null : { start: oldest.slice(0, 10), end: mostRecent.slice(0, 10) }
+      selectPeriodFor(mostRecent.slice(0, 10))
+      if (oldest.slice(0, 10) < period().start) state.range = { start: oldest.slice(0, 10), end: mostRecent.slice(0, 10) }
       resetLedgerFilters()
       go('home', true)
     }
@@ -2498,25 +2505,32 @@ function pickFile(id) {
 const cardManager = createCardManager({ state, period, today: todayTokyo, openDialog, formError, saveFeature, deleteFeature,
   onSaved: async () => { await reload(); refreshRates().catch(handleError) } })
 
+const openingDrafts = new WeakMap()
 function setOpening() {
-  const value = openingFor()?.minor
+  const previous = openingFor()
+  const value = previous?.minor
   const { currency } = state
   openDialog(t('期初余额'), `<form class="form-grid" id="opening-form" data-start="${period().start}" data-currency="${currency}">
-    ${field(formatDate(period().start) + ' · ' + currency, `<input name="amount" inputmode="decimal" maxlength="24" placeholder="0" value="${value == null ? '' : amountText(value, currency)}">`)}
+    <div class="opening-amount">${field(formatDate(period().start) + ' · ' + currency, `<input name="amount" inputmode="decimal" maxlength="24" placeholder="0" value="${value == null ? '' : amountText(value, currency)}">`)}
+      ${button('opening-sign', '±', `aria-label="${t('切换正负')}"`, '', 'subtle')}</div>
     <p class="fine">${t('填入当天第一笔收支前的余额，仅用于资金时间线，不计入收入。留空即可清除。')}</p>
     ${errorPlaceholder}<div class="form-footer">${cancelButton()}${submitButton(t('保存'))}</div></form>`)
+  openingDrafts.set(byId('opening-form'), previous ?? null)
 }
 
 async function submitOpening(form) {
   const { start, currency } = form.dataset
   const id = start + '-' + currency
+  const previous = openingDrafts.get(form)
   const text = form.elements.amount.value.trim()
   if (text) {
     const minor = amountMinor(text, currency)
     if (minor == null) return formError(t('请输入有效金额。'))
-    const result = await saveFeature('openings', { id, start, currency, minor }, openingFor())
+    const result = await saveFeature('openings', { id, start, currency, minor }, previous)
     if (result !== 'saved') return formError(t('设置已变化，请返回后重试。'))
-  } else await deleteFeature('openings', id)
+  } else if (previous && await deleteFeature('openings', id, previous) === 'changed') {
+    return formError(t('设置已变化，请返回后重试。'))
+  }
   await reload()
   if (form.isConnected) showPayDetails()
 }
@@ -2532,9 +2546,20 @@ function submitCycle(form) {
   render()
 }
 
+const templates = createTemplates({ state, openDialog, openEntry, formError, saveFeature, deleteFeature, moveTemplate, reload,
+  field, selectField, featureCategoryPicker, bookChoice, bookLabel, importCategoryLabel, amountText, submitButton, errorPlaceholder })
+bindTemplatePress(document, () => { hidePaste(); templates.show() })
+
 const actions = {
+  ...templates.actions,
   ...cardManager.actions,
   'set-opening': setOpening,
+  'opening-sign': (_, control) => {
+    const input = control.form.elements.amount
+    const text = input.value.trim().normalize('NFKC')
+    input.value = text.startsWith('-') ? text.slice(1) : '-' + text.replace(/^\+/, '')
+    input.focus()
+  },
   seasons: openSeasons,
   privacy: togglePrivacy,
   scenery: openScenery,
@@ -2738,6 +2763,16 @@ const actions = {
     if (changed) animateCategory(selected, rootSelected ? picker.querySelector('.category-children') : null)
   },
   'bulk-apply': (_, control) => applyBulkCategory(control),
+  'insight-ledger': ({ start, end, category, shop, label }) => {
+    resetLedgerFilters()
+    if (start < period().start || end > period().end) {
+      selectPeriodFor(start)
+    }
+    state.ledgerDay = { start, end, shop, label }
+    state.ledgerCategory = category ?? null
+    state.ledgerDirection = 'expense'
+    go('home', true)
+  },
   'drill-day': ({ start, end }) => {
     resetLedgerFilters()
     state.ledgerDay = { start, end }
@@ -2828,18 +2863,19 @@ const actions = {
     if (!request) return
     control.disabled = true
     try {
-      const { restored, latestDate, skippedDates, changed, goalsRestored, billsRestored, openingsRestored } = await restoreLedger(request.backup, request.signature)
+      const { restored, latestDate, skippedDates, changed, goalsRestored, billsRestored, openingsRestored, templatesRestored } = await restoreLedger(request.backup, request.signature)
       const active = dialog.open && dialog.contains(control)
       if (changed) {
         await reload()
         if (active && pendingBackup === request) previewBackup(request.backup, true)
         return
       }
-      if (goalsRestored !== undefined || billsRestored !== undefined || openingsRestored !== undefined) {
+      if ([goalsRestored, billsRestored, openingsRestored, templatesRestored].some(value => value !== undefined)) {
         if (pendingBackup === request) pendingBackup = null
         if (active) dialog.close()
         await reload()
         const messages = []
+        if (templatesRestored !== undefined) messages.push(t(templatesRestored ? '已恢复常用模板' : '本机已有模板，保留本机设置。'))
         if (openingsRestored !== undefined) messages.push(t(openingsRestored ? '已恢复期初余额' : '本机已有期初余额，保留本机设置。'))
         if (billsRestored !== undefined) messages.push(billsRestored ? t('已恢复 {0} 项计划', billsRestored) : t('本机已有账单计划，已保留本机设置。'))
         if (goalsRestored !== undefined) messages.push(t(goalsRestored ? '已恢复储蓄目标' : '本机已有储蓄目标，已保留本机设置。'))
@@ -2858,8 +2894,8 @@ const actions = {
       if (active && !dialog.open) {
         resetLedgerFilters()
         state.independent = request.backup.entries.every(entry => entry.independent)
-        state.month = latestDate.slice(0, 7)
-        state.range = null
+        dailyPeriod = null
+        selectPeriodFor(latestDate.slice(0, 10))
         go('home')
       }
       toast(t('已恢复 {0} 笔流水{1}', restored, skippedDates ? t('，跳过 {0} 个冲突日期', skippedDates) : ''))
@@ -2884,7 +2920,8 @@ document.addEventListener('click', event => {
   }
   if (control === swipedRow?.firstElementChild) { showSwipedRow(); return }
   const { action, value, list } = control.dataset
-  if (masked && (['edit', 'review-bill', 'card-statement', 'card-settings', 'set-opening'].includes(action) || (action === 'edit-feature' && value && list !== 'merchants')) &&
+  if (masked && (['edit', 'review-bill', 'card-statement', 'card-settings', 'set-opening', 'use-template'].includes(action) ||
+      (action === 'edit-template' && (value || control.dataset.entry)) || (action === 'edit-feature' && value && list !== 'merchants')) &&
       !confirm(t('编辑时将显示这笔金额，继续吗？'))) return
   if (masked && ['export-backup', 'export-backup-range', 'export-csv'].includes(action) &&
       !confirm(t('备份和 CSV 包含真实金额，继续吗？'))) return
@@ -2893,6 +2930,7 @@ document.addEventListener('click', event => {
 })
 
 const forms = {
+  'template-form': templates.submit,
   ...cardManager.forms,
   'opening-form': submitOpening, 'cycle-form': submitCycle,
   'drive-config-form': submitDriveConfig,
@@ -2919,6 +2957,10 @@ dialog.addEventListener('submit', async event => {
 
 dialog.addEventListener('change', event => {
   const control = event.target
+  if (control.form?.id === 'template-form' && control.name === 'direction') {
+    control.form.querySelector('.feature-category').outerHTML = featureCategoryPicker(null, true, control.value)
+    return
+  }
   if (control.id === 'sheet') { chooseSheet(control.value); return }
   if (control.dataset.importRow) {
     const number = Number(control.dataset.importRow)
@@ -3023,8 +3065,10 @@ byId('file-import').addEventListener('change', async event => {
 
 function previewBackup(backup, changed = false) {
   if (!backup.entries.length) {
-    const { billsRestored, goalsRestored, openingsRestored } = pendingFeatureRestore(state.features, backup.features)
+    const { billsRestored, goalsRestored, openingsRestored, templatesRestored } = pendingFeatureRestore(state.features, backup.features)
     const details = []
+    if (templatesRestored !== undefined) details.push(templatesRestored
+      ? t('将恢复 {0} 个常用模板。', templatesRestored) : t('本机已有模板，保留本机设置。'))
     if (openingsRestored !== undefined) details.push(openingsRestored
       ? t('将恢复 {0} 项期初余额。', openingsRestored) : t('本机已有期初余额，保留本机设置。'))
     if (billsRestored !== undefined) details.push(billsRestored
@@ -3032,12 +3076,13 @@ function previewBackup(backup, changed = false) {
     if (goalsRestored !== undefined) details.push(goalsRestored
       ? t('将恢复 {0} 个储蓄目标。', backup.features.goals.length) : t('本机已有储蓄目标，已保留本机设置。'))
     if (!details.length) details.push(t('备份中没有流水、未完成的账单计划或储蓄目标。'))
-    const canRestore = billsRestored || goalsRestored || openingsRestored
+    const canRestore = billsRestored || goalsRestored || openingsRestored || templatesRestored
     // Never restore a list excluded from this preview, even if another tab clears it before confirmation.
     const features = { ...backup.features }
     if (!billsRestored) features.bills = []
     if (!goalsRestored) features.goals = []
     if (!openingsRestored) features.openings = []
+    if (!templatesRestored) features.templates = []
     pendingBackup = canRestore ? { backup: { ...backup, features } } : null
     openDialog(t(canRestore ? '确认恢复备份' : '恢复备份'), `<div class="form-grid">
       ${details.map(message => `<p>${message}</p>`).join('')}
@@ -3196,7 +3241,7 @@ async function start() {
     if ((event.key === privacyKey || event.key === null) && syncPrivacy()) {
       const review = dialog.open && dialog.querySelector('.review')
       if (review) openReview(review.dataset.month, review.dataset.mode === 'year', byId('review-hide').checked, reviewSources.get(review))
-      else if (dialog.open && !dialog.querySelector('form') && dialog.querySelector('.goal-card, .feature-row, .travel-album, .pay-details, .pay-row, .card-manager')) dialog.close()
+      else if (dialog.open && !dialog.querySelector('form') && dialog.querySelector('.goal-card, .feature-row, .travel-album, .pay-details, .pay-row, .card-manager, .template-sheet')) dialog.close()
       render()
     }
   })
