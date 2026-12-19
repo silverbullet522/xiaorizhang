@@ -1,0 +1,40 @@
+/* The main ledger keeps a single-line summary. Detail lives inside the sheet. */
+.pay-report .statement-note { flex-basis: 100%; text-align: left; color: var(--muted) }
+.pay-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0 10px }
+.pay-tools .button { flex: auto; font-size: 13px; padding-inline: 9px; color: var(--link); white-space: normal; overflow-wrap: anywhere; min-height: 44px }
+.pay-tools svg, .cashflow summary svg, .card-month svg { flex-shrink: 0 }
+
+.cashflow, .card-month { background: var(--surface-2); border-radius: 15px; padding: 0 12px }
+.cashflow summary { display: flex; gap: 9px; align-items: center; min-height: 54px; padding: 10px 0; list-style: none; cursor: pointer; font-size: 14px; font-weight: 650 }
+.cashflow summary::-webkit-details-marker { display: none }
+.cashflow summary svg { color: var(--link) }
+.cashflow summary span { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.cashflow summary b { max-width: 42%; color: var(--danger); font-size: 13px; overflow-wrap: anywhere }
+.cashflow[open] summary svg:last-child { transform: rotate(180deg) }
+.cashflow .fine { margin: 0; padding: 2px 0 12px; font-size: 12px }
+.cashflow small, .card-amount small { color: var(--muted); font-size: 12px; font-weight: 500; display: block; margin-top: 3px; line-height: 1.45 }
+.cashflow ol { list-style: none; padding: 0 0 3px; margin: 0 }
+.cashflow li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0 9px 16px; border-top: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums }
+.cashflow li::before { content: ""; position: absolute; left: 3px; top: -1px; bottom: 0; width: 1px; background: var(--line-strong) }
+.cashflow li::after { content: ""; position: absolute; left: 0; top: calc(50% - 4px); width: 7px; height: 7px; background: var(--link); border-radius: 50%; box-shadow: 0 0 0 3px var(--surface-2) }
+.cashflow li:first-child::before { top: 50% }
+.cashflow li:last-child::before { bottom: 50% }
+.cashflow li div { min-width: 0 }
+.cashflow li div:first-child b { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+.cashflow li div:last-child { flex-shrink: 0; max-width: 58%; text-align: right; overflow-wrap: anywhere }
+
+.card-manager .fine { text-align: center; padding: 14px }
+.card-manager .form-footer { margin-top: 10px }
+.card-month { margin-top: 10px; padding-bottom: 9px }
+.card-month .pay-split { border-bottom: 1px solid var(--line); padding: 2px 0; gap: 5px }
+.card-month .pay-split b, #card-statement-form .pay-split b, .card-manager .feature-row strong { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; overflow-wrap: anywhere }
+.card-month .pay-split b { flex: 1 }
+.card-month .category-icon, #card-statement-form .category-icon, .card-manager .feature-row .category-icon { flex-shrink: 0; width: 28px; height: 30px }
+.card-month .icon-button { color: var(--link); margin-right: -8px }
+.card-amount { display: flex; gap: 6px; width: 100%; justify-content: space-between; align-items: center; background: transparent; border: none; padding: 7px 0 3px; color: var(--ink); text-align: left; font-size: 13px; min-height: 50px }
+.card-amount > span { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.card-amount strong { text-align: right; font-size: 15px; max-width: 61%; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
+.card-amount svg { color: var(--link) }
+.card-amount .overdue { color: var(--danger) }
+.card-amount:active { opacity: .7 }
+.card-month .button { margin-top: 7px; width: 100%; background: var(--surface); color: var(--link); min-height: 44px }

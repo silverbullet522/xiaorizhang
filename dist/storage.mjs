@@ -2,6 +2,7 @@ import { cardCategoryId, createImportMatcher, currencies, dateTime, defaults, di
 import { iconNames } from './icons.mjs'
 import { billKey, canPostBill, findMerchantRule, merchantKey, nextBillDate, pendingFeatureRestore, readFeatures, validFeature } from './features.mjs'
 import { sameLedger, withCardPresets, withPresets } from './sync-ledger.mjs'
+import { canPostCard } from './cashflow.mjs'
 
 export const ledgerChanges = new EventTarget()
 const ledgerStores = ['entries', 'categories', 'settings']
@@ -212,7 +213,8 @@ export const saveCurrency = currency => transact(['settings'], 'readwrite', stor
 
 function featureConflict(list, item, others) {
   if (list === 'budgets') return others.some(value => value.categoryId === item.categoryId && value.currency === item.currency)
-  if (list === 'bills') return Boolean(item.sourceEntryId && others.some(value => value.sourceEntryId === item.sourceEntryId))
+  if (list === 'bills') return others.some(value => (item.sourceEntryId && value.sourceEntryId === item.sourceEntryId) ||
+    (item.statements && item.categoryId && value.statements && value.categoryId === item.categoryId))
   if (list === 'merchants') {
     const keys = new Set([item.name, ...item.aliases].map(merchantKey).filter(Boolean))
     return others.some(value => [value.name, ...value.aliases].some(alias => keys.has(merchantKey(alias))))
@@ -265,6 +267,16 @@ export function postBill(id, due, entry) {
       const features = readFeatures(current.result, directions)
       const bill = features.bills.find(item => item.id === id)
       const source = billKey(id, due)
+      if (bill?.statements) {
+        // The same month's card may already have been paid manually, on another tab.
+        const all = entries.getAll()
+        all.onsuccess = () => {
+          if (!canPostCard(bill, due, entry, all.result, features.bills, tokyoNow().slice(0, 10))) return done(false)
+          entries.add(withExistingCategory({ ...entry, sourceKey: source }, directions))
+          done(true)
+        }
+        return
+      }
       // Reuse the index to look up source keys only for this schedule, inside the write transaction.
       const prior = entries.index('sourceKey').getAll(IDBKeyRange.bound(billKey(id, ''), billKey(id, '\uffff')))
       prior.onsuccess = () => {
@@ -326,7 +338,10 @@ export function deleteCategory(id) {
       settings.put([...deletedPresets], 'deletedPresets')
       const features = readFeatures(configured.result, categoryDirections(categoryList.result))
       features.budgets = features.budgets.filter(item => !removedIds.has(item.categoryId))
-      for (const item of [...features.merchants, ...features.bills]) if (removedIds.has(item.categoryId)) item.categoryId = null
+      for (const item of [...features.merchants, ...features.bills]) if (removedIds.has(item.categoryId)) {
+        item.categoryId = null
+        if (item.statements) item.next = null
+      }
       settings.put(features, 'features')
       const affected = entries.getAll()
       affected.onsuccess = () => {
@@ -519,8 +534,8 @@ export function restoreLedger(backup, signature) {
         const current = readFeatures(configured.result, categoryDirections(currentCategories.result))
         const restoreCategory = categoryRestorer(categories, currentCategories.result, backup.categories, deletedPresets)
         const { features, ...result } = pendingFeatureRestore(current, backup.features, restoreCategory)
-        if (result.goalsRestored || result.billsRestored) settings.put(features, 'features')
-        if (result.goalsRestored !== undefined || result.billsRestored !== undefined) { done(result); return }
+        if (Object.values(result).some(Boolean)) settings.put(features, 'features')
+        if (Object.keys(result).length) { done(result); return }
       }
       done({ restored: plan.entries.length, latestDate: plan.dates.at(-1), skippedDates: plan.skippedDates })
       if (!plan.entries.length) return

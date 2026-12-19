@@ -1,6 +1,6 @@
 import { currencies, dateTime, monthBounds, offsetDate } from './core.mjs'
 
-export const emptyFeatures = () => ({ merchants: [], budgets: [], bills: [], goals: [] })
+export const emptyFeatures = () => ({ merchants: [], budgets: [], bills: [], goals: [], openings: [] })
 export const billCycles = ['weekly', 'monthly', 'yearly', 'once']
 export const merchantKey = value => String(value ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
@@ -32,7 +32,18 @@ export function validFeature(list, item, categories) {
         item.aliases.some(alias => !text(alias, 500) || !merchantKey(alias)) || (categoryId !== null && !direction)) return null
     return { id, categoryId, name: name.trim(), aliases: item.aliases.map(alias => alias.trim()) }
   }
-  if (!validAmount(minor)) return null
+  if (list === 'openings') {
+    const { start } = item
+    return isDay(start) && ['JPY', 'CNY'].includes(currency) && id === start + '-' + currency &&
+      Number.isSafeInteger(minor) && Math.abs(minor) <= 1e12 ? { id, start, currency, minor } : null
+  }
+  const variable = list === 'bills' && item.statements !== undefined
+  if (variable) {
+    const { statements } = item
+    if (minor !== 0 || !item.independent || item.direction === 'income' || item.cycle !== 'monthly' ||
+        item.next !== (categoryId ? item.start : null) || !statements || typeof statements !== 'object' || Array.isArray(statements) ||
+        Object.entries(statements).some(([key, value]) => !isDay(key + '-01') || !(value === 0 || validAmount(value)))) return null
+  } else if (!validAmount(minor)) return null
   if (list === 'goals') {
     const { saved } = item
     if (!text(name, 60) || !name.trim() || !['JPY', 'CNY'].includes(currency) ||
@@ -54,7 +65,8 @@ export function validFeature(list, item, categories) {
     // Keep the original representation for daily expenses to avoid rewriting old schedules on sync.
     return { id, name: name.trim(), categoryId, currency, minor, start, next, cycle,
       ...(billDirection === 'income' ? { direction: billDirection } : {}), ...(independent ? { independent } : {}),
-      ...(anchor ? { anchor } : {}), ...(sourceEntryId ? { sourceEntryId } : {}) }
+      ...(anchor ? { anchor } : {}), ...(sourceEntryId ? { sourceEntryId } : {}),
+      ...(variable ? { statements: { ...item.statements } } : {}) }
   }
   return null
 }
@@ -79,6 +91,10 @@ export function readFeatures(value, categories) {
 export function pendingFeatureRestore(current, incoming, restoreCategory = id => id) {
   const features = { ...current }
   const result = { features }
+  if (incoming.openings?.length) {
+    result.openingsRestored = current.openings?.length ? 0 : incoming.openings.length
+    if (result.openingsRestored) features.openings = incoming.openings
+  }
   if (incoming.goals.length) {
     result.goalsRestored = !current.goals.length
     if (result.goalsRestored) features.goals = incoming.goals
@@ -87,10 +103,31 @@ export function pendingFeatureRestore(current, incoming, restoreCategory = id =>
   if (bills.length) {
     result.billsRestored = current.bills.length ? 0 : bills.length
     if (result.billsRestored) {
-      features.bills = bills.map(bill => ({ ...bill, categoryId: restoreCategory(bill.categoryId) }))
+      features.bills = bills.map(bill => {
+        const categoryId = restoreCategory(bill.categoryId)
+        return { ...bill, categoryId, ...(!categoryId && bill.statements ? { next: null } : {}) }
+      })
     }
   }
   return result
+}
+
+// Clamp each boundary independently so paydays on the 29th–31st rebound after February.
+export function payCycle(date, payday, offset = 0) {
+  if (!isDay(date) || !Number.isInteger(payday) || payday < 1 || payday > 31 || !Number.isInteger(offset)) return null
+  const [year, month] = date.split('-').map(Number)
+  const boundary = n => {
+    const first = new Date(Date.UTC(year, month - 1 + n, 1))
+    if (first.getUTCFullYear() < 1900) return '1900-01-01'
+    if (first.getUTCFullYear() > 9999) return null
+    const ym = first.toISOString().slice(0, 7)
+    return ym + '-' + String(Math.min(payday, Number(monthBounds(ym).end.slice(8)))).padStart(2, '0')
+  }
+  const n = (date < boundary(0) ? -1 : 0) + offset
+  const start = boundary(n)
+  const next = boundary(n + 1)
+  const end = next ? offsetDate(next, -1) : '9999-12-31'
+  return start && start <= end ? { start, end, payday } : null
 }
 
 export function nextBillDate(bill, due) {

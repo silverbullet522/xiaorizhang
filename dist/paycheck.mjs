@@ -1,5 +1,6 @@
 import { cardCategoryId, defaults, offsetDate, withQuotes } from './core.mjs'
 import { billKey, firstUnpostedDate, nextBillDate } from './features.mjs'
+import { cardCalendar } from './cashflow.mjs'
 
 const presetParents = new Map(defaults.map(item => [item.id, item.parentId]))
 
@@ -40,11 +41,11 @@ const difference = (a, b) => a == null || b == null ? null : a - b
 // Compare receipts and payments on the same future date at day end.
 export function incomeTimingGap(plan, today) {
   if (plan.balance == null || plan.income === plan.received) return null
-  let available = plan.cashBalance
+  let available = plan.cashBalance + (plan.opening ?? 0)
   let futureIncome = 0
   const schedule = new Map()
   for (const item of plan.items) {
-    if (!item.planned) continue
+    if (!item.planned || item.pendingStatement) continue
     const day = item.day > today ? item.day : today
     const income = (item.entry ?? item.bill).direction === 'income'
     if (day === today && income) continue // Still awaiting confirmation.
@@ -67,18 +68,24 @@ export function incomeTimingGap(plan, today) {
   return null
 }
 
-export function paycheck({ entries, categories, features, currency }, range, today, quotesFor = () => ({})) {
+export function paycheck({ entries, categories, features, currency }, range, today, quotesFor = () => ({}), opening = null) {
   const lookup = new Map(categories.map(category => [category.id, category]))
   const key = currency === 'CNY' ? 'yuan' : 'yen'
   const posted = new Set()
   const items = []
   const totals = { income: 0, expense: 0, received: 0, paid: 0,
     rent: 0, card: 0, otherExpense: 0, pendingRates: 0, estimated: false }
+  if (opening != null) totals.opening = opening
   let reference
 
   function add(item) {
     const record = item.entry ?? item.bill
     const kind = kindOf(record, lookup)
+    if (item.bill?.statements && record.minor == null) {
+      totals.pendingStatements = (totals.pendingStatements ?? 0) + 1
+      items.push({ ...item, kind, amount: null, category: lookup.get(record.categoryId), pendingStatement: true })
+      return
+    }
     let amount = record[key] ?? (record.currency === currency ? record.minor : null)
     if (amount == null) {
       const quotes = item.planned ? (reference ??= quotesFor(today)) : quotesFor(item.day)
@@ -107,6 +114,16 @@ export function paycheck({ entries, categories, features, currency }, range, tod
   }
   for (const bill of features.bills) {
     if (bill.independent !== true || bill.direction === 'transfer') continue
+    if (bill.statements) {
+      if (!bill.next || !bill.categoryId || !lookup.has(bill.categoryId)) continue
+      const calendar = cardCalendar(bill, entries, features.bills)
+      for (let day = nearStart(bill, bill.next, range.start); day && day <= range.end; day = nextBillDate(bill, day)) {
+        if (day < range.start) continue
+        const item = calendar.at(day.slice(0, 7))
+        if (item.bill && item.bill.minor !== 0) add({ day, planned: true, bill: item.bill, first: true })
+      }
+      continue
+    }
     const first = firstUnpostedDate(bill, posted)
     for (let day = nearStart(bill, first, range.start); day && day <= range.end; day = nextBillDate(bill, day)) {
       if (day < range.start || posted.has(billKey(bill.id, day))) continue

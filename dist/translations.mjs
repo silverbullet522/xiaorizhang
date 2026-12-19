@@ -1,4 +1,18 @@
+import { cashflowMessages } from './cashflow-i18n.mjs'
+
 export const messages = {
+  ...cashflowMessages,
+  '每月 {0} 日发薪': ['每月 {0} 日發薪', '毎月{0}日が給料日', 'Payday on day {0}'],
+  '发薪周期': ['發薪週期', '給与サイクル', 'Pay cycle'],
+  '自然月': ['自然月', '暦月', 'Calendar month'],
+  '独立收支周期': ['獨立收支週期', '別会計の集計期間', 'Separate ledger cycle'],
+  '从发薪日到下次发薪前一天，短月按月底计算。仅在此设备记住。': ['從發薪日到下次發薪前一天，短月按月底計算。僅在此裝置記住。', '給料日から次の給料日の前日まで。該当日がない月は末日を使用します。この端末だけに保存します。', 'From payday through the day before the next payday. Short months use the last day. Saved on this device.'],
+  '应用周期': ['套用週期', '期間を適用', 'Apply cycle'],
+  '填入当天第一笔收支前的余额，仅用于资金时间线，不计入收入。留空即可清除。': ['填入當天第一筆收支前的餘額，僅用於資金時間線，不計入收入。留空即可清除。', '初日の最初の取引前の残高です。資金繰りにのみ反映し、収入には含めません。空欄で削除します。', 'Balance before the first transaction that day. Used for cash flow only and excluded from income. Leave blank to clear.'],
+  '请输入有效金额。': ['請輸入有效金額。', '正しい金額を入力してください。', 'Enter a valid amount.'],
+  '已恢复期初余额': ['已恢復期初餘額', '開始残高を復元しました', 'Opening balances restored'],
+  '将恢复 {0} 项期初余额。': ['將恢復 {0} 項期初餘額。', '開始残高を{0}件復元します。', 'Opening balances to restore · {0}'],
+  '本机已有期初余额，保留本机设置。': ['本機已有期初餘額，保留本機設定。', '既存の開始残高を維持します。', 'Existing opening balances will be kept.'],
   '每天可用 {0}': ['每天可用 {0}', '1日あたり {0}', '{0} per day'],
   '预算已超出': ['已超出預算', '予算超過', 'Over budget'],
   '含今天还剩 {0} 天，每天可用 {1}': ['含今天還剩 {0} 天，每天可用 {1}', '今日を含め残り{0}日、1日あたり {1}', '{0} days including today · {1} per day'],
