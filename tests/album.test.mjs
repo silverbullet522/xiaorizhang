@@ -65,12 +65,24 @@ test('空相册可跳到最近有记录的年份，待换算提示保留', () =>
   assert.doesNotMatch(book, /100%/)
 })
 
-test('各国邮票自带地标和日期，无外部资源', () => {
+test('札幌纪念车票使用独立票号，年度相册逐月使用北海道的静态风景', () => {
+  const sapporo = { ...theme, country: 'hokkaido' }
+  const tickets = albumMarkup(state, sapporo, today, month, 'tickets')
+  assert.deepEqual(tickets.match(/№ SP·\d{6}/g), ['№ SP·202403', '№ SP·202402'])
+  assert.match(tickets, /SP · 02/)
+  assert.match(tickets, /札幌/)
+  const pages = albumMarkup(state, sapporo, today, month)
+  assert.match(pages, /sapporo\.svg#winter-night-still/)
+  assert.match(pages, /sapporo\.svg#spring-night-still/)
+  assert.doesNotMatch(tickets + pages, /富士山|railway\.svg|undefined/)
+})
+
+test('各地邮票自带地标和日期，无外部资源', () => {
   for (const country of Object.keys(countries)) {
     const stamp = postage({ ...theme, country }, month)
     assert.match(stamp, /2024\.04/)
     assert.ok(stamp.includes(countries[country].place))
-    assert.doesNotMatch(stamp, /href=|<script|<image/)
+    assert.doesNotMatch(stamp, /href=|<script|<image|undefined/)
     assert.notEqual(stamp, postage({ ...theme, country }, '2024-05'))
   }
 })

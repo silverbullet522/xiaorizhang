@@ -6,7 +6,7 @@ import { masked } from './privacy.mjs'
 export const percent = ratio => new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 1 }).format(ratio)
 
 // Self-contained artwork can be printed directly on a photo, a ticket or a PNG.
-export const countryCodes = { japan: 'JP', china: 'CN', usa: 'US' }
+export const countryCodes = { japan: 'JP', hokkaido: 'SP', china: 'CN', usa: 'US' }
 const stamps = {
   japan: `<path fill="#5a73ab" d="M5 41Q17 34 26 16h7Q42 34 55 41v5H5Z"/>
     <path fill="#fffaf0" d="m20 27 6-11h7l7 12-7-5-3 7-3-7-5 7 1-5Z"/>
@@ -15,6 +15,21 @@ const stamps = {
     <rect x="12" y="36" width="36" height="9" rx="2" fill="#fff5dc" stroke="#233956"/>
     <path stroke="#d44b38" stroke-width="2" d="M12 43h36"/>
     <path stroke="#254769" stroke-width="3" stroke-dasharray="4 1" d="M14 39h33"/>`,
+  hokkaido: `<path fill="#779bb7" d="m5 34 15-13 13 10 9-4 13 8v13H5Z"/>
+    <path fill="#fffaf1" d="m12 28 8-7 8 6-7-2-3 3v-2Z"/>
+    <path fill="#49788f" d="M5 31q13 2 22 8l28-5v14H5Z"/>
+    <path fill="#ecf6fb" d="M5 41q33-5 50 1v6H5Z"/>
+    <g fill="none" stroke="#c5392d" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="2" d="M37 8v10m-10 24q6-9 7-21h6q1 12 7 21M31 34h12"/>
+      <path d="m34 22 8 11m-2-11-8 11m-3 5q8-9 16 0M37 12l-3 6h6Z"/>
+    </g>
+    <rect x="29" y="17" width="16" height="6" rx="1" fill="#e34930"/>
+    <path stroke="#ffebac" stroke-width="2" stroke-dasharray="2 1" d="M31.5 20h11"/>
+    <path fill="#205961" d="m46 43 4-7h-2l3-7 3 7h-2l3 7Z"/>
+    <path fill="none" stroke="#263e52" d="m16 35 4-4-4-2h9"/>
+    <rect x="7" y="35" width="26" height="10" rx="2" fill="#1b8c76" stroke="#263e52"/>
+    <path fill="#fff3d0" d="M8 36h24v6H8Z"/>
+    <path stroke="#263e52" stroke-width="4" stroke-dasharray="4 1" d="M8.5 39h24"/>`,
   china: `<path fill="#629099" d="M5 37 17 28l12 11 13-13 13 11v10H5Z"/>
     <path fill="#ce573a" d="M24 18h12v22H24Z"/>
     <path fill="#223b53" d="m30 9 2 7q5 4 10 3-2 4-12 4t-12-4q5 1 10-3zm-5 15q-5 4-10 2 2 5 15 5t15-5q-7 1-10-2zm-2 8q-6 4-10 2 3 5 17 5t17-5q-6 2-10-2z"/>
@@ -148,7 +163,7 @@ async function artwork(theme) {
   const svg = await response.text()
   const phase = theme.night ? 'dawn' : theme.phase === 'sunset' ? 'blue' : 'sunset'
   const spread = landscape({ ...theme, phase }, theme.season).split('#')[1]
-  const top = { japan: 92, usa: 138, china: 144 }[theme.country]
+  const top = { japan: 92, hokkaido: 139, usa: 138, china: 144 }[theme.country]
   return Promise.all([
     decodeSvg(svg.replace('<svg ', '<svg width="1000" height="595" ').replaceAll(':target', '#' + target)),
     decodeSvg(svg.replace('<svg ', '<svg width="2000" height="400" ')

@@ -201,6 +201,45 @@
   --link: #b3cfff; --bar-out: #8faeff; --surface: #19233e; --surface-2: #202f4f; --line: #2c3b59;
 }
 
+/* Sapporo • lilacs, lavender, ginkgo and snow lanterns */
+[data-country="hokkaido"][data-season="spring"] {
+  --sky: #e1dcff; --sky-text: #3c2859; --mountain: #755797; --sunset: #ec6873;
+  --bg: #f8f6fe; --brand: #74529d; --brand-hover: #5a3f7f; --brand-soft: #efe6fc;
+  --link: #6b478f; --bar-out: #996db9; --surface-2: #f3eefb; --line: #e8def5;
+}
+[data-country="hokkaido"][data-season="summer"] {
+  --sky: #8bdef5; --sky-text: #143948; --mountain: #216665; --sunset: #ff7b55;
+  --bg: #f1faf8; --brand: #12685f; --brand-hover: #0f534a; --brand-soft: #dbf2ec;
+  --link: #126159; --bar-out: #20917b; --surface-2: #e8f6f2; --line: #d7eae8;
+}
+[data-country="hokkaido"][data-season="autumn"] {
+  --sky: #ffe1ac; --sky-text: #4d3030; --mountain: #8a4931; --sunset: #f36538;
+  --bg: #fff9ee; --brand: #934727; --brand-hover: #73351d; --brand-soft: #ffead0;
+  --link: #8b4226; --bar-out: #c46434; --surface-2: #fcf1de; --line: #f2e3cc;
+}
+[data-country="hokkaido"][data-season="winter"] {
+  --sky: #bfdef9; --sky-text: #1c3751; --mountain: #246176; --sunset: #f36147;
+  --bg: #f1f7fc; --brand: #21607a; --brand-hover: #134660; --brand-soft: #daedf9;
+  --link: #1d5771; --bar-out: #4188a6; --surface-2: #eaf4fa; --line: #d9e8f2;
+}
+[data-country="hokkaido"][data-light="night"][data-season] {
+  --sky: #101c40; --sky-text: #fffcf7; --mountain: #9adfea; --sunset: #ff9470;
+  --bg: #0e192b; --brand: #266381; --brand-hover: #1b506c; --brand-soft: #1e425d;
+  --link: #a3e4f4; --bar-out: #72c6e1; --surface: #17283e; --surface-2: #20324e; --line: #2a405f;
+}
+[data-country="hokkaido"][data-light="night"][data-season="spring"] {
+  --mountain: #e7caff; --link: #e6c6ff; --bar-out: #c5a4ee; --brand: #69538d; --brand-soft: #3d3359;
+  --bg: #171829; --surface: #25243e; --surface-2: #322e50; --line: #423a58;
+}
+[data-country="hokkaido"][data-light="night"][data-season="summer"] {
+  --mountain: #8edcd6; --link: #92e8dd; --bar-out: #76dec9; --brand: #166b6a; --brand-soft: #1d4555;
+  --bg: #0c1a26; --surface: #122d39; --surface-2: #1a3849; --line: #254454;
+}
+[data-country="hokkaido"][data-light="night"][data-season="autumn"] {
+  --mountain: #f3c18c; --link: #ffd2a0; --bar-out: #ffc177; --brand: #90492a; --brand-soft: #553538;
+  --bg: #1e1824; --surface: #2d2531; --surface-2: #3b3038; --line: #503944;
+}
+
 *, *::before, *::after { box-sizing: border-box }
 [hidden] { display: none !important }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
@@ -340,13 +379,14 @@ a.button { text-decoration: none }
 @container (max-width: 480px) {
   [data-country="china"] .digest-today { padding-top: min(3.2cqi, 14px); gap: 1.4cqi }
 }
-[data-country="usa"] .digest-today { padding-top: min(2.6cqi, 14px); gap: 1.1cqi }
+:is([data-country="usa"], [data-country="hokkaido"]) .digest-today { padding-top: min(2.6cqi, 14px); gap: 1.1cqi }
 .today-total strong {
   display: block; font-size: clamp(14px, min(11.5cqi, 82cqi / var(--digits)), 64px);
   font-weight: 750; line-height: 1.17; letter-spacing: -.05em; white-space: nowrap;
 }
 .today-total strong .money-prefix { font-size: .65em; margin-right: .12em; font-weight: 650 }
 .spending-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; width: min(156px, 34cqi) }
+[data-country="hokkaido"] .spending-week { width: min(150px, 31.5cqi) }
 .week-day { display: grid; justify-items: center; gap: 4px; opacity: .85; font-weight: 550; font-size: 10px; line-height: 1.1 }
 .week-day:last-child { opacity: 1; font-weight: 700 }
 .week-bar { display: block; width: 62%; height: min(5.2cqi, 27px); border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden }
@@ -647,7 +687,7 @@ html[lang="en"] .category-rows { grid-template-columns: repeat(auto-fill, minmax
 #season-picker button[data-value="auto"][aria-pressed="true"] { background: var(--brand-soft); color: var(--link) }
 #season-picker small { font-weight: 480; font-size: 12px; margin-left: auto; color: var(--muted); white-space: nowrap }
 @media (min-width: 511px) {
-  :is(html[lang="ja"], html[lang="en"]) .country-options { grid-template-columns: 1fr 1fr 1.32fr }
+  :is(html[lang="ja"], html[lang="en"]) .country-options { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px }
   :is(html[lang="ja"], html[lang="en"]) .country-options button { gap: 5px; padding-inline: 4px }
   html[lang="en"] .season-name { padding-inline: 9px; gap: 5px; font-size: 14px }
 }
@@ -1243,6 +1283,9 @@ body.selecting #main { padding-bottom: 110px }
   .country-options button { flex-direction: column; gap: 2px; padding: 5px 2px 6px; text-align: center; line-height: 1.2 }
   .country-options button svg { width: 30px }
   .country-options small { margin-top: 2px; font-size: 11px }
+  html[lang="en"] .country-options { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  html[lang="en"] .country-options button { flex-direction: row; gap: 7px; min-height: 50px }
+  html[lang="ja"] .country-options { font-size: 12px; overflow-wrap: anywhere }
   .appearance-options button { font-size: 13px; gap: 4px }
   .season-name { flex-wrap: wrap; padding-inline: 9px; gap: 4px; font-size: 14px }
   #season-picker .season-name small { font-size: 11px }

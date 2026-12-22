@@ -3,6 +3,10 @@ export const countries = {
     name: '日本', place: '富士山', artwork: 'railway.svg',
     seasons: { spring: '春樱', summer: '盛夏', autumn: '秋枫', winter: '冬雪' }
   },
+  hokkaido: {
+    name: '北海道', place: '札幌', artwork: 'sapporo.svg',
+    seasons: { spring: '丁香', summer: '薰衣草', autumn: '银杏', winter: '雪灯' }
+  },
   china: {
     name: '中国', place: '江南', artwork: 'jiangnan.svg',
     seasons: { spring: '春桃', summer: '夏荷', autumn: '金秋', winter: '雪梅' }

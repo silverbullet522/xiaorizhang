@@ -1,4 +1,5 @@
 import { icon } from './ui.mjs'
+import { tokyoNow } from './core.mjs'
 import { t } from './i18n.mjs'
 import { landscape, phaseFor } from './seasons.mjs'
 
@@ -8,7 +9,7 @@ const choices = {
   weather: { clear: '晴天', rain: '雨天', snow: '雪天', dusk: '黄昏' },
   holiday: { auto: '自动', lunar: '春节', christmas: '圣诞', year: '新年', off: '无装饰' },
   cat: { visit: '偶尔来访', stay: '常驻', off: '不来访' },
-  outfit: { local: '随风景', plain: '不戴帽', japan: '站长', china: '船家', usa: '缆车员' }
+  outfit: { local: '随风景', plain: '不戴帽', japan: '站长', china: '船家', usa: '缆车员', hokkaido: '毛线帽' }
 }
 const labels = { motion: '风景动效', weather: '天气', holiday: '节日装饰', cat: '三花猫串门', outfit: '三花猫的帽子' }
 const symbols = { clear: 'summer', rain: 'rain', snow: 'winter', dusk: 'dusk' }
@@ -106,6 +107,14 @@ const hats = {
     <path fill="#d94234" d="M-9 0q0-10 8-10 9 0 9 10Z"/>
     <path fill="#ffb54a" d="M-8-1H12Q8 3-8 0Z"/>
     <path fill="#fff7bb" stroke="none" d="m0-9 1 2 2 .5L1.5-5 2-3 0-4-2-3l.5-2L-3-6.5l2-.5Z"/>
+  </g>`,
+  hokkaido: `<g transform="translate(0 -10) rotate(-8)" stroke="#5d2b42" stroke-width="1.15" stroke-linejoin="round">
+    <circle cx="-2" cy="-9.3" r="3" fill="#fff5db"/>
+    <path fill="#e03244" d="M-9 0Q-9-7-2-7.5 7-8 9 0Z"/>
+    <path fill="#ff5c51" stroke="none" d="M-8-1q.5-5 6-6-3 2-3 6Z"/>
+    <path d="m-6-4 1.5 1.5L-3-4m1-1 1.5 1.5L1-5m1.5.5L4-3l1.5-1.5" stroke="#ffe4b2" fill="none"/>
+    <path fill="#fff2d2" d="M-10 0q0-2 10-2t10 2v2Q0 1-10 2Z"/>
+    <path stroke="#d68c77" stroke-width=".9" d="M-7-.5v2m3-2.5v2m4-2.3v2M4-1v2m3-1.5v2"/>
   </g>`
 }
 
@@ -119,7 +128,7 @@ export function calicoBadge(outfit = 'plain', country) {
 }
 
 function rainShelter(country) {
-  const color = { japan: '#387394', usa: '#cb473e', china: '#344961' }[country]
+  const color = { japan: '#387394', usa: '#cb473e', china: '#344961', hokkaido: '#217574' }[country]
   return `<g class="shelter" stroke="#4f3940" stroke-width="1.2">
     <path stroke-width="2.4" d="M-22-20V17M22-20V17"/>
     <path fill="${color}" d="M-27-19Q-15-20-12-29h24q5 9 15 10v2h-54Z"/>
@@ -152,6 +161,27 @@ const gifts = {
       <circle cy="-9" r="2.8" fill="#ef9631"/><circle cy="8" r="3" fill="#ffb33a"/>
       <path fill="#ffcb40" d="M-10 7Q-7 3-7-1A7 7 0 0 1 7-1Q7 3 10 7Z"/>
       <path fill="none" stroke="#fffcd4" stroke-width="2" stroke-linecap="round" d="M-4 0Q-4-4-1-5M-11-4l-3-2M11-4l3-2"/>
+    </g>`
+  },
+  hokkaido: {
+    message: '三花猫送你一颗札幌雪花水晶球。',
+    art: `<g transform="translate(-2 -5)" stroke-linecap="round" stroke-linejoin="round">
+      <circle r="16.5" fill="#b6edff" stroke="#303a67" stroke-width="1.3"/>
+      <circle r="14.5" fill="#426baa"/>
+      <path fill="#87bceb" d="M-14 3Q-9-2-5 1L1-3 9 2l5-2q0 14-14 14T-14 3Z"/>
+      <path fill="#145361" d="M-13 7l3-6h-1.6l2.8-6 2.6 6H-8l3 7ZM6 8l2-5H7l2.6-6 2.6 6h-1.4l2 4Z"/>
+      <path fill="#eafcff" d="M-11.4.2-8.8-5l2.2 5-2.2-1.4Zm19 2L9.6-3l2.1 5.2L9.6 1Z"/>
+      <path fill="none" stroke="#ff654c" stroke-width="2" d="M-5 8Q0 1 0-10 0 1 5 8ZM-3 4h6"/>
+      <rect x="-4.5" y="-6" width="9" height="4" rx="1" fill="#d83934"/>
+      <path stroke="#fff09b" stroke-width="1.5" d="M0-11v2M-3-4h6"/>
+      <path fill="#fff" d="M-13 6q5-2 11 1t15-1Q10 14.5 0 14.5T-13 6Z"/>
+      <g fill="#fff">
+        <path class="globe-snow" stroke="white" stroke-width="1.6" d="M-11-6h.1M-4-11h.1M8-9h.1M5-1h.1"/>
+        <path class="globe-snow" stroke="white" stroke-width="1.4" d="M-7-9h.1M-5-1h.1M4-12h.1M12-4h.1"/>
+        <path fill="none" stroke="#ecfcff" stroke-width="2" d="M-12-9q2-3 6-4M13 6l1-3"/>
+      </g>
+      <path fill="#ac4533" stroke="#562f46" stroke-width="1.2" d="M-10 12h20l2 6h-24Z"/>
+      <path stroke="#ffcd62" stroke-width="1.5" d="M-9 14h18m-20 3h22"/>
     </g>`
   }
 }
@@ -208,7 +238,7 @@ export function petCalico(control) {
   // the gift without restarting the scenery or animating the still mode.
   if (control.dataset.trick) {
     const gift = control.querySelector('.cat-gift')
-    for (const animation of gift.getAnimations?.() ?? []) animation.currentTime = 0
+    for (const animation of gift.getAnimations?.({ subtree: true }) ?? []) animation.currentTime = 0
   }
   const tricks = ['wink', 'wave', 'stretch'].filter(value => value !== control.dataset.trick)
   control.dataset.trick = tricks[Math.floor(Math.random() * tricks.length)]
@@ -242,10 +272,35 @@ async function drawing(url) {
   return drawings.get(url)
 }
 
+// The clock on the live tower keeps Sapporo time. Printed artwork and
+// static thumbnails retain the city sign, with no baked-in timestamp.
+const segments = ['M0 0h5', 'M5 0v5', 'M5 5v5', 'M0 10h5', 'M0 5v5', 'M0 0v5', 'M0 5h5']
+const numerals = ['012345', '12', '01643', '01623', '5612', '05623', '056234', '012', '0123456', '015623']
+export function towerTime(date) {
+  const time = tokyoNow(date).slice(11, 16)
+  return [...time.replace(':', '')].map(digit => [...numerals[digit]].map(n => segments[n]).join(''))
+}
+
+let towerTimer
+function refreshTowers() {
+  clearTimeout(towerTimer)
+  if (document.hidden) return
+  const now = new Date()
+  let digits
+  for (const host of document.querySelectorAll('.live-landscape[data-clock]')) {
+    if (host.closest('dialog:not([open])')) continue
+    const paths = host.shadowRoot.querySelectorAll('#digital-clock path')
+    digits ??= towerTime(now)
+    paths.forEach((path, index) => path.setAttribute('d', digits[index]))
+  }
+  if (digits) towerTimer = setTimeout(refreshTowers, 60000 - now.getTime() % 60000)
+}
+
 export async function mountLandscape(container, theme) {
   const host = container.querySelector('.live-landscape')
-  if (!host || host.shadowRoot || document.documentElement.dataset.scenery !== 'moving') return
-  const [url, key] = landscape(theme, theme.season, true).split('#')
+  const moving = document.documentElement.dataset.scenery === 'moving'
+  if (!host || host.shadowRoot || (!moving && theme.country !== 'hokkaido')) return
+  const [url, key] = landscape(theme, theme.season, moving).split('#')
   try {
     const source = await drawing(url)
     if (!host.isConnected || host.shadowRoot) return
@@ -259,6 +314,13 @@ export async function mountLandscape(container, theme) {
       .passenger { display: none }
       svg * { animation-play-state: var(--scene-play, running) !important }
     </style>${liveDrawing(source, key)}`
+    if (theme.country === 'hokkaido') {
+      if (!moving) host.style.setProperty('--scenery-offset', '0px')
+      host.dataset.clock = ''
+      shadow.getElementById('timetable').setAttribute('display', 'none')
+      shadow.getElementById('digital-clock').removeAttribute('display')
+      refreshTowers()
+    }
     host.dataset.ready = ''
   } catch {
     // The single-image fallback stays visible when the artwork cannot be loaded.
@@ -267,6 +329,7 @@ export async function mountLandscape(container, theme) {
 }
 
 export function watchScenery() {
+  document.addEventListener('visibilitychange', refreshTowers)
   const enabled = matchMedia('(max-width: 735px) and (prefers-reduced-motion: no-preference)')
   let frame
   let previous
@@ -288,7 +351,8 @@ export function watchScenery() {
 const fireflies = {
   japan: [[297, 179], [324, 193], [366, 169], [402, 198]],
   china: [[234, 190], [285, 207], [339, 171], [403, 188]],
-  usa: [[234, 219], [310, 210], [340, 189], [401, 174]]
+  usa: [[234, 219], [310, 210], [340, 189], [401, 174]],
+  hokkaido: [[235, 166], [282, 189], [341, 207], [397, 169]]
 }
 
 function nightLights({ weather, event }, theme) {

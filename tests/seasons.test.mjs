@@ -34,6 +34,23 @@ function devicePreferences(t) {
   return items
 }
 
+test('札幌可独立保存并按设备月份切换植被，切回富士山不会重置时段', t => {
+  const prefs = devicePreferences(t)
+  saveCountry('hokkaido')
+  saveAppearance('clock')
+  for (const [month, label] of [[4, '丁香'], [7, '薰衣草'], [10, '银杏'], [12, '雪灯']]) {
+    const theme = readTheme(false, new Date(2026, month - 1, 23, 21))
+    assert.equal(theme.country, 'hokkaido')
+    assert.equal(countries[theme.country].seasons[theme.season], label)
+    assert.equal(landscape(theme, theme.season), `./sapporo.svg#${theme.season}-night-still`)
+  }
+  assert.equal(prefs.get(countryKey), 'hokkaido')
+  saveSeason('winter')
+  saveCountry('japan')
+  const theme = readTheme(true, new Date(2026, 6, 1, 17))
+  assert.equal(landscape(theme, theme.season, true), './railway.svg#winter-sunset')
+})
+
 test('手动主题只写入本机偏好，恢复自动时移除偏好，无效偏好回退到自动', t => {
   const items = devicePreferences(t)
   assert.equal(readSeason(), 'auto')

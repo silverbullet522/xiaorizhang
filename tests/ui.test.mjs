@@ -5,17 +5,21 @@ import { amountMarkup, budgetRoute, daySeal, landmark, spendingWeek, ticketStub,
 import { countries } from '../dist/seasons.mjs'
 import { ticketNumber } from '../dist/album.mjs'
 
-test('票根和当日印章随国家变化，自定义时段不显示月份编号', () => {
+test('票根和当日印章随风景变化，自定义时段不显示月份编号', () => {
+  const stamps = new Set()
   for (const [key, { place }] of Object.entries(countries)) {
     const number = ticketNumber(key, '2026-12')
     const stub = ticketStub(key, number)
     assert.ok(stub.includes(landmark(key)) && stub.includes(place))
     assert.ok(daySeal(key).includes(landmark(key)))
+    assert.doesNotMatch(stub, /undefined/)
+    stamps.add(landmark(key))
     assert.ok(stub.includes('№ ' + number))
     const custom = ticketStub(key, '')
     assert.doesNotMatch(custom, /№/)
     assert.match(custom, /data-action="album" data-value="tickets"/)
   }
+  assert.equal(stamps.size, Object.keys(countries).length)
   for (const fraction of [0, 0.375, 1]) assert.ok(budgetRoute(fraction).includes('--used:' + fraction))
 })
 

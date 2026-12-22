@@ -80,6 +80,13 @@ const landmarks = {
   japan: `
     <path d="M2 29C9 25 15 17 18 11c1-2 2-2 4-2h5c2 0 3 1 4 3 4 8 9 13 15 17Q36 33 24 31T2 29Z" fill="var(--mountain)"/>
     <path d="m14 20 5-8q1-1 3-1h5l7 10-7-4-3 5-2-6-4 4 1-3z" fill="#fff"/>`,
+  hokkaido: `<g fill="#df4935">
+      <path d="M16 2h2l1 8h-4zm-3 13h8c.5 6 4 11 9 15h-6q-7-10-14 0H4q8-7 9-15Zm2 6h4l-2-5z"/>
+      <rect x="10" y="9" width="14" height="7" rx="1.5"/>
+      <path fill="#fff4ce" d="M12 11h10v2H12Z"/>
+      <path fill="var(--mountain)" d="M28 30l5-8h-3l6-10 6 10h-3l6 8Z"/>
+      <path fill="#fff" d="M32 20l4-8 4 8-4-2Z"/>
+    </g>`,
   china: `<g fill="var(--mountain)">
       <path d="M19 2l1.5 5Q30 14 33 11q-3 5-14 5T5 11q5 2 12.5-4Z"/>
       <path d="M11 14h3v5h10v-5h3v4q5 3 10 1-4 6-18 5T1 19q5 2 10-1Z"/>

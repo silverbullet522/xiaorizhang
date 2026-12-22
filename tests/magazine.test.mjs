@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { resolveObjectURL } from 'node:buffer'
 import { readFile } from 'node:fs/promises'
 import { bookEntries } from '../dist/core.mjs'
+import { countries } from '../dist/seasons.mjs'
 import { journal, reportPeriod } from '../dist/journal.mjs'
 import { drawPostcard, magazineText, postcardFile } from '../dist/postcard.mjs'
 import { bindMagazine, clearMagazine } from '../dist/album.mjs'
@@ -109,7 +110,7 @@ function mockCanvas() {
   }
 }
 
-test('三个国家的双页全景使用连续画幅，保存为一张 PNG，隐私模式下像素文案和每页替代文本均无金额和备注', async t => {
+test('各地双页全景使用连续画幅，保存为一张 PNG，隐私模式下像素文案和每页替代文本均无金额和备注', async t => {
   const svg = []
   const patches = {
     document: { documentElement: {} }, getComputedStyle: () => ({ getPropertyValue: () => '#789abc' }),
@@ -127,12 +128,13 @@ test('三个国家的双页全景使用连续画幅，保存为一张 PNG，隐�
     })
   }
   const report = review([1, 2, 3].map(i => row('2026-03-0' + i, 13579, { note: '私密备注' })), true)
-  for (const country of ['japan', 'china', 'usa']) {
+  for (const [country, { place }] of Object.entries(countries)) {
     svg.length = 0
     const canvas = mockCanvas()
     const hidden = country !== 'china'
     const labels = await drawPostcard(canvas, report, categories, { country, season: 'spring', night: hidden }, hidden)
     assert.equal(labels.length, 3)
+    assert.ok(labels.every(label => label.includes(place)))
     assert.match(labels[1], /消费排行/)
     assert.match(labels[2], /年度消费画像/)
     assert.equal(canvas.width, 1000)
@@ -141,6 +143,11 @@ test('三个国家的双页全景使用连续画幅，保存为一张 PNG，隐�
     const spread = svg.find(raw => raw.includes('width="2000"'))
     assert.match(spread, /viewBox="0 \d+ 420 84"/)
     assert.doesNotMatch(spread, /:target/)
+    if (country === 'hokkaido') {
+      // Both the overhead pickup and the streetcar should survive the crop.
+      const top = Number(spread.match(/viewBox="0 (\d+) 420 84"/)[1])
+      assert.ok(top <= 150 && top + 84 >= 212)
+    }
     assert.deepEqual(canvas.images.filter(args => args.length === 9).map(args => args.slice(1, 5)),
       [[0, 0, 1000, 400], [1000, 0, 1000, 400]])
     if (hidden) {

@@ -10,6 +10,10 @@
 :root[data-country="japan"][data-light][data-phase="night"] { --sky: #101939 }
 :root[data-country="china"][data-light][data-phase="night"] { --sky: #0d1b37 }
 :root[data-country="usa"][data-light][data-phase="night"] { --sky: #0c1837 }
+:root[data-country="hokkaido"][data-light][data-phase="dawn"] { --sky: #ddd4f6 }
+:root[data-country="hokkaido"][data-light][data-phase="sunset"] { --sky: #ffb9a8 }
+:root[data-country="hokkaido"][data-light][data-phase="blue"] { --sky: #253a77 }
+:root[data-country="hokkaido"][data-light][data-phase="night"] { --sky: #101c40 }
 
 #theme-options .appearance-options { grid-auto-flow: row; grid-template-columns: repeat(10,minmax(0,1fr)) }
 .appearance-options button { grid-column: span 2 }
@@ -32,6 +36,9 @@
   font-size: 12px; line-height: 1.15; overflow-wrap: anywhere;
 }
 .scene-choices button[data-group="outfit"] svg { width: 32px; height: 32px }
+@media (max-width: 369px) {
+  .scene-choices button[data-group="outfit"] { flex-basis: calc((100% - 10px) / 3) }
+}
 
 /* Keep the weather above the drawing, including the static fallback. */
 .scene-layer > svg, .live-landscape { display: block; position: absolute; inset: 0 }
@@ -86,6 +93,8 @@ body:has(#dialog[open] #theme-options, #dialog[open] #scenery-options) .digest-t
 [data-scenery="moving"] .journey-cat .cat-tail { animation: calico-tail 3.2s ease-in-out infinite alternate }
 [data-scenery="moving"] .journey-cat.asleep .sleep-sign { animation: nap 3s ease-out infinite }
 [data-scenery="moving"] .journey-cat[data-trick] .cat-gift { animation: affection 1.55s ease-out both }
+[data-scenery="moving"] .journey-cat[data-trick] .globe-snow { animation: globe-snow .9s ease-in-out 2 }
+[data-scenery="moving"] .journey-cat[data-trick] .globe-snow + .globe-snow { animation-delay: -.4s }
 [data-scenery="moving"] .journey-cat[data-trick="wave"] .cat-tail { animation: calico-tail .23s ease-in-out 6 alternate }
 [data-scenery="moving"] .journey-cat[data-trick="wink"] .cat-head { animation: head-tilt 1.3s ease both }
 [data-scenery="moving"] .journey-cat[data-trick="stretch"] .kitten { animation: stretch 1.3s ease both }
@@ -100,6 +109,12 @@ body:has(#dialog[open] #theme-options, #dialog[open] #scenery-options) .digest-t
   from { opacity: 0; transform: translateY(7px) }
   22%, 52% { opacity: 1; transform: translateY(-2px) }
   to { opacity: 0; transform: translateY(-13px) }
+}
+@keyframes globe-snow {
+  from { opacity: 0; transform: translate(-1px,-1px) }
+  30% { opacity: 1; transform: translate(1px,1px) }
+  66% { opacity: .9; transform: translate(-1px,3px) }
+  to { opacity: 0; transform: translate(1px,5px) }
 }
 @keyframes head-tilt { 35%, 66% { transform: translateY(-3px) rotate(-16deg) } }
 @keyframes stretch { 22% { transform: scale(1.09,.86) } 50%, 67% { transform: scale(.94,1.14) } }

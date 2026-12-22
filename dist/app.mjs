@@ -231,7 +231,7 @@ function openSeasons() {
   const choice = (value, content) => `<button type="button" data-action="choose-season" data-value="${value}">
     ${content}<span class="season-check">${icon('check', 15)}</span></button>`
   openDialog(t('四季主题'), `<div id="theme-options">
-    <div class="country-options" role="group" aria-label="${t('国家')}">
+    <div class="country-options" role="group" aria-label="${t('风景目的地')}">
       ${Object.entries(countries).map(([key, country]) => `<button type="button" data-action="choose-country" data-value="${key}">
         ${landmark(key)}<span>${t(country.name)}<small>${t(country.place)}</small></span></button>`).join('')}
     </div>
